@@ -11,6 +11,30 @@ While the major version is 0 the standard is in initial development, so a **mino
 change ([Semantic Versioning §4](https://semver.org/#spec-item-4)). Where one does, the entry says **BREAKING** in
 its first line and names what breaks. From 1.0.0 onward a breaking change takes a major bump.
 
+## 0.9.1 — unreleased
+
+### Fixed
+
+- **Two surface MUSTs were scored by nothing, one of them added in 0.9.0.** `matched` is required on every capped
+  operation by §3.5.1 and §4.1, and no check definition mentioned it. `MIRI-SURFACE-003` fires on a top-level key
+  *outside* §4.1's reserved set, so adding the row made `matched` legal; nothing made it mandatory, and a surface
+  omitting it kept 6 of 6 on Bounded Answers. `MIRI-SURFACE-030` now fires on a capped response without `matched`,
+  and on a `matched` that contradicts `truncated`: that consistency rule is the one
+  `discovery-envelope-v1.json` declares linter-enforced because draft-07 cannot compare two properties of one
+  object, and no check had picked it up.
+
+  The second gap is older. §4.2 says an absent response carries a `reason` and no payload key, and
+  `MIRI-SURFACE-010` has said the same in its remediation since 0.3-draft while none of its three clauses
+  detected it. The check caught absence reported as an error and absence with no `present`, never absence
+  delivered *with* a payload, which is the forgery the envelope exists to deny. 0.9.0 widened the schema half of
+  that rule from three payload keys to six and left the check half where it was. A fourth clause now fires on it,
+  by reference to §4.1 rather than by enumeration, so a seventh payload key would inherit the rule.
+
+  No reweighting: 030 stays at 6, 010 at 8, and both categories keep their totals. Scores can still move, because
+  the first clause fails every surface in existence today: `matched` was specified in 0.9.0 and nothing emits it
+  yet. That is deliberate. A MUST no check scores is the defect this standard spends most of its review effort
+  finding in other work.
+
 ## 0.9.0 — 2026-11-10
 
 ### Added
