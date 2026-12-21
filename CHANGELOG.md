@@ -11,15 +11,28 @@ While the major version is 0 the standard is in initial development, so a **mino
 change ([Semantic Versioning §4](https://semver.org/#spec-item-4)). Where one does, the entry says **BREAKING** in
 its first line and names what breaks. From 1.0.0 onward a breaking change takes a major bump.
 
-## 0.9.1 — unreleased
+## 0.10.0 — unreleased
+
+### Added
+
+- **A map of the check families, so a project can tell which ones judge it.** `standards/families.md` says what
+  each family takes as its subject, which families apply to a project that ships a wheel, a command line, an MCP
+  server or several of them, how their grades are read together, and what each one can decide at the development
+  loop, the CI gate and the release. Five families are described: `MIRI-PY`, `MIRI-CLI`, `MIRI-SURFACE`,
+  `MIRI-CONSUMER`, and `MIRI-MCP`, which is proposed rather than defined.
+
+  Adapted from a paper by the reference linter's maintainers, who had to work the map out from the check folders
+  in order to judge projects that ship more than one artifact. Two of its sections state rules the standard does
+  not yet carry, on applicability and on one verdict per family, and both are marked proposed against issue 35
+  rather than written as settled.
 
 ### Fixed
 
-- **Two surface MUSTs were scored by nothing, one of them added in 0.9.0.** `matched` is required on every capped
-  operation by §3.5.1 and §4.1, and no check definition mentioned it. `MIRI-SURFACE-003` fires on a top-level key
-  *outside* §4.1's reserved set, so adding the row made `matched` legal; nothing made it mandatory, and a surface
-  omitting it kept 6 of 6 on Bounded Answers. `MIRI-SURFACE-030` now fires on a capped response without `matched`,
-  and on a `matched` that contradicts `truncated`: that consistency rule is the one
+- **BREAKING. Two surface MUSTs were scored by nothing, one of them added in 0.9.0.** `matched` is required on
+  every capped operation by §3.5.1 and §4.1, and no check definition mentioned it. `MIRI-SURFACE-003` fires on a
+  top-level key *outside* §4.1's reserved set, so adding the row made `matched` legal; nothing made it mandatory,
+  and a surface omitting it kept 6 of 6 on Bounded Answers. `MIRI-SURFACE-030` now fires on a capped response
+  without `matched`, and on a `matched` that contradicts `truncated`: that consistency rule is the one
   `discovery-envelope-v1.json` declares linter-enforced because draft-07 cannot compare two properties of one
   object, and no check had picked it up.
 
@@ -34,6 +47,16 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   the first clause fails every surface in existence today: `matched` was specified in 0.9.0 and nothing emits it
   yet. That is deliberate. A MUST no check scores is the defect this standard spends most of its review effort
   finding in other work.
+
+- **Nine stale check counts across the overview pages.** `standards/README.md` and
+  `standards/consumption/README.md` each gave 15 `MIRI-CONSUMER` and 16 `MIRI-SURFACE` checks, and the diagram in
+  `consumer-conformance.md` said 15, where both families have had 18 since 0.5.0. The conformance documents
+  themselves were right, so the numbers disagreed inside the repository rather than with the YAML alone.
+
+  Reported as issue 36, which named five of them. A sweep of the same pages found four more: three places giving
+  40 Python checks where 43 are active, and an ID range written `MIRI-PY-001…043` where the files run to `045`
+  with two withdrawn. Counting the files is the only way these stay right, which is why the figures in
+  `standards/families.md` record the date they were taken.
 
 ## 0.9.0 — 2026-11-10
 

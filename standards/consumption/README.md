@@ -16,10 +16,10 @@ it, and the standard cannot say what makes the producer metadata worth shipping 
   transport-agnostic metadata-query contract, with an MCP context server as its first binding.
 - [Consumption Map](consumption-map.md) — the task-to-document reading contract: per agent task, what to read and in
   what order, what not to do, and an audit of what every metadata element is for.
-- [Consumer Conformance](consumer-conformance.md) — what a conformant consumer is: 15 numbered `MIRI-CONSUMER`
+- [Consumer Conformance](consumer-conformance.md) — what a conformant consumer is: 18 numbered `MIRI-CONSUMER`
   checks weighted to 100, verified by **driving** a consumer against the fixtures rather than by inspecting an
   artifact.
-- [Surface Conformance](surface-conformance.md) — what a conformant metadata-query surface is: 16 numbered
+- [Surface Conformance](surface-conformance.md) — what a conformant metadata-query surface is: 18 numbered
 - [Agent Integration Contract](agent-integration-contract.md) — the triggers that start a task, and the Claude Code binding.
   `MIRI-SURFACE` checks weighted to 100. One profile per actor: the contract binds two programs that fail
   differently, and a single score would not say which one is broken.

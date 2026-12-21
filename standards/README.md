@@ -32,6 +32,14 @@ Miri Standard specifications define complete, multi-dimensional metadata that fi
 - **Contextual Metadata**: Relationships, prerequisites, and capability descriptions
 - **Instant Discovery**: JSON schemas enabling immediate package comprehension
 
+## Check Families
+
+The standard groups its checks into families, each judging one kind of thing a project ships. A project runs the
+families that match what it ships, and no family requires another.
+
+- **[Check Families](families.md)** - What each family judges, which apply to a project, how their grades are read
+  together, and when each one runs
+
 ## Language-Specific Standards
 
 ### Python Standards
@@ -76,9 +84,9 @@ Cross-cutting, consumer-side standards: not what an artifact ships, but how an a
   binding
 - **[Consumption Map](consumption/consumption-map.md)** - The task-to-document reading contract (first-use, upgrade,
   runtime-failure, security, and the generative scaffold task), plus the element-value audit
-- **[Consumer Conformance](consumption/consumer-conformance.md)** - 15 numbered, weighted checks defining what a
+- **[Consumer Conformance](consumption/consumer-conformance.md)** - 18 numbered, weighted checks defining what a
   conformant consumer is, verified by driving it against the fixture set
-- **[Surface Conformance](consumption/surface-conformance.md)** - 16 numbered, weighted checks defining what a
+- **[Surface Conformance](consumption/surface-conformance.md)** - 18 numbered, weighted checks defining what a
   conformant metadata-query surface is
 
 ### Future Language Standards
@@ -93,6 +101,7 @@ Cross-cutting, consumer-side standards: not what an artifact ships, but how an a
 
 ### Draft Standards
 
+- **[Check Families](families.md)** - The map of the five check families and the subject each one takes
 - **[Python Wheel Format Documentation](python/wheel-format.md)** - Complete reference for current wheel format
 - **[Python Packaging Standards](python/packaging-standards.md)** - Overview of existing Python packaging ecosystem
 - **[Miri Wheel Extensions](python/miri-python-wheel-extensions.md)** - Agent-friendly Python wheel format extensions specification
@@ -102,8 +111,8 @@ Cross-cutting, consumer-side standards: not what an artifact ships, but how an a
   Standard in Python packages
 - **[Python Lifecycle and Security Metadata](python/lifecycle-security-metadata.md)** - Package identity, advisory
   sources, and lifecycle state for open source and private packages
-- **[Python Linter Checklist](python/linter-checklist.md)** - 40 numbered, weighted conformance checks for scoring
-  wheels 0–100
+- **[Python Linter Checklist](python/linter-checklist.md)** - 43 active numbered, weighted conformance checks for
+  scoring wheels 0–100
 - **[Python Artifact Lifecycle](python/artifact-lifecycle.md)** - Stages from build to archival with the nested
   interface lifecycle
 - **[Production Map](python/production-map.md)** - the producer counterpart to the Consumption Map: the dependency

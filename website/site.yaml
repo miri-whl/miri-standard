@@ -32,6 +32,10 @@ targets:
 
 # Specification documents rendered as site pages (source of truth stays the markdown).
 specs:
+  - source: standards/families.md
+    title: Check Families
+    status: 0.1-draft
+    lede: What each check family judges, which ones apply to a project, and when each one runs.
   - source: standards/consumption/discovery-contract.md
     title: Discovery Contract
     status: 0.4.1-draft

@@ -7,7 +7,8 @@
 ## Purpose
 
 The explicit, numbered list of every check a Miri-conformance linter runs against a Python wheel, with the standard each
-check derives from and a scoring weight. Linter projects implement checks by number (`MIRI-PY-001` … `MIRI-PY-043`); the
+check derives from and a scoring weight. Linter projects implement checks by number (`MIRI-PY-001` … `MIRI-PY-045`,
+of which 43 are active and two withdrawn); the
 weights sum to exactly **100**, so a wheel's Miri score is the sum of the weights of its passing checks over the weights
 of the checks that **applied** — see the Scoring Model below, which is not simply a total out
 of 100 when checks are excluded or forfeited.

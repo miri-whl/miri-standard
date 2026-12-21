@@ -129,7 +129,9 @@ The Miri Standard is a specification, not a tool you install. To get oriented:
 
 - **Read the standard** — start with the [Python standards overview](standards/python/README.md) and the
   [lifecycle and security metadata spec](standards/python/lifecycle-security-metadata.md).
-- **Browse the checks** — the [Python linter checklist](standards/python/linter-checklist.md) lists all 40 numbered
+- **Find the checks that apply to you** — [Check Families](standards/families.md) maps each family to the kind of
+  artifact it judges, for projects that ship a wheel, a command line, an MCP server, or several of them.
+- **Browse the checks** — the [Python linter checklist](standards/python/linter-checklist.md) lists all 43 active
   checks with their weights and severities; each check's machine-readable definition lives under
   `standards/python/checks/`, and every check has a page on the [published site](https://miri-whl.github.io/).
 - **Validate an artifact** — the reference linter, miri-py, is in development; a pointer will be added here once it is
