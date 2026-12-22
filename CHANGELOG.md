@@ -15,6 +15,31 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **A lint report says which profile it judged, and a Core run reports no grade.** `scores.profile` existed in
+  `lint-report-v1.json` with no description and no requirement, so a report could omit it. An omitted profile
+  cannot be told apart from a linter that does not implement profiles: a reader cannot tell a Core pass from a
+  Full one, and a tool targeting Core gets failed on checks it never claimed. The field is now required and
+  documented.
+
+  **BREAKING** for a report that omitted it, which every report did.
+
+  The schema also refuses `profile: "core"` beside a `grade`. Both checklists define Bronze, Silver and Gold over
+  the Full set, so a grade computed over Core is a different quantity wearing the same name, and nothing stopped a
+  report claiming Gold on a fourteen-check run. A Core run answers Core-conforming or not, which the conformance
+  score and the MUST-failure list already carry.
+
+- **A lint report's `artifact` object declares properties, and SHOULD carry the digest of what it scored.** The
+  object had `additionalProperties: true` and **no properties at all**, so a report could put anything there and a
+  reader could rely on nothing. It now names `purl`, `sha256`, `filename` and `version`, and stays open. A score
+  is a claim about one specific file, and a version string does not identify one: a wheel rebuilt from the same
+  version is a different artifact.
+
+### Fixed
+
+- **A lint report could not name the family it had scored, for 36 of the standard's checks.** `target` enumerated
+  `python-wheel` and `cli` alone, while `MIRI-SURFACE` and `MIRI-CONSUMER` have had 18 checks each since 0.5.0.
+  The enum now matches `check-v3.json`, and reserves `mcp-server` alongside the namespace reserved there.
+
 - **`check-v3.json` admits the `MCP` namespace before any `MIRI-MCP` check exists.** The ID pattern accepts
   `MIRI-MCP-NNN` and `MIRI-MCPX-NNN`, and `target` accepts `mcp-server`. No check uses either yet: the family is
   0.11.0 and waits on a draft.
@@ -108,8 +133,6 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   in order to judge projects that ship more than one artifact. Two of its sections state rules the standard does
   not yet carry, on applicability and on one verdict per family, and both are marked proposed against issue 35
   rather than written as settled.
-
-### Fixed
 
 - **Three Python checks demanded an index that a wheel installed from git does not have.** `MIRI-PY-019` fired
   when a purl "fails the `pkg:pypi/...` pattern of `lifecycle-v1.json`". That schema's pattern is

@@ -143,6 +143,19 @@ Two profiles let a package adopt Miri incrementally:
 
 The two profiles share one check corpus and one weighting; Core is a named subset, not a separate standard.
 
+A report MUST name the profile it judged. `lint-report-v1.json` requires `scores.profile`, because an omitted
+profile cannot be told apart from a linter that does not implement profiles: a reader cannot tell a Core pass from
+a Full one, and a tool that targets Core gets failed on checks it never claimed.
+
+**A Core-scoped run reports no Bronze/Silver/Gold grade.** The bands above are defined over the Full set, so a
+grade computed over Core would be a different quantity wearing the same name. The schema refuses a report
+carrying both `profile: "core"` and a `grade`. A Core run answers Core-conforming or not, which the conformance
+score and the MUST-failure list already carry.
+
+A report SHOULD also record the `sha256` and `filename` of the bytes it scored. A score is a claim about one
+specific file, and a version string does not identify one: a wheel rebuilt from the same version is a different
+artifact, and without the digest a report cannot be matched back to what was actually judged.
+
 ## Reachability
 
 **Every path a check requires of a wheel is relative to an installed import package, and is satisfied only when
