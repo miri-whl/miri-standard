@@ -72,6 +72,19 @@ consistency and enable automated validation of agent metadata.
   - Required fields: `miri_lifecycle_version`, `generated_at`, `identity`, `advisory_sources`, `update_check`, `support`
   - Validates open source and private distribution declarations; see [Lifecycle and Security Metadata](../standards/python/lifecycle-security-metadata.md)
 
+### Cross-Family Schemas
+
+- **[error-envelope-v1.json](error-envelope-v1.json)** - The failure response of any Miri artifact with a machine
+  channel
+  - Required fields: `schema_version` (an integer string), `ok` (always `false`), `error`
+  - `error` requires `code` and `retryable`, admits an optional `legacy_code` for a rename in flight, and stays
+    open only to the code-specific fields the document defining a code names
+  - `error.code` is pattern-checked as UPPER_SNAKE and nothing more: whether a given name is a legal addition
+    depends on the artifact's published code list, which is why the spec requires one
+  - `definitions.standard_code` carries the five standard codes, for a specification declaring which one its own
+    code refines
+  - See [The Error Envelope](../standards/error-envelope.md)
+
 ### CLI Schemas
 
 - **[cli-describe-v1.json](cli-describe-v1.json)** - Schema for a CLI's `--describe` introspection document

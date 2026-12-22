@@ -75,6 +75,29 @@ never on `reason`; a surface never copies publisher bytes into it. It is omitted
 because a failure is the response a consumer scrutinizes least and free text there is an injection channel wearing a
 helpful label.
 
+**Error envelope** ([The Error Envelope](../standards/error-envelope.md);
+[`error-envelope-v1.json`](../schemas/error-envelope-v1.json)) — the failure response every Miri artifact with a
+machine channel emits: `ok: false` plus an `error` object carrying a machine `code` and a `retryable` boolean. Not
+to be confused with the **envelope** above, which wraps every Discovery Contract response, success included. This
+one is only the failure shape, and it is shared across families: a command line, a metadata surface and an MCP
+server all speak it. `retryable` is the field a caller routes on, and it is `true` only when the identical call
+may later succeed.
+
+**Standard code, and the floor** ([The Error Envelope §4](../standards/error-envelope.md)) — the five codes every
+Miri artifact shares: `TRANSIENT`, `VALIDATION`, `AUTH`, `CONFIRMATION_REQUIRED`, `FLAG_REMOVED`. "Floor" rather
+than "vocabulary" is the point. An artifact raises each one wherever its meaning applies, may add codes of its own
+for situations none of the five covers, and never gives a standard name another meaning. A code earns a place in
+the five by being a situation every machine-facing artifact reaches, which is why a code two or three tools happen
+to share stays a tool's own: a defined code carries an obligation to raise it.
+
+**Refinement** ([The Error Envelope §6](../standards/error-envelope.md)) — a narrower code a specification defines
+for a situation a standard code already covers, declaring which standard code it refines. The Discovery Contract's
+`INVALID_INPUT` refines `VALIDATION` and its `UNAUTHENTICATED` refines `AUTH`. A consumer that does not recognize
+a refined code treats it as the declared parent, which is what the mechanism buys: a client that knows only the
+five branches correctly on every Miri error ever defined. A refinement inherits its parent's `retryable`, and
+where a code has been refined its parent is not also raised, so one situation keeps one name. Distinct from a
+tool's **own code** (§5), which refines nothing because by definition no standard code describes it.
+
 **Cap, `truncated`, cursor** ([Discovery Contract §3.5.1](../standards/consumption/discovery-contract.md)) — a derived
 view is bounded. `cap` is the bound in force, `truncated` says whether
 anything was dropped, and a cursor continues the same ordering. `truncated: true` with **no** `next_cursor` is

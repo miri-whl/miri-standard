@@ -40,6 +40,13 @@ families that match what it ships, and no family requires another.
 - **[Check Families](families.md)** - What each family judges, which apply to a project, how their grades are read
   together, and when each one runs
 
+## Cross-Family Specifications
+
+A few contracts belong to no single artifact type, because more than one family's artifacts speak them.
+
+- **[The Error Envelope](error-envelope.md)** - How every Miri artifact reports a failure, the five standard codes
+  they share, and the two ways a code set grows
+
 ## Language-Specific Standards
 
 ### Python Standards
@@ -102,6 +109,8 @@ Cross-cutting, consumer-side standards: not what an artifact ships, but how an a
 ### Draft Standards
 
 - **[Check Families](families.md)** - The map of the five check families and the subject each one takes
+- **[The Error Envelope](error-envelope.md)** - The shared failure response, the five standard codes, and how a
+  tool adds or refines one
 - **[Python Wheel Format Documentation](python/wheel-format.md)** - Complete reference for current wheel format
 - **[Python Packaging Standards](python/packaging-standards.md)** - Overview of existing Python packaging ecosystem
 - **[Miri Wheel Extensions](python/miri-python-wheel-extensions.md)** - Agent-friendly Python wheel format extensions specification

@@ -552,7 +552,7 @@
   "definitions": {
     "error": {
       "type": "object",
-      "description": "The \u00a74.3 error object, reusing the CLI \u00a72.6 shape.",
+      "description": "The \u00a74.3 error object. The shape is the Miri error envelope (standards/error-envelope.md); the enum below is this contract's complete code set. INVALID_INPUT and UNAUTHENTICATED are declared refinements of the standard codes VALIDATION and AUTH, so a consumer that does not recognize them treats each as its parent. A surface raises no standard code directly.",
       "required": [
         "code",
         "retryable"

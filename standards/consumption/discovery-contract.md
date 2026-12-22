@@ -1,6 +1,6 @@
 # Miri Standard: Discovery Contract (Consumption)
 
-*Specification Version: 0.4.1-draft*
+*Specification Version: 0.5.0-draft*
 *Status: Draft*
 *Created: 2026*
 
@@ -858,8 +858,8 @@ surface says. That is a deliberate cost — a human debugging a failure gets a c
 because the alternative is a free-text channel on the one response class a consumer scrutinizes least. Diagnostics
 belong in the surface's own logs, which no consumer parses.
 
-A failure reuses the [CLI §2.6](../cli/cli-lifecycle-specification.md) error envelope — `ok: false` plus a top-level
-`error` object carrying a machine `code` and a `retryable` boolean:
+A failure uses the Miri [error envelope](../error-envelope.md) — `ok: false` plus a top-level `error` object
+carrying a machine `code` and a `retryable` boolean:
 
 ```json
 { "schema_version": "1", "ok": false,
@@ -867,20 +867,27 @@ A failure reuses the [CLI §2.6](../cli/cli-lifecycle-specification.md) error en
   "error": { "code": "PACKAGE_NOT_INSTALLED", "retryable": false } }
 ```
 
-`retryable` follows [CLI Spec §2.6](../cli/cli-lifecycle-specification.md) exactly: `true` only for transient failures
-where the identical call may later succeed.
-Contract-specific codes, alongside the [CLI Spec §2.6](../cli/cli-lifecycle-specification.md) standard codes:
+`retryable` follows the [error envelope §3](../error-envelope.md) exactly: `true` only for transient failures
+where the identical call may later succeed. Every code below is `false`; the field exists so a consumer routes on
+the flag rather than on a code list it has to keep current.
 
-| `code` | `retryable` | Meaning |
-| --- | --- | --- |
-| `PACKAGE_NOT_INSTALLED` | `false` | No installed package provides that import name |
-| `UNAUTHENTICATED` | `false` | The loopback transport received a request with a missing or wrong `miri_token` (§7.1). The surface MUST NOT distinguish the two cases, and the response carries no `package`, `purl` or `reason` |
-| `AMBIGUOUS_PACKAGE` | `false` | Several installed distributions provide that import name. Raised by **every operation that accepts `package`**, not only `list` where §3.1 illustrates it: the ambiguity is a property of the environment, so an operation that resolved it by picking one would answer confidently about a package the consumer did not name |
-| `DOCUMENT_NOT_SERVABLE` | `false` | The requested name is outside the §3.2 whitelist |
-| `NOT_DISCOVERABLE` | `false` | The package could not be resolved without importing it (§5) |
-| `METADATA_UNREADABLE` | `false` | The document exists but could not be read or parsed as declared |
-| `INVALID_INPUT` | `false` | An input violated its §3.0 grammar; the surface rejected it without resolving anything |
-| `INVALID_CURSOR` | `false` | The `cursor` is unrecognized, or does not belong to this request's ordering (§3.5.1) |
+**This table is the complete set a discovery surface raises.** Two of its codes are declared refinements of
+standard codes ([error envelope §6](../error-envelope.md)), which means a consumer that does not recognize them
+treats each as the standard code in its **Refines** column, and that this contract's artifacts raise the
+refinement rather than the parent. The remaining six name situations no standard code covers. A surface raises no
+standard code directly: every situation one of the five describes is either refined here or does not arise on a
+read-only metadata surface.
+
+| `code` | `retryable` | Refines | Meaning |
+| --- | --- | --- | --- |
+| `PACKAGE_NOT_INSTALLED` | `false` | — | No installed package provides that import name |
+| `UNAUTHENTICATED` | `false` | `AUTH` | The loopback transport received a request with a missing or wrong `miri_token` (§7.1). The surface MUST NOT distinguish the two cases, and the response carries no `package`, `purl` or `reason` |
+| `AMBIGUOUS_PACKAGE` | `false` | — | Several installed distributions provide that import name. Raised by **every operation that accepts `package`**, not only `list` where §3.1 illustrates it: the ambiguity is a property of the environment, so an operation that resolved it by picking one would answer confidently about a package the consumer did not name |
+| `DOCUMENT_NOT_SERVABLE` | `false` | — | The requested name is outside the §3.2 whitelist |
+| `NOT_DISCOVERABLE` | `false` | — | The package could not be resolved without importing it (§5) |
+| `METADATA_UNREADABLE` | `false` | — | The document exists but could not be read or parsed as declared |
+| `INVALID_INPUT` | `false` | `VALIDATION` | An input violated its §3.0 grammar; the surface rejected it without resolving anything |
+| `INVALID_CURSOR` | `false` | — | The `cursor` is unrecognized, or does not belong to this request's ordering (§3.5.1) |
 
 `METADATA_UNREADABLE` is the honest answer for a malformed document: a surface MUST NOT repair, re-serialize, or
 partially serve a document it could not parse, and MUST NOT report it as absent.

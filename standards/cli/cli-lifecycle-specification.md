@@ -1,6 +1,6 @@
 # Miri Standard: CLI Lifecycle and Vulnerability Signaling
 
-*Specification Version: 0.2-draft*
+*Specification Version: 0.3-draft*
 *Status: Draft*
 *Created: 2026*
 
@@ -74,8 +74,9 @@ All output defined here is JSON on **stdout** with exit code 0 on success. Depre
 
 ### 2.6 Structured Error Envelope
 
-When a command fails, its machine channel (stdout, per §2.5) MUST emit a single JSON object carrying a top-level
-`schema_version` and an `error` object:
+When a command fails, its machine channel (stdout, per §2.5) MUST emit the Miri error envelope: a single JSON
+object carrying a top-level `schema_version`, `ok: false`, and an `error` object with a machine `code` and a
+`retryable` boolean.
 
 ```json
 {
@@ -89,33 +90,21 @@ When a command fails, its machine channel (stdout, per §2.5) MUST emit a single
 }
 ```
 
-`error.retryable` states whether re-running the **identical** invocation may later succeed. It is `true` only for
-transient failures (network error, timeout, rate limit) — never for failures that require the caller to change the
-command or the environment first. Agents branch on this field, so a wrong value causes either blind retry loops or
-premature give-up.
+The envelope, the five standard codes, the rule that a defined code carries an obligation to raise it, and how a
+tool adds or renames a code are defined in [The Error Envelope](../error-envelope.md) and validated by
+[`error-envelope-v1.json`](../../schemas/error-envelope-v1.json). That document is shared: the Discovery Contract
+reuses the same envelope for a surface that has no command line, which is why the definition no longer sits here.
+This envelope is the canonical error format referenced by the error-handling checks.
 
-Standard error codes:
+Three things are specific to a command line:
 
-| `code` | `retryable` | Meaning |
-| --- | --- | --- |
-| `TRANSIENT` | `true` | Network error, timeout, or rate limit; the same call may succeed later |
-| `VALIDATION` | `false` | Malformed or invalid arguments; the caller must fix the input |
-| `AUTH` | `false` | Missing or rejected credentials; the caller must authenticate |
-| `CONFIRMATION_REQUIRED` | `false` | A destructive action needs `--force`/`--yes`; the caller must add it |
-| `FLAG_REMOVED` | `false` | The flag or subcommand was removed; the caller must use its replacement (§6) |
-
-**A defined code carries an obligation to raise it.** A CLI MUST answer a malformed or invalid argument with this
-envelope and `VALIDATION` — never by accepting the value and reporting success. The rule is stated because a code
-table alone does not create one: a tool that silently coerces an unparseable `--since` into "everything" satisfies
-every clause about the *shape* of its errors by never producing one, and its caller receives a complete history it
-believes to be a delta. Where an argument has a documented type — a version, a path, an enumerated value — a value
-outside that type is invalid input, and the machine channel must say so rather than guess. A tool that deliberately
-accepts a lenient form MUST document it as valid, which converts the silence into a contract.
-
-Code-specific fields (e.g. `flag` and `removed_in` for `FLAG_REMOVED`) are added alongside these. This envelope is the
-canonical error format referenced by the error-handling checks. `schema_version` is the ecosystem convention for the
-wire-schema version of *any* machine-readable JSON document these tools emit — including linter reports and other
-tooling output — so no document substitutes a per-format alias such as `report_version`.
+- **The exit code.** A failure exits non-zero. A tool that writes the envelope and exits 0 has told a shell script
+  it succeeded, and a caller that checks only the status never reads the object.
+- **`FLAG_REMOVED` carries `flag` and `removed_in`**, naming the removed surface and the version that removed it,
+  so a caller is told what to change rather than only that something is gone (§6).
+- **`suggestions` is permitted**, because a command line describes its own invocation. A Miri artifact that
+  answers *about* something else carries no free text at all; [The Error Envelope §2](../error-envelope.md)
+  gives the reason.
 
 ## 3. Self-Identification
 

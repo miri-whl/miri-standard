@@ -15,6 +15,35 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **The error envelope is its own specification, and the five codes are a floor.** `standards/error-envelope.md`
+  defines the failure response every Miri artifact with a machine channel emits, validated by
+  `schemas/error-envelope-v1.json`. The envelope had lived in the CLI specification since 0.1, and the Discovery
+  Contract had been citing it across directories since 0.3-draft for a surface that has no command line. The
+  definition moves; CLI §2.6 keeps its number and becomes the command-line binding of it, so every existing §2.6
+  citation still resolves.
+
+  The five codes are now stated as a floor rather than a table: an artifact raises each one where its meaning
+  applies, may add UPPER_SNAKE codes for situations none of them covers, and never gives a standard name another
+  meaning. `CONFIRMATION_REQUIRED` is answered for MCP: a call without its plan's confirm token is the same
+  situation as a missing `--force`, reached by a different transport. A tool renaming a code onto a standard one
+  SHOULD carry the old name in `legacy_code` for one minor release.
+
+  `RESOURCE_NOT_FOUND` and `INTERNAL` were proposed for the table and are not added. A defined code carries an
+  obligation to raise it, so listing them would oblige every conforming artifact to raise both on the evidence
+  that two tools already do. The floor plus the extension rule lets those tools keep their codes and lets a third
+  recognize them.
+
+  Reported as issue 30 by the reference linter's maintainers, after an audit found three tools implementing the
+  contract with incompatible code sets, one of them reusing `CONFIRMATION_REQUIRED` for something else.
+
+- **A specification may refine a standard code, if it declares the parent.** The Discovery Contract raises
+  `INVALID_INPUT` where `VALIDATION` applies and `UNAUTHENTICATED` where `AUTH` applies, so the floor as proposed
+  would have made this standard's own contract non-conforming on the day it shipped. Rather than rename either
+  code on the wire, §6 of the error envelope lets a specification define a narrower code and declare which
+  standard one it refines. A consumer that does not recognize a refined code treats it as the declared parent, a
+  refinement inherits its parent's `retryable`, and the parent is not also raised. A client that knows only the
+  five now branches correctly on every Miri error ever defined.
+
 - **A map of the check families, so a project can tell which ones judge it.** `standards/families.md` says what
   each family takes as its subject, which families apply to a project that ships a wheel, a command line, an MCP
   server or several of them, how their grades are read together, and what each one can decide at the development
@@ -27,6 +56,13 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   rather than written as settled.
 
 ### Fixed
+
+- **The Discovery Contract's error table claimed the standard codes were available alongside its own, and they
+  were not.** §4.3 read "contract-specific codes, alongside the CLI Spec §2.6 standard codes", while
+  `discovery-envelope-v1.json` closed `error.code` to the contract's eight and no standard code appeared anywhere
+  in `standards/consumption/`. The schema was right and the sentence was not. §4.3 now says the table is the
+  complete set a surface raises, and carries a **Refines** column naming the standard code behind the two that
+  have one.
 
 - **BREAKING. Two surface MUSTs were scored by nothing, one of them added in 0.9.0.** `matched` is required on
   every capped operation by §3.5.1 and §4.1, and no check definition mentioned it. `MIRI-SURFACE-003` fires on a

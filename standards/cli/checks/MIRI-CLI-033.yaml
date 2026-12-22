@@ -33,7 +33,7 @@ fires_when:
 remediation:
 - 'Keep removed surfaces registered in the schema-as-data source as tombstones (`status: "removed"`) rather than deleting
   their entries, so the parser still recognizes them'
-- 'Route tombstone hits to the §6 structured error: `{"schema_version": "1", "ok": false, "error": {"code": "FLAG_REMOVED", "flag": ..., "removed_in":
+- 'Route tombstone hits to the §2.6 structured error: `{"schema_version": "1", "ok": false, "error": {"code": "FLAG_REMOVED", "flag": ..., "removed_in":
   ..., "retryable": false, "suggestions": [...]}}`'
 - Derive `suggestions` from the tombstone's `lifecycle.replacement` field so the guidance cannot drift from the surface
   that actually exists (§6.3-3)
@@ -53,6 +53,9 @@ suggested_fix: 'Serve the structured teaching error: code, retryable false, sugg
 references:
 - title: CLI Spec §6/§6.3-4
   url: cli-lifecycle-specification.md
+  type: spec
+- title: The Error Envelope
+  url: ../error-envelope.md
   type: spec
 urls:
   definition: https://github.com/miri-whl/miri-standard/blob/main/standards/cli/checks/MIRI-CLI-033.yaml
