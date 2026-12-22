@@ -29,8 +29,8 @@
   "properties": {
     "id": {
       "type": "string",
-      "description": "Stable check ID; never renumbered. Producer targets are PY and CLI; consumption targets are CONSUMER (a metadata consumer) and SURFACE (a metadata-query surface). Extension (health-only) checks use the matching X namespace and carry weight 0.",
-      "pattern": "^MIRI-(PY|CLI|PYX|CLIX|CONSUMER|CONSUMERX|SURFACE|SURFACEX)-\\d{3}$"
+      "description": "Stable check ID; never renumbered. Producer targets are PY, CLI and MCP (an MCP server). Consumption targets are CONSUMER (a metadata consumer) and SURFACE (a metadata-query surface). Extension (health-only) checks use the matching X namespace and carry weight 0. MCP is admitted here before any MIRI-MCP check exists, so that a draft can be validated against this schema as published rather than against a patched copy of it.",
+      "pattern": "^MIRI-(PY|CLI|MCP|PYX|CLIX|MCPX|CONSUMER|CONSUMERX|SURFACE|SURFACEX)-\\d{3}$"
     },
     "name": {
       "type": "string",
@@ -42,6 +42,7 @@
       "enum": [
         "python-wheel",
         "cli",
+        "mcp-server",
         "consumer",
         "surface"
       ],

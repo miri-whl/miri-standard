@@ -15,6 +15,15 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **`check-v3.json` admits the `MCP` namespace before any `MIRI-MCP` check exists.** The ID pattern accepts
+  `MIRI-MCP-NNN` and `MIRI-MCPX-NNN`, and `target` accepts `mcp-server`. No check uses either yet: the family is
+  0.11.0 and waits on a draft.
+
+  Reserved early for one reason. An implementer drafting the family had to validate their proposal against a
+  **patched copy** of this schema, because the published one rejects the IDs the family will carry. A copy made to
+  work around a gap is the drift this standard spends its review effort finding in other work, and admitting two
+  enum values costs nothing against a draft that otherwise cannot be checked at all.
+
 - **`describe-v2.json`: three per-command declarations, and the schema loses its `cli-` prefix.** A command
   object gains `uses_model`, `open_world` and `error_codes`; `open_world` is available per flag too, for a command
   that is local until a flag sends it out. `cli-describe-v1.json` closed its command and flag objects with

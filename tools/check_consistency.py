@@ -207,7 +207,8 @@ def check_check_urls():
     generator's actual output. Linter reports link findings to these URLs, so every consumption
     finding pointed at a missing page, and nothing in the repo would ever have noticed."""
     import yaml
-    tdir = {"python-wheel": "python", "cli": "cli", "consumer": "consumer", "surface": "surface"}
+    tdir = {"python-wheel": "python", "cli": "cli", "mcp-server": "mcp",
+            "consumer": "consumer", "surface": "surface"}
     for f in sorted(REPO.glob("standards/*/checks/*.yaml")):
         d = yaml.safe_load(f.read_text())
         if d.get("status") != "active":
