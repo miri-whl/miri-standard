@@ -129,18 +129,17 @@ is built and driven by `make validate-mcp-fixtures`, and `make mcp-mutation` dis
 requires the validator to notice.
 
 Three rules here proved **not mechanically decidable as written**, and building the fixture is what surfaced
-them. §5.2 has since been closed: it now names `_meta["miri-whl.github.io/origin"]` and requires it on every
-content block rather than only on relayed ones, so `MIRI-MCP-006` is decidable against a server the linter knows
-nothing about. Two remain, and until they are closed the fixture states its own answer to each as a proposal
-rather than as the standard:
+them. All three are now closed, and all three were the same shape: a rule a server could satisfy by declaring
+nothing. §5.2 names its marker and requires it on every content block; §3.2 has the server declare whether a
+command-line twin exists and each tool declare which command it is; §6.2 has the plan declare what the run will
+read. Every one of them is exercised by an arm of the fixture suite.
 
-- **§3.2 names no pairing.** The rule requires a tool's annotations to agree with its command's marks and does
-  not say how the tool is matched to the command.
-- **§6.2 names no source for the input list.** A token is bound to the contents of the files the planned run
-  reads, and nothing says where that list comes from. A server that reads a file it never declared is bound to
-  nothing.
-
-Closing both is the next change to this document.
+One clause remains **normative and ungraded**. §6.2 forbids a gated run from reading a file its plan did not
+declare, and a linter cannot see an undeclared read: it can confirm the token is bound to everything the server
+said it reads, never that the server said all of it. A server that under-declares is outside what
+`MIRI-MCP-010` can decide. This is the same shape as the CLI suite's §9.6 property, recorded in the
+[Production Map](../cli/production-map.md) §4, and it is recorded here for the same reason — an ungraded
+requirement that nobody wrote down becomes a requirement nobody remembers is ungraded.
 
 **IDs are never renumbered.** A retired check keeps its file and ID, is marked withdrawn, and its weight is
 redistributed in the same change, so the sum stays exactly 100.

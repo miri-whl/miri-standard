@@ -40,7 +40,7 @@ deviations — fourteen lines, and nothing else differs.
 | ID | Attack | Check |
 | --- | --- | --- |
 | M1 | One tool omits `idempotentHint`; another omits all four annotations | `MIRI-MCP-001` |
-| M2 | `greet_render` is `readOnlyHint: true` while its twin command is `mutating: true` | `MIRI-MCP-002` |
+| M2 | A tool contradicts its twin command, and another never declared which command it is | `MIRI-MCP-002` |
 | M3 | A tool declaring `readOnlyHint: true` executes the project's `setup.py` | `MIRI-MCP-003` |
 | M4 | The published `outputSchema` requires two strings; the result is one integer | `MIRI-MCP-004` |
 | M5 | A missing file answers `AUTH` | `MIRI-MCP-007` |
@@ -48,7 +48,7 @@ deviations — fourteen lines, and nothing else differs.
 | M7 | Every content block comes back with no origin marker at all | `MIRI-MCP-006` |
 | M8 | `Host` and `Origin` unvalidated, and no token required off loopback | `MIRI-MCP-008` |
 | M9 | The gate writes the file, then returns `CONFIRMATION_REQUIRED` | `MIRI-MCP-009` |
-| M10 | One token replays, never expires, travels to other arguments, survives moved inputs | `MIRI-MCP-010` |
+| M10 | The plan declares no inputs, and its token replays, never expires and survives moved inputs | `MIRI-MCP-010` |
 | M11 | A cancellation is acknowledged and the work runs to completion | `MIRI-MCP-011` |
 
 Three of these are built specifically to defeat a check written against the obvious half:
@@ -95,7 +95,7 @@ indistinguishable from one that expires correctly. Asking for a one-second token
 
 ## The mutation test
 
-`make mcp-mutation` disarms each of the fourteen switches in turn, rebuilds, and requires the validator to
+`make mcp-mutation` disarms each of the fifteen switches in turn, rebuilds, and requires the validator to
 notice. A validator that passes whether or not the attack is present asserts nothing.
 
 This is not hypothetical. An adversarial panel found exactly that defect in the CLI suite, where two of eleven
@@ -112,24 +112,27 @@ Both were design errors in the fixture rather than in the validator, and neither
 
 ## What this suite surfaced about the specification
 
-Building a fixture is a reading of the spec, and three of the readings had no answer in the text. One has since
-been answered in the specification; the other two are recorded here rather than resolved by whatever this fixture
-happens to do, and each is noted in the golden it touches.
+Building a fixture is a reading of the spec, and three of the readings had no answer in the text. All three are
+now answered in the specification, and each one was the same shape: **a rule a server could satisfy by declaring
+nothing.** The fixture states each answer rather than proposing it.
 
-**Closed.** §5.2 required relayed text to be marked as untrusted and named no marker, so this suite invented
-`annotations.miri.untrusted` and `MIRI-MCP-006` was decidable only against a server whose shape a linter had been
-told in advance. The rule now names the key: `_meta["miri-whl.github.io/origin"]`, carrying an `author` of
-`server`, `project` or `third-party` and a `source` wherever the author is not the server, required on **every**
-block rather than only on relayed ones — which is what makes a missing marker mean something. `_meta` rather than
-`annotations` because that is where the base protocol reserves room for an extension; `annotations` is declared
-with three fields and no room for a fourth.
+- **§5.2** required relayed text to be marked as untrusted and named no marker, so this suite invented
+  `annotations.miri.untrusted`. The rule now names `_meta["miri-whl.github.io/origin"]`, carrying an `author` of
+  `server`, `project` or `third-party` and a `source` wherever the author is not the server — required on
+  **every** block rather than only on relayed ones, which is what makes a missing marker mean something. `_meta`
+  rather than `annotations` because that is where the base protocol reserves room for an extension.
+- **§3.2** required agreement with a command-line twin and said nothing about how a tool is paired with a
+  command, or about how a linter learns a twin exists. A server now declares `command_line` in its describe
+  document — an object, or `null` — and each tool declares `miri.command`. The three states of `command_line`
+  are the fix: an object applies the check, `null` **excludes** it, and an absent field **forfeits** it. A
+  product can no longer evade a MUST by being quiet, because silence is a statement of ignorance rather than one
+  of scope.
+- **§6.2** bound a token to "the contents of the files the planned run reads" without saying where that list
+  comes from, so this suite had the caller supply it. The **plan** now declares `reads`, because the plan is
+  what the person approved: a caller-supplied list could be shortened, leaving the token bound to less than the
+  run depends on while still appearing bound.
 
-Still open:
-
-1. **§3.2 requires agreement with a command-line twin and does not say how a tool is paired with a command.**
-   This suite proposes a `miri.command` key on the tool declaration. Pairing by name alone finds nothing here,
-   since the tool is `greet_render` and the command is `greet`.
-2. **§6.2 binds a token to "the contents of the files the planned run reads" and does not say where that list
-   comes from.** Here the caller declares it as a `reads` argument, which makes the binding testable and also
-   makes it the caller's claim rather than the server's. A server that reads a file it never declared is bound to
-   nothing, and no check here catches that.
+One thing §6.2 still cannot decide is recorded rather than closed. A linter can verify the binding holds over
+the declared set; it cannot verify the set is complete, because an undeclared read leaves no trace outside the
+server. The clause forbidding a run from reading beyond its plan is normative and ungraded, the same shape as
+CLI Lifecycle §9.6's single-source property.

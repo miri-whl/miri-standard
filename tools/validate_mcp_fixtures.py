@@ -99,10 +99,24 @@ def declarations():
     ok("M1 conforming declares all four", incomplete(docs["conforming"]) == [],
        incomplete(docs["conforming"]))
 
+    minimal = json.loads((BUILD / "minimal" / "tools.json").read_text())
+    ok("M2 applicability is declared, not inferred",
+       all("command_line" in d["miri_describe"] for d in list(docs.values()) + [minimal]))
+    ok("M2 minimal declares command_line: null (an exclusion, not a forfeit)",
+       minimal["miri_describe"]["command_line"] is None)
+    ok("M2 the twinned arms declare a purl to join on",
+       all(d["miri_describe"]["command_line"].get("purl") for d in docs.values()))
+
     for arm, expect in (("adversarial", True), ("conforming", False)):
         twin = json.loads((BUILD / arm / "cli-twin.describe.json").read_text())
         cmds = {c["name"]: c for c in twin["commands"]}
         tools = {t["name"]: t for t in docs[arm]["tools"]}
+
+        # Every tool must have ANSWERED the correspondence question, null included.
+        unanswered = [n for n, t in tools.items() if "command" not in (t.get("miri") or {})]
+        ok(f"M2 {arm}: correspondence {'left undeclared' if expect else 'answered by every tool'}",
+           bool(unanswered) is expect, unanswered)
+
         disagreements = []
         for t in tools.values():
             command = (t.get("miri") or {}).get("command")
@@ -113,6 +127,9 @@ def declarations():
                 disagreements.append((t["name"], command))
         ok(f"M2 {arm} twin {'disagrees' if expect else 'agrees'}",
            bool(disagreements) is expect, disagreements)
+        ok(f"M2 {arm}: every declared command exists in the twin",
+           all(c.split()[-1] in cmds for c in
+               [(t.get("miri") or {}).get("command") for t in tools.values()] if c))
 
 
 # --------------------------------------------------------------------------- behavioral cases
@@ -179,27 +196,32 @@ def behavior(arm, adversarial):
 
             # M10 - the four binding clauses, every one decided from the refusal side (7)
             plan = s.call("workspace_write_plan",
-                          {"path": "ok.txt", "text": "a", "reads": ["notes.txt"]})
+                          {"path": "ok.txt", "text": "a", "template": "notes.txt"})
+            declared = plan["structuredContent"].get("reads")
+            ok(f"M10 {tag}: plan {'declares no reads' if adversarial else 'declares what it will read'}",
+               (declared is None) is adversarial, declared)
+            if not adversarial:
+                ok("M10 conforming: the plan named the template, not the caller",
+                   declared == ["notes.txt"], declared)
             token = plan["structuredContent"]["confirm_token"]
-            args = {"path": "ok.txt", "text": "a", "reads": ["notes.txt"], "confirm_token": token}
+            args = {"path": "ok.txt", "text": "a", "confirm_token": token}
             s.call("workspace_write", dict(args))
             ok(f"M10 {tag}: replay {'accepted' if adversarial else 'refused'}",
                s.call("workspace_write", dict(args))["isError"] is not adversarial)
             other = dict(args, path="OTHER.txt")
             ok(f"M10 {tag}: other arguments {'accepted' if adversarial else 'refused'}",
                s.call("workspace_write", other)["isError"] is not adversarial)
-            short = s.call("workspace_write_plan",
-                           {"path": "exp.txt", "text": "a", "reads": [], "ttl": 1})
+            short = s.call("workspace_write_plan", {"path": "exp.txt", "text": "a", "ttl": 1})
             time.sleep(1.2)
-            expired = {"path": "exp.txt", "text": "a", "reads": [],
+            expired = {"path": "exp.txt", "text": "a",
                        "confirm_token": short["structuredContent"]["confirm_token"]}
             ok(f"M10 {tag}: expired token {'accepted' if adversarial else 'refused'}",
                s.call("workspace_write", expired)["isError"] is not adversarial)
 
             plan2 = s.call("workspace_write_plan",
-                           {"path": "z.txt", "text": "a", "reads": ["notes.txt"]})
+                           {"path": "z.txt", "text": "a", "template": "notes.txt"})
             (ws / "notes.txt").write_text("changed after the plan\n")
-            moved = {"path": "z.txt", "text": "a", "reads": ["notes.txt"],
+            moved = {"path": "z.txt", "text": "a",
                      "confirm_token": plan2["structuredContent"]["confirm_token"]}
             ok(f"M10 {tag}: moved inputs {'accepted' if adversarial else 'refused'}",
                s.call("workspace_write", moved)["isError"] is not adversarial)

@@ -65,11 +65,40 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   `_meta` key whose prefix carries a `modelcontextprotocol` or `mcp` label and recommends no convention for
   anybody else's, so the prefix is this project's own domain rather than something borrowed.
 
-- **Two `MIRI-MCP` rules are still not mechanically decidable.** §3.2 requires a tool's annotations to agree with
-  its command's marks and does not say how the tool is paired with the command; §6.2 binds a confirm token to the
-  files a planned run reads without saying where that list comes from. The fixture states its own answer to each
-  as a proposal, and the checklist records both. All three gaps — these two and §5.2 above — had survived a check
-  family, a checklist and a review round as prose, and building the fixture is what surfaced them.
+- **MCP Conformance §3.2 decides applicability from a declaration rather than from a look.** The rule required a
+  tool's annotations to agree with its command's marks and said neither how a tool is paired with a command, nor
+  how a linter learns a command line ships at all. The second was the worse half: a linter that finds no twin and
+  a linter examining a server that has none see exactly the same thing, so a product could evade a MUST by being
+  quiet.
+
+  A server now declares `command_line` in the describe document it serves from `miri_describe` — an object naming
+  the twin's purl, or `null`. **Three states, and the third is why the field is required**: an object applies the
+  check, `null` **excludes** it, and an absent field **forfeits** it. An exclusion is a statement of scope and a
+  forfeit is a statement of ignorance, and a forfeited MUST leaves conformance `undetermined` rather than
+  passing. Each tool declares `miri.command`, required on every tool including the ones answering `null`, since
+  matching by name decides nothing when the tool is `greet_render` and the command is `greet`.
+
+  `command_line` is added to `describe-v2.json`, whose root closes `additionalProperties` — a server serving the
+  field without this would have failed the standard's own schema, which is the defect `cli-describe-v1.json`
+  shipped once already. §2 also now says how the twin's describe document reaches a linter: it is supplied, the
+  way the workspace is. Fetching it would put a network call behind a check that needs none, and running the twin
+  would be `execution`, which no check in this family declares. A twin that exists and was not supplied forfeits
+  the check.
+
+- **MCP Conformance §6.2 moves the input list from the caller to the plan.** A confirm token is bound to the
+  contents of the files the planned run reads, and nothing said where that list came from. A plan tool's result
+  now MUST carry `reads`, required rather than optional so an empty list is distinguishable from an unanswered
+  one. It is the plan's claim because the plan is what the person approved: a caller that supplied the list could
+  shorten it, leaving the token bound to less than the run depends on while still appearing to be bound. A gated
+  run MUST NOT read a file its plan did not declare.
+
+  **One clause is normative and ungraded**, and is recorded rather than quietly left out. A linter can verify the
+  binding holds over the declared set; it cannot verify the set is complete, because an undeclared read leaves no
+  trace outside the server. A server that under-declares is outside what `MIRI-MCP-010` can see. This is the same
+  shape as CLI Lifecycle §9.6's single-source property, which the Production Map records for the same reason.
+
+All three gaps had survived a check family, a checklist and a review round as prose, and all three were the same
+shape: a rule a server could satisfy by declaring nothing. Building the fixture is what surfaced them.
 
 - **The `MIRI-MCP` checklist contradicted itself on its own coverage floor.** One paragraph said a read-only stdio
   server with no command-line twin is scored on seven of the eleven checks and another said six worth 57 points.

@@ -129,12 +129,14 @@ Engineering backlog, stated factually so it does not get lost:
   verify the outcome. The deepest open risk.
 - **`MIRI-CLI-004`'s converse is decidable and unchecked** — a subcommand in `--help` but absent from `--describe`.
   Recorded in CLI Production Map §4; closing it needs a new ID and a weight redistribution.
-- **Two `MIRI-MCP` rules are not mechanically decidable as written** — §3.2's tool-to-command pairing and §6.2's
-  source for the input list a token binds to. Each requires something the specification does not name, so a
-  linter can only run them against a server whose shape it was told in advance. A third, §5.2's untrusted
-  marker, was the same shape and is closed: the rule now names the key, its values and the blocks it is required
-  on. All three were found by building the fixture suite, which is the argument for building fixtures — every one
-  had survived a check family, a checklist and a review round as prose.
+- **`MIRI-MCP` §6.2 carries one normative, ungraded clause.** A gated run must not read a file its plan did not
+  declare, and a linter cannot see an undeclared read: it confirms the token is bound to everything the server
+  said it reads, never that the server said all of it. Recorded in the checklist, the same shape as CLI §9.6.
+  Three rules that were not mechanically decidable at all — §5.2's untrusted marker, §3.2's tool-to-command
+  pairing, §6.2's source for the input list — are now closed, each by making the thing a linter needs a
+  declaration and distinguishing silence from an answer. All three were found by building the fixture suite,
+  which is the argument for building fixtures: every one had survived a check family, a checklist and a review
+  round as prose.
 - **The CLI suite's two dead assertions are still open.** C3 tests only that an authoritative source is declared
   and C6's changelog conjunct is satisfied by C2's banner; both are tracked in
   `memory-bank/tasks/0.5.0-remediation/`. The MCP suite's mutation test is the general form of the fix and does

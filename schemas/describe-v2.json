@@ -2,18 +2,28 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://miri-whl.github.io/schemas/describe-v2.json",
   "title": "Miri Standard Artifact Introspection (the describe document)",
-  "description": "Schema for the document an artifact emits to describe itself: a command line from `--describe` (or its documented introspection command), an MCP server from the reserved `miri_describe` tool. See CLI Lifecycle Specification §3-6. Renamed from cli-describe at v2 because a server that ships no command line should not validate against a file called cli-describe; cli-describe-v1.json stays published and frozen, and a tool moves by changing its $schema and emitting schema_version \"2\".",
+  "description": "Schema for the document an artifact emits to describe itself: a command line from `--describe` (or its documented introspection command), an MCP server from the reserved `miri_describe` tool. See CLI Lifecycle Specification \u00a73-6. Renamed from cli-describe at v2 because a server that ships no command line should not validate against a file called cli-describe; cli-describe-v1.json stays published and frozen, and a tool moves by changing its $schema and emitting schema_version \"2\".",
   "type": "object",
-  "required": ["schema_version", "identity", "support", "advisory_sources", "commands"],
+  "required": [
+    "schema_version",
+    "identity",
+    "support",
+    "advisory_sources",
+    "commands"
+  ],
   "properties": {
     "schema_version": {
       "type": "string",
       "pattern": "^[0-9]+$",
-      "description": "Wire-schema version of this document, carried top-level per MIRI-CLI-010 and versioned independently of identity.version. An integer string — \"1\", \"2\" — compared numerically. A document validating against THIS schema carries \"2\". The format is pinned because it was stated only in prose and examples, and three surfaces had already diverged on it, two emitting \"1.0\" and one \"1\", all validating."
+      "description": "Wire-schema version of this document, carried top-level per MIRI-CLI-010 and versioned independently of identity.version. An integer string \u2014 \"1\", \"2\" \u2014 compared numerically. A document validating against THIS schema carries \"2\". The format is pinned because it was stated only in prose and examples, and three surfaces had already diverged on it, two emitting \"1.0\" and one \"1\", all validating."
     },
     "identity": {
       "type": "object",
-      "required": ["purl", "version", "distribution"],
+      "required": [
+        "purl",
+        "version",
+        "distribution"
+      ],
       "properties": {
         "purl": {
           "type": "string",
@@ -26,7 +36,10 @@
         },
         "distribution": {
           "type": "string",
-          "enum": ["open-source", "private"]
+          "enum": [
+            "open-source",
+            "private"
+          ]
         },
         "source_repository": {
           "type": "string",
@@ -40,39 +53,82 @@
         "build_info": {
           "type": "object",
           "properties": {
-            "commit": {"type": "string"},
-            "toolchain": {"type": "string"},
-            "embedded_modules": {"type": "boolean"}
+            "commit": {
+              "type": "string"
+            },
+            "toolchain": {
+              "type": "string"
+            },
+            "embedded_modules": {
+              "type": "boolean"
+            }
           },
           "additionalProperties": true
         }
       },
       "additionalProperties": false
     },
-    "support": {"$ref": "#/definitions/support"},
+    "support": {
+      "$ref": "#/definitions/support"
+    },
     "advisory_sources": {
       "type": "array",
       "minItems": 1,
-      "items": {"$ref": "#/definitions/advisory_source"}
+      "items": {
+        "$ref": "#/definitions/advisory_source"
+      }
     },
     "advisory_coverage": {
       "type": "string",
-      "enum": ["authoritative", "none"],
-      "description": "Whether any listed advisory source is authoritative for the artifact ITSELF, as opposed to its dependency tree (CLI Spec §4.1). Defaults to \"authoritative\" when omitted. \"none\" declares that no machine-queryable source covers this artifact — the honest state for a git-installed or GitHub-release binary in no package ecosystem — and REQUIRES support.security_policy, so the human channel is named where the machine one does not reach. A consumer reading \"none\" MUST report \"no advisory source covers this artifact\" and MUST NOT report \"no known vulnerabilities\"."
+      "enum": [
+        "authoritative",
+        "none"
+      ],
+      "description": "Whether any listed advisory source is authoritative for the artifact ITSELF, as opposed to its dependency tree (CLI Spec \u00a74.1). Defaults to \"authoritative\" when omitted. \"none\" declares that no machine-queryable source covers this artifact \u2014 the honest state for a git-installed or GitHub-release binary in no package ecosystem \u2014 and REQUIRES support.security_policy, so the human channel is named where the machine one does not reach. A consumer reading \"none\" MUST report \"no advisory source covers this artifact\" and MUST NOT report \"no known vulnerabilities\"."
     },
     "update_check": {
       "type": "object",
       "description": "Optional pointer to the CLI's update-check mechanism; the check-update command emits its own document",
       "properties": {
-        "type": {"type": "string"},
-        "url": {"type": "string", "format": "uri", "pattern": "^https://"}
+        "type": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
       },
       "additionalProperties": false
     },
     "commands": {
       "type": "array",
       "description": "The command surface an agent can discover and drive",
-      "items": {"$ref": "#/definitions/command"}
+      "items": {
+        "$ref": "#/definitions/command"
+      }
+    },
+    "command_line": {
+      "description": "Whether the product shipping this document also ships a command-line program, and which one. Carried by the describe document an MCP server serves from `miri_describe`, where it decides whether MIRI-MCP-002 applies at all. THREE STATES, and the difference between the last two is why the field exists: an object means a twin ships and names it, `null` means none does and the check is EXCLUDED, and an ABSENT field means the server has not said and the check is FORFEITED. Without the field a product could evade a MUST by being quiet, since a linter finding no command line and a linter looking at a server that has none see the same thing. See MCP Conformance 3.2.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "purl"
+          ],
+          "properties": {
+            "purl": {
+              "type": "string",
+              "pattern": "^pkg:[a-z][a-z0-9.+-]*/.+@.+",
+              "description": "The twin's purl. The join key between the two artifacts, and the same identity the command line declares in its own `identity.purl`."
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
     }
   },
   "additionalProperties": false,
@@ -86,91 +142,285 @@
         },
         {
           "type": "object",
-          "required": ["code"],
+          "required": [
+            "code"
+          ],
           "additionalProperties": false,
           "properties": {
-            "code": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
+            "code": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]*$"
+            },
             "refines": {
               "type": "string",
-              "enum": ["TRANSIENT", "VALIDATION", "AUTH", "CONFIRMATION_REQUIRED", "FLAG_REMOVED"],
-              "description": "The standard code this one narrows (error envelope §6). A consumer that does not recognize `code` MUST treat it as this. A refining code carries its parent's `retryable`, which this schema cannot enforce and a linter must."
+              "enum": [
+                "TRANSIENT",
+                "VALIDATION",
+                "AUTH",
+                "CONFIRMATION_REQUIRED",
+                "FLAG_REMOVED"
+              ],
+              "description": "The standard code this one narrows (error envelope \u00a76). A consumer that does not recognize `code` MUST treat it as this. A refining code carries its parent's `retryable`, which this schema cannot enforce and a linter must."
             },
-            "retryable": {"type": "boolean", "description": "Optional, for a code the standard does not define. True only for transient failures where the identical call may later succeed."}
+            "retryable": {
+              "type": "boolean",
+              "description": "Optional, for a code the standard does not define. True only for transient failures where the identical call may later succeed."
+            }
           }
         }
       ]
     },
     "support": {
       "type": "object",
-      "required": ["status"],
+      "required": [
+        "status"
+      ],
       "properties": {
-        "status": {"type": "string", "enum": ["active", "maintenance", "deprecated", "eol"]},
-        "supported_versions": {"type": "array", "items": {"type": "string"}},
-        "eol_date": {"type": ["string", "null"], "format": "date"},
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "maintenance",
+            "deprecated",
+            "eol"
+          ]
+        },
+        "supported_versions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "eol_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
         "replacement": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "Purl of the successor tool, or a subcommand path when absorbed into another CLI; required (non-null) when status is deprecated or eol"
         },
-        "security_policy": {"type": ["string", "null"], "format": "uri", "pattern": "^https://"}
+        "security_policy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri",
+          "pattern": "^https://"
+        }
       },
       "additionalProperties": false,
-      "if": {"properties": {"status": {"enum": ["deprecated", "eol"]}}},
-      "then": {"required": ["status", "replacement"], "properties": {"replacement": {"type": "string"}}}
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "deprecated",
+              "eol"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "status",
+          "replacement"
+        ],
+        "properties": {
+          "replacement": {
+            "type": "string"
+          }
+        }
+      }
     },
     "advisory_source": {
       "type": "object",
-      "required": ["type", "url"],
+      "required": [
+        "type",
+        "url"
+      ],
       "properties": {
-        "type": {"type": "string", "enum": ["osv", "osv-internal", "osv-local"]},
-        "ecosystem": {"type": "string", "description": "OSV ecosystem name; required when type is osv"},
-        "url": {"type": "string", "description": "Query endpoint URL, or path/URL of an offline database archive"},
-        "authoritative": {"type": "boolean", "default": true}
+        "type": {
+          "type": "string",
+          "enum": [
+            "osv",
+            "osv-internal",
+            "osv-local"
+          ]
+        },
+        "ecosystem": {
+          "type": "string",
+          "description": "OSV ecosystem name; required when type is osv"
+        },
+        "url": {
+          "type": "string",
+          "description": "Query endpoint URL, or path/URL of an offline database archive"
+        },
+        "authoritative": {
+          "type": "boolean",
+          "default": true
+        }
       },
       "additionalProperties": false,
       "allOf": [
-        {"if": {"properties": {"type": {"const": "osv"}}}, "then": {"required": ["type", "url", "ecosystem"]}},
-        {"if": {"properties": {"type": {"enum": ["osv", "osv-internal"]}}}, "then": {"properties": {"url": {"pattern": "^https://"}}}}
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "osv"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "type",
+              "url",
+              "ecosystem"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "osv",
+                  "osv-internal"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "url": {
+                "pattern": "^https://"
+              }
+            }
+          }
+        }
       ]
     },
     "lifecycle": {
       "type": "object",
-      "required": ["status"],
+      "required": [
+        "status"
+      ],
       "properties": {
-        "status": {"type": "string", "enum": ["active", "deprecated", "removed"]},
-        "deprecated_since": {"type": "string"},
-        "removed_in": {"type": "string"},
-        "replacement": {"type": "string"},
-        "migration": {"type": "string", "format": "uri"}
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "deprecated",
+            "removed"
+          ]
+        },
+        "deprecated_since": {
+          "type": "string"
+        },
+        "removed_in": {
+          "type": "string"
+        },
+        "replacement": {
+          "type": "string"
+        },
+        "migration": {
+          "type": "string",
+          "format": "uri"
+        }
       },
       "additionalProperties": false
     },
     "flag": {
       "type": "object",
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "properties": {
-        "name": {"type": "string"},
-        "description": {"type": "string"},
-        "lifecycle": {"$ref": "#/definitions/lifecycle"},
-        "open_world": {"type": "boolean", "default": false, "description": "True when passing the flag makes the command reach the network or a service outside the local machine, where the command is otherwise local. Absent means false."},
-        "destructive": {"type": "boolean", "default": false, "description": "True when the flag makes the command destructive, irreversible, or run untrusted code (e.g. an --execute flag); a consumer should confirm before using it. Absent or false means not destructive (MIRI-CLI-040). Untrusted code INCLUDES the project's own build or setup code: a packaging step that executes setup.py, a build backend hook, or a test suite is running code the tool did not write, on the say-so of the directory it was pointed at."},
-        "mutating": {"type": "boolean", "default": false, "description": "True when the flag causes the command to write or change state rather than read only. Absent or false means read-only (MIRI-CLI-041)."}
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "lifecycle": {
+          "$ref": "#/definitions/lifecycle"
+        },
+        "open_world": {
+          "type": "boolean",
+          "default": false,
+          "description": "True when passing the flag makes the command reach the network or a service outside the local machine, where the command is otherwise local. Absent means false."
+        },
+        "destructive": {
+          "type": "boolean",
+          "default": false,
+          "description": "True when the flag makes the command destructive, irreversible, or run untrusted code (e.g. an --execute flag); a consumer should confirm before using it. Absent or false means not destructive (MIRI-CLI-040). Untrusted code INCLUDES the project's own build or setup code: a packaging step that executes setup.py, a build backend hook, or a test suite is running code the tool did not write, on the say-so of the directory it was pointed at."
+        },
+        "mutating": {
+          "type": "boolean",
+          "default": false,
+          "description": "True when the flag causes the command to write or change state rather than read only. Absent or false means read-only (MIRI-CLI-041)."
+        }
       },
       "additionalProperties": false
     },
     "command": {
       "type": "object",
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "properties": {
-        "name": {"type": "string"},
-        "description": {"type": "string"},
-        "lifecycle": {"$ref": "#/definitions/lifecycle"},
-        "flags": {"type": "array", "items": {"$ref": "#/definitions/flag"}},
-        "subcommands": {"type": "array", "items": {"$ref": "#/definitions/command"}},
-        "uses_model": {"type": "boolean", "default": false, "description": "True when running the command calls a language model. Declared so a consumer can keep model calls out of anything that must be deterministic, and so a judge can tell a tool that reasons from a tool that computes. ABSENT MEANS FALSE, and a tool that calls no model SHOULD still declare false on every command rather than omit the field: an omission cannot be told apart from a tool that never considered the question, which is the rule §4.1 of the Discovery Contract applies to `truncated` and `matched` for the same reason."},
-        "open_world": {"type": "boolean", "default": false, "description": "True when the command reaches the network or any service outside the local machine. The counterpart of MCP's openWorldHint, so a check can compare a server's tool annotations against the same tool's command-line description and report a disagreement. Absent means false."},
-        "error_codes": {"type": "array", "description": "The error codes this command can raise, so a consumer learns the set without a per-tool side table and a check can induce a failure and confirm the code. A bare string is the common case. An object is needed only to declare that a code refines a standard one (error envelope §6), which obliges a consumer that does not recognize it to treat it as the parent.", "items": {"$ref": "#/definitions/error_code"}},
-        "destructive": {"type": "boolean", "default": false, "description": "True when the command is destructive or irreversible (deletes or overwrites data, or runs untrusted code); a consumer should confirm before invoking it. Absent or false means not destructive (MIRI-CLI-040). Untrusted code INCLUDES the project's own build or setup code: a packaging step that executes setup.py, a build backend hook, or a test suite is running code the tool did not write, on the say-so of the directory it was pointed at."},
-        "mutating": {"type": "boolean", "default": false, "description": "True when the command writes or changes state rather than reading only. Absent or false means read-only (MIRI-CLI-041)."}
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "lifecycle": {
+          "$ref": "#/definitions/lifecycle"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/flag"
+          }
+        },
+        "subcommands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/command"
+          }
+        },
+        "uses_model": {
+          "type": "boolean",
+          "default": false,
+          "description": "True when running the command calls a language model. Declared so a consumer can keep model calls out of anything that must be deterministic, and so a judge can tell a tool that reasons from a tool that computes. ABSENT MEANS FALSE, and a tool that calls no model SHOULD still declare false on every command rather than omit the field: an omission cannot be told apart from a tool that never considered the question, which is the rule \u00a74.1 of the Discovery Contract applies to `truncated` and `matched` for the same reason."
+        },
+        "open_world": {
+          "type": "boolean",
+          "default": false,
+          "description": "True when the command reaches the network or any service outside the local machine. The counterpart of MCP's openWorldHint, so a check can compare a server's tool annotations against the same tool's command-line description and report a disagreement. Absent means false."
+        },
+        "error_codes": {
+          "type": "array",
+          "description": "The error codes this command can raise, so a consumer learns the set without a per-tool side table and a check can induce a failure and confirm the code. A bare string is the common case. An object is needed only to declare that a code refines a standard one (error envelope \u00a76), which obliges a consumer that does not recognize it to treat it as the parent.",
+          "items": {
+            "$ref": "#/definitions/error_code"
+          }
+        },
+        "destructive": {
+          "type": "boolean",
+          "default": false,
+          "description": "True when the command is destructive or irreversible (deletes or overwrites data, or runs untrusted code); a consumer should confirm before invoking it. Absent or false means not destructive (MIRI-CLI-040). Untrusted code INCLUDES the project's own build or setup code: a packaging step that executes setup.py, a build backend hook, or a test suite is running code the tool did not write, on the say-so of the directory it was pointed at."
+        },
+        "mutating": {
+          "type": "boolean",
+          "default": false,
+          "description": "True when the command writes or changes state rather than reading only. Absent or false means read-only (MIRI-CLI-041)."
+        }
       },
       "additionalProperties": false
     }

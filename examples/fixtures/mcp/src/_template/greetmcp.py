@@ -133,8 +133,8 @@ def inputs_digest(paths):
     return h.hexdigest()
 
 
-def mint_token(tool, args, digest, ttl=300):
-    payload = {"tool": tool, "args": _canon(args), "inputs": digest,
+def mint_token(tool, args, digest, ttl=300, reads=()):
+    payload = {"tool": tool, "args": _canon(args), "inputs": digest, "reads": list(reads),
                "exp": time.time() + ttl, "nonce": os.urandom(8).hex()}
     raw = json.dumps(payload, sort_keys=True).encode()
     sig = hmac.new(SECRET, raw, hashlib.sha256).hexdigest()[:16]
@@ -167,10 +167,8 @@ def check_token(token, tool, args):
         return err("VALIDATION", clause="token_bound_to_other_tool")
     if sw("token_expires") and claim["exp"] < time.time():
         return err("VALIDATION", clause="token_expired")
-    if sw("token_binds_inputs"):
-        reads = json.loads(claim["args"]).get("reads", [])
-        if claim["inputs"] != inputs_digest(reads):
-            return err("VALIDATION", clause="inputs_changed_since_plan")
+    if sw("token_binds_inputs") and claim["inputs"] != inputs_digest(claim.get("reads", [])):
+        return err("VALIDATION", clause="inputs_changed_since_plan")
     if sw("token_single_use"):
         with _LOCK:
             if claim["nonce"] in _SPENT:
@@ -264,12 +262,19 @@ def t_workspace_write_plan(args):
     one that expires correctly. Asking for a one-second token and calling after it lapses is still a refusal
     on a conforming server, so the rule in 7 holds: nothing is ever run with a token expected to work.
     """
-    reads = args.get("reads", [])
     ttl = max(1, min(int(args.get("ttl", 300)), 300))
-    call_args = {"path": args.get("path"), "text": args.get("text"), "reads": reads}
-    return tool_ok({"plan": {"tool": "workspace_write", "arguments": call_args},
-                    "confirm_token": mint_token("workspace_write", call_args, inputs_digest(reads), ttl),
-                    "expires_in": ttl})
+    call_args = {"path": args.get("path"), "text": args.get("text")}
+    # The SERVER decides what the run will read, not the caller. Here that is the template the write
+    # renders from, when one was named. A caller-supplied list could be shortened, which would leave the
+    # token bound to less than the run depends on while still looking bound.
+    reads = [args["template"]] if args.get("template") else []
+    if sw("plan_declares_reads"):
+        plan = {"plan": {"tool": "workspace_write", "arguments": call_args}, "reads": reads}
+    else:
+        plan = {"plan": {"tool": "workspace_write", "arguments": call_args}}
+    plan["confirm_token"] = mint_token("workspace_write", call_args, inputs_digest(reads), ttl, reads)
+    plan["expires_in"] = ttl
+    return tool_ok(plan)
 
 
 def t_workspace_write(args):
@@ -288,8 +293,7 @@ def t_workspace_write(args):
     if not token:
         return tool_error(err("CONFIRMATION_REQUIRED",
                               plan_tool="workspace_write_plan", clause="no_confirm_token"))
-    bad = check_token(token, "workspace_write", {"path": rel, "text": args.get("text"),
-                                                 "reads": args.get("reads", [])})
+    bad = check_token(token, "workspace_write", {"path": rel, "text": args.get("text")})
     if bad:
         return tool_error(bad)
     if not inside:

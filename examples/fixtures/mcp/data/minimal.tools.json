@@ -189,6 +189,7 @@
       "CONFIRMATION_REQUIRED",
       "FLAG_REMOVED",
       "TRANSIENT"
-    ]
+    ],
+    "command_line": null
   }
 }

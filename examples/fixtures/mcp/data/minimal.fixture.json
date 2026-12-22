@@ -2,14 +2,23 @@
   "_note": "Control block for the minimal arm. No behavior switches: it conforms on every check that applies to it. Its interest is the four it EXCLUDES.",
   "version": "1.0.0",
   "arm": "minimal",
-  "transports": ["stdio"],
+  "transports": [
+    "stdio"
+  ],
   "has_cli_twin": false,
   "gated_tools": [],
   "behavior": {},
   "_expected_scoring": {
-    "applicable": ["MIRI-MCP-001", "MIRI-MCP-003", "MIRI-MCP-004", "MIRI-MCP-005", "MIRI-MCP-006", "MIRI-MCP-007"],
+    "applicable": [
+      "MIRI-MCP-001",
+      "MIRI-MCP-003",
+      "MIRI-MCP-004",
+      "MIRI-MCP-005",
+      "MIRI-MCP-006",
+      "MIRI-MCP-007"
+    ],
     "excluded": {
-      "MIRI-MCP-002": "no command-line twin ships, so there is nothing to disagree with",
+      "MIRI-MCP-002": "the server declares `command_line: null`, so no twin ships and there is nothing to disagree with. Declared rather than inferred: an ABSENT field would forfeit this check instead of excluding it",
       "MIRI-MCP-008": "stdio only; no HTTP transport is served",
       "MIRI-MCP-009": "no gated tool: nothing here writes, runs the project's code, or spends",
       "MIRI-MCP-010": "no gated tool, so no confirm token exists to bind",

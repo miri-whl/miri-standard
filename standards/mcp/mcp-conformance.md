@@ -61,6 +61,12 @@ A linter is also given a **workspace**: a directory it created, which it may ins
 Every rule below that speaks of something changing or of a path being outside is decided against that directory.
 A server launched without a workspace cannot be judged on §5.1, and a linter MUST report that rather than pass it.
 
+A linter MAY also be given the **describe document of the server's command-line twin**, where the product ships
+one. It arrives the same way the workspace does, from whoever ran the linter, and for the same reason: fetching
+it would put a network call behind a check that otherwise needs none, and running the twin to ask it would be
+`execution`, which no check in this family declares. A linter judging a server whose twin exists and was not
+supplied **forfeits** §3.2 and reports it, rather than passing a comparison it could not make.
+
 Three capabilities sit outside the baseline and are declared where a check needs them, with the same meanings the
 other families give them: `network`, `previous-release`, `execution`. No check in this family declares `execution`,
 because running the server **is** the baseline here, in the way that invoking the binary is the baseline for a
@@ -98,8 +104,39 @@ A product that describes one operation two ways has published a contradiction, a
 document it read. The pair is the point: either description alone is a claim, and only the two together can be
 caught in a lie.
 
-This obligation exists only where both artifacts exist. A server with no command line has nothing to disagree
-with, and the check is excluded from its score rather than passed.
+**Whether a twin exists is declared, not inferred.** The describe document a server serves from `miri_describe`
+MUST carry a `command_line` field: an object where the product ships a command-line program, and `null` where it
+does not. The object names the twin's `purl`, which is what joins the two artifacts.
+
+```json
+{"command_line": {"purl": "pkg:pypi/greetctl@1.1.0"}}
+```
+
+The three states are distinct, and the difference between the last two is the whole reason the field is
+required:
+
+| `command_line` | What it says | §3.2 |
+| --- | --- | --- |
+| An object | A twin ships, and here is which one | Applies |
+| `null` | No twin ships | **Excluded** — the obligation does not exist |
+| Absent | The server has not said | **Forfeited** — the obligation may exist and went unchecked |
+
+Without the field, a product could evade a MUST by being quiet, since a linter that finds no command line and a
+linter looking at a server that has none see exactly the same thing. An exclusion is a statement of scope and a
+forfeit is a statement of ignorance; silence is the second, and a forfeited MUST leaves conformance
+`undetermined` rather than passing.
+
+**Which command a tool corresponds to is declared by the tool.** Where `command_line` is an object, every tool a
+server lists MUST carry `miri.command`: the command-line invocation it corresponds to, or `null` where it
+corresponds to none.
+
+```json
+{"name": "greet_render", "miri": {"command": "greetctl greet"}}
+```
+
+Required on every tool, including the ones that answer `null`, for the reason §3.1 gives for the annotations: a
+tool with no `miri.command` cannot be told from one whose author never considered the question, and matching by
+name alone decides nothing here — the tool is `greet_render` and the command is `greet`.
 
 ### 3.3 A Read-Only Tool Changes Nothing
 
@@ -227,6 +264,33 @@ change between the plan and the run is refused.
 Each clause closes a way of walking around the gate while holding a legitimate token: reusing it, holding it until
 conditions change, applying it to a different call, or letting the inputs move after the person approved what they
 saw. The last one is the reason the person said yes.
+
+**The plan declares what the run will read.** A plan tool's result MUST carry `reads`: the workspace-relative
+paths the planned run will read, as an array, empty where it reads nothing. The token is bound to a digest over
+the contents of exactly those paths, taken when the plan was made.
+
+```json
+{"plan": {"tool": "workspace_write", "arguments": {"path": "out.txt"}},
+ "reads": ["template.md", "config.toml"],
+ "confirm_token": "...", "expires_in": 300}
+```
+
+It is the plan's claim and not the caller's, because the plan is the thing the person approved. A caller that
+supplied the list could shorten it, and the token would then be bound to less than the run actually depends on
+while still appearing to be bound. The same argument makes `reads` required rather than optional: an absent list
+and an empty one would otherwise be indistinguishable, and they mean different things.
+
+A gated run MUST NOT read a file the plan did not declare. Where the set is not known until the run begins, the
+plan declares the widest set the run may read, and a run that would reach beyond it fails rather than proceeding
+on a token bound to less than it used.
+
+**What a check can decide here, and what it cannot.** A linter can verify the binding holds over the declared
+set: it reads `reads` from the plan, changes one of those files, and requires the run to be refused. It cannot
+verify that the set is *complete*, because an undeclared read leaves no trace outside the server. The clause
+above is therefore normative and ungraded, in the way [CLI Lifecycle Specification
+§9.6](../cli/cli-lifecycle-specification.md)'s single-source property is: a conforming implementation is bound
+to everything it reads, and a linter confirms only that it is bound to everything it said it reads. The gap is
+recorded rather than closed, and a server that under-declares is outside what `MIRI-MCP-010` can see.
 
 ### 6.3 Long Runs
 

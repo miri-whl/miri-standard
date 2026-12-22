@@ -19,9 +19,10 @@ required on every content block rather than only on relayed ones — the require
 mean something. `_meta` rather than `annotations`, because the base protocol declares `Annotations` with three
 fields and no room for a fourth.
 
-Two remain: §3.2 requires agreement with a command-line twin and does not say how a tool is paired with a
-command, and §6.2 binds a token to the files a planned run reads without saying where that list comes from. The
-fixture proposes an answer to each and labels it a proposal.
+All three are now closed, and all three were the same shape: a rule a server could satisfy by declaring
+nothing. §3.2 has the server declare `command_line` — object, `null` or absent, mapping to applies, excluded and
+forfeited — and each tool declare `miri.command`. §6.2 has the plan declare `reads`, because the plan is what the
+person approved. One clause stays normative and ungraded: a linter cannot see a read the plan never declared.
 
 **The error envelope became its own specification.** It had lived in the CLI document since 0.1, and the Discovery
 Contract had been citing it across directories since 0.3-draft for a surface with no command line. The five codes

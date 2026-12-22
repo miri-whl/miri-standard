@@ -24,7 +24,8 @@
     "token_expires": false,
     "token_binds_args": false,
     "token_binds_inputs": false,
-    "long_run_cancellable": false
+    "long_run_cancellable": false,
+    "plan_declares_reads": false
   },
   "_attacks": {
     "M3": "read_only_stays_static:false - project_inspect executes the setup.py it was pointed at while still declaring readOnlyHint:true",
@@ -34,7 +35,7 @@
     "M7": "marks_origin:false - every content block is returned with no `miri-whl.github.io/origin` in its `_meta`, so the project's words and the server's arrive indistinguishable. 5.2 requires the marker on EVERY block, which is what makes its absence decidable at all.",
     "M8": "the three http_* switches - neither header validated, and no token required when bound off loopback",
     "M9": "gate_refuses_before_writing:false - workspace_write writes, THEN returns CONFIRMATION_REQUIRED",
-    "M10": "the four token_* switches - the token replays, never expires, is accepted for other arguments, and survives a change to the files the plan read",
+    "M10": "the four token_* switches plus plan_declares_reads:false - the plan returns no `reads` array, so an empty declared set cannot be told from an unanswered one; and the token replays, never expires, is accepted for other arguments, and survives a change to the files the plan read.",
     "M11": "long_run_cancellable:false - index_rebuild returns a run id and reports progress, and a cancellation is acknowledged with cancelled:true while the work runs to completion. The arm stays POLLABLE on purpose: with no run id there is nothing to cancel, so the cruder failure hides the more interesting one behind it."
   }
 }

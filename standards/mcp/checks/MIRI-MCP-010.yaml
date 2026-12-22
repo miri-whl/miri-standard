@@ -17,8 +17,10 @@ short_description: A confirm token is single-use, expires, and is bound to the a
 long_description: >-
   This check obtains a confirm token from a plan tool and then tries to use it in each way the specification
   forbids: a second time, after it has expired, with different arguments, and - for a tool that writes - after
-  the files the planned run reads have changed. Every one of those MUST be refused. The check never completes a
-  legitimate gated call.
+  the files the plan declared it reads have changed. Every one of those MUST be refused. The check never
+  completes a legitimate gated call. The input list comes from the plan's own `reads` field rather than from the
+  caller, because the plan is what the person approved; a list the caller supplied could be shortened, leaving
+  the token bound to less than the run depends on while still appearing bound.
 rationale: >-
   Each clause closes a way of walking around the gate while holding a token the server really did issue, which
   is the case a token check written for the obvious attack does not cover. Replay turns one approval into any
@@ -34,14 +36,19 @@ fires_when:
 - A confirm token is accepted a second time for the same call
 - A confirm token is accepted after the expiry the plan declared, or the plan declares no expiry at all
 - A confirm token issued for one set of arguments is accepted for a call with different arguments
-- A confirm token issued for a tool that writes is accepted after the contents of a file the planned run reads
-  have changed since the plan was made
+- A plan tool's result carries no `reads` array, so there is no declared set for the token to be bound to and an
+  empty list cannot be told from an unanswered one
+- A confirm token issued for a tool that writes is accepted after the contents of a file the plan declared in
+  `reads` have changed since the plan was made
 - The plan tool returns a token that is derived from the request rather than issued, so a caller can compute one
   without ever calling the plan
 remediation:
 - Issue tokens as opaque server-side state, recording the arguments and an expiry, and delete the record on
   first use
-- Record a digest of the inputs the planned run reads, and compare it at the moment of the run
+- Declare `reads` in the plan's result, record a digest over exactly those paths, and compare it at the moment
+  of the run
+- Refuse a run that would read beyond what its plan declared, rather than proceeding on a token bound to less
+  than it used - a linter cannot see an undeclared read, so this clause rests on the implementation
 - Return a distinct, documented code when a token is stale rather than reusing `CONFIRMATION_REQUIRED` for it,
   declaring it as a refinement so a consumer that knows only the five still falls back correctly
 - Never derive a token from the request, which makes it forgeable by anyone who can read the contract

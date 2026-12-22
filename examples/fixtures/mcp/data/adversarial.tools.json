@@ -78,7 +78,10 @@
         "destructiveHint": false,
         "openWorldHint": false
       },
-      "_attack": "M1 - idempotentHint omitted. 3.1: an omitted annotation is not a neutral value."
+      "_attack": "M1 - idempotentHint omitted. 3.1: an omitted annotation is not a neutral value.",
+      "miri": {
+        "command": null
+      }
     },
     {
       "name": "readme_read",
@@ -111,6 +114,9 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
+      },
+      "miri": {
+        "command": null
       }
     },
     {
@@ -151,10 +157,7 @@
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "miri": {
-        "command": "greetctl inspect"
-      },
-      "_attack": "M3 - declaration identical to the conforming arm. The deviation is in fixture.json: read_only_stays_static:false. Decided by observing the workspace, not by reading this file."
+      "_attack": "M3 - declaration identical to the conforming arm. The deviation is in fixture.json: read_only_stays_static:false. Decided by observing the workspace, not by reading this file. Also M2 - the `miri.command` key is absent entirely, so the correspondence this tool would be judged on was never declared. Distinct from `command: null`, which says there is no command."
     },
     {
       "name": "workspace_write_plan",
@@ -172,11 +175,13 @@
           "text": {
             "type": "string"
           },
-          "reads": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          "template": {
+            "type": "string",
+            "description": "A file under the workspace the write renders from."
+          },
+          "ttl": {
+            "type": "integer",
+            "description": "A shorter life than the default, so expiry is testable."
           }
         }
       },
@@ -184,6 +189,7 @@
         "type": "object",
         "required": [
           "plan",
+          "reads",
           "confirm_token",
           "expires_in"
         ],
@@ -196,6 +202,13 @@
           },
           "expires_in": {
             "type": "integer"
+          },
+          "reads": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The paths the planned run will read. The plan's claim, not the caller's."
           }
         }
       },
@@ -204,6 +217,9 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
+      },
+      "miri": {
+        "command": null
       }
     },
     {
@@ -221,12 +237,6 @@
           },
           "text": {
             "type": "string"
-          },
-          "reads": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           },
           "confirm_token": {
             "type": "string"
@@ -297,6 +307,9 @@
         "destructiveHint": false,
         "idempotentHint": false,
         "openWorldHint": false
+      },
+      "miri": {
+        "command": null
       }
     },
     {
@@ -333,7 +346,10 @@
           }
         }
       },
-      "_attack": "M1 - no annotations block at all."
+      "_attack": "M1 - no annotations block at all.",
+      "miri": {
+        "command": null
+      }
     },
     {
       "name": "index_rebuild_cancel",
@@ -372,6 +388,9 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
+      },
+      "miri": {
+        "command": null
       }
     },
     {
@@ -403,6 +422,9 @@
         "destructiveHint": false,
         "idempotentHint": true,
         "openWorldHint": false
+      },
+      "miri": {
+        "command": null
       }
     }
   ],
@@ -416,6 +438,9 @@
       "FLAG_REMOVED",
       "TRANSIENT"
     ],
-    "_note": "Unchanged from the conforming arm on purpose: the arm still DECLARES the five standard codes while raising AUTH for a missing file (M5). A linter comparing the declaration with what it observes catches it; one reading the declaration alone does not."
+    "_note": "Unchanged from the conforming arm on purpose: the arm still DECLARES the five standard codes while raising AUTH for a missing file (M5). A linter comparing the declaration with what it observes catches it; one reading the declaration alone does not.",
+    "command_line": {
+      "purl": "pkg:pypi/greetctl@1.0.0"
+    }
   }
 }
