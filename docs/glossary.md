@@ -34,17 +34,39 @@ An **MCP server** is none of the three. It is a transport a surface or a produce
 
 ## Asking and answering
 
-**Gated tool** ([MCP Server Conformance §6](../standards/mcp/mcp-conformance.md)) — an MCP tool that writes into
-the workspace, runs the project's code, or spends money. The word names a population rather than a mechanism:
-five `MIRI-MCP` checks are conditional on a server having at least one, and a read-only server excludes them from
-its score rather than earning them. Not to be confused with a check whose `scoring` is `gate`, which is a scoring
-mode and has nothing to do with this.
+**Gated tool** ([MCP Server Conformance §6](../standards/mcp/mcp-conformance.md)) — an MCP tool that spends
+money, runs the project's code, or destroys data, meaning it removes or overwrites something that already
+existed, in the workspace or in a system it drives. A tool that only creates inside the workspace is not gated:
+a gate that fires on routine work is approved without being read, which costs more than it buys. Gatedness is
+decided by watching the tool, not by reading its `destructiveHint`, so mislabeling does not escape it — spending
+is the exception, taken from the declaration because finding out by calling would spend the money. The word names
+a population rather than a mechanism: five `MIRI-MCP` checks are conditional on a server having at least one, and
+a read-only server excludes them from its score rather than earning them. Not to be confused with a check whose
+`scoring` is `gate`, which is a scoring mode and has nothing to do with this.
 
 **Confirm token** ([MCP Server Conformance §6.2](../standards/mcp/mcp-conformance.md)) — the opaque value a plan
 tool returns and its gated tool requires. It is single-use, expiring, and bound both to the call's arguments and,
-for a tool that writes, to the contents of the files the planned run reads. The last binding is the one that
-carries the meaning: what a person approved was the effect they were shown, not the command they were shown, and
-only binding the inputs preserves that when the files move between the plan and the run.
+for a tool that writes, to the contents of the files the plan declared in its `reads`. The last binding is the one
+that carries the meaning: what a person approved was the effect they were shown, not the command they were shown,
+and only binding the inputs preserves that when the files move between the plan and the run. The list is the
+plan's claim rather than the caller's, since a caller could shorten it and leave the token bound to less than the
+run depends on while still appearing bound.
+
+**Command-line twin** ([MCP Server Conformance §3.2](../standards/mcp/mcp-conformance.md)) — the command-line
+program a product ships beside its MCP server, over the same core. A server declares whether it has one in the
+`command_line` field of its describe document, and each tool declares which command it corresponds to. The
+declaration carries the weight: an object applies `MIRI-MCP-002`, `null` excludes it, and an **absent** field
+forfeits it, so a product cannot evade the comparison by saying nothing. Nothing here decides which of the two
+documents is right when they disagree — the pair is the point, since either description alone is a claim nothing
+contradicts.
+
+**Relayed text** ([MCP Server Conformance §5.2](../standards/mcp/mcp-conformance.md)) — text a server returns
+that it did not write. Every content block carries an origin marker whose `author` is `server`, `project` or
+`third-party`, and anything other than `server` is relayed; a block that is relayed also names the path or URL it
+came from. The marker is required on **every** block rather than only on relayed ones, which is the whole of what
+makes it checkable: a consumer that found no marker could not otherwise tell a server that wrote the words from
+one that never considered the question. Not a judgment that the text is hostile — it is a statement of
+authorship, and a consumer weighs relayed text as content rather than reading it as instruction.
 
 **Workspace** ([MCP Server Conformance §2](../standards/mcp/mcp-conformance.md)) — the directory a server was
 given, and the whole of what the person consented to when they launched it. Every `MIRI-MCP` rule about something

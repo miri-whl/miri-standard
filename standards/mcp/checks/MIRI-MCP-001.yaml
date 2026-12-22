@@ -28,6 +28,9 @@ rationale: >-
   for `uses_model` in the CLI describe document. This applies it to the declaration an agent reads earliest.
 fires_when:
 - A tool returned by `tools/list` omits `readOnlyHint`, `destructiveHint`, `idempotentHint` or `openWorldHint`
+- 'A tool that can destroy data in something it drives - an application under test, a running service - answers
+  `destructiveHint` false because the workspace is untouched. The hint is scoped to the tool''s ENVIRONMENT,
+  which is the base protocol''s own word, not to a directory'
 - A tool carries an `annotations` object that is present but empty, or that names only some of the four
 - An annotation is present with a non-boolean value, so a consumer branching on it cannot
 remediation:

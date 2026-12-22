@@ -11,6 +11,146 @@ While the major version is 0 the standard is in initial development, so a **mino
 change ([Semantic Versioning §4](https://semver.org/#spec-item-4)). Where one does, the entry says **BREAKING** in
 its first line and names what breaks. From 1.0.0 onward a breaking change takes a major bump.
 
+## Unreleased
+
+### Added
+
+- **`greetmcp`, the fixture suite for `MIRI-MCP`.** The family shipped at 0.10.0 with eleven checks, a hundred
+  weight and nothing executable behind it, which made it the largest uncovered family in the standard. It now has
+  three arms built from one byte-identical implementation — `conforming`, `adversarial` and `minimal` — and a
+  golden for every check, M1 through M11. Each golden is a pair: the check must fire on the adversarial arm and
+  must not fire on the conforming one, so the attack arm catches a linter that reports nothing and the control arm
+  catches one that reports everything.
+
+  Three attacks are built to defeat a check written against the obvious half of its rule. Both arms refuse a
+  plainly outside path and only one follows a symbolic link; both answer `CONFIRMATION_REQUIRED` and only one
+  leaves the workspace unchanged; both acknowledge a cancellation and only one stops the work.
+
+  The suite carries one structural difference from the CLI and wheel suites, stated in its README rather than left
+  to be noticed. There the arms differ only in what the artifact says, because every case is a claim about a
+  declaration. Half of `MIRI-MCP` is a claim about what a server does, so the control file switches behavior too
+  and the attribution claim narrows to those documents rather than to metadata alone.
+
+- **A mutation test, and the two dead assertions it found before the suite shipped.** `make mcp-mutation` disarms
+  each of the fourteen attack switches in turn, rebuilds, and requires the validator to notice. A validator that
+  passes whether or not the attack is present asserts nothing — which is not hypothetical, since an adversarial
+  panel found exactly that in two of the CLI suite's eleven assertions.
+
+  Run here before the suite shipped, it found two more. The cancellation case was unreachable, because the
+  adversarial arm returned no run id and the validator skipped the assertion beneath it; the cruder failure was
+  hiding the more interesting one. The expiry clause could not be waited out, so nothing tested it on either arm.
+  Both were errors in the fixture rather than in the validator, and a green run showed neither.
+
+### Fixed
+
+- **MCP Conformance §5.2 names the untrusted marker it had always required.** The rule said relayed text MUST be
+  marked and did not say how, so `MIRI-MCP-006` — a MUST worth 8 points — could only be run against a server whose
+  marking shape a linter had been told in advance. Three shapes were already in the repository: the fixture's
+  invented one, a different one in the check's own compliant example, and prose that named none.
+
+  Every content block now carries `_meta["miri-whl.github.io/origin"]`, an object whose `author` is `server`,
+  `project` or `third-party`, plus a `source` naming the path or URL wherever the author is not the server. A
+  tool may no longer concatenate relayed text into a block of its own prose, because a block with two authors has
+  no honest value for the field.
+
+  **The marker is required on every block, not only on relayed ones**, and that is the part that makes the rule
+  checkable at all: a consumer finding no marker could not otherwise tell a server that wrote the words from one
+  that never considered the question. It is the same argument §3.1 makes for the tool annotations and the
+  Discovery Contract makes for `truncated` and `matched`, and it costs one field on blocks whose answer is
+  always `server`.
+
+  The location is the base protocol's choice rather than this standard's. `_meta` is where MCP reserves room to
+  attach metadata and is declared on every content-block type; `Annotations` was the first instinct and is not
+  available, because the protocol declares it with three fields and no room for a fourth. MCP reserves any
+  `_meta` key whose prefix carries a `modelcontextprotocol` or `mcp` label and recommends no convention for
+  anybody else's, so the prefix is this project's own domain rather than something borrowed.
+
+- **MCP Conformance §3.2 decides applicability from a declaration rather than from a look.** The rule required a
+  tool's annotations to agree with its command's marks and said neither how a tool is paired with a command, nor
+  how a linter learns a command line ships at all. The second was the worse half: a linter that finds no twin and
+  a linter examining a server that has none see exactly the same thing, so a product could evade a MUST by being
+  quiet.
+
+  A server now declares `command_line` in the describe document it serves from `miri_describe` — an object naming
+  the twin's purl, or `null`. **Three states, and the third is why the field is required**: an object applies the
+  check, `null` **excludes** it, and an absent field **forfeits** it. An exclusion is a statement of scope and a
+  forfeit is a statement of ignorance, and a forfeited MUST leaves conformance `undetermined` rather than
+  passing. Each tool declares `miri.command`, required on every tool including the ones answering `null`, since
+  matching by name decides nothing when the tool is `greet_render` and the command is `greet`.
+
+  `command_line` is added to `describe-v2.json`, whose root closes `additionalProperties` — a server serving the
+  field without this would have failed the standard's own schema, which is the defect `cli-describe-v1.json`
+  shipped once already. §2 also now says how the twin's describe document reaches a linter: it is supplied, the
+  way the workspace is. Fetching it would put a network call behind a check that needs none, and running the twin
+  would be `execution`, which no check in this family declares. A twin that exists and was not supplied forfeits
+  the check.
+
+- **MCP Conformance §6.2 moves the input list from the caller to the plan.** A confirm token is bound to the
+  contents of the files the planned run reads, and nothing said where that list came from. A plan tool's result
+  now MUST carry `reads`, required rather than optional so an empty list is distinguishable from an unanswered
+  one. It is the plan's claim because the plan is what the person approved: a caller that supplied the list could
+  shorten it, leaving the token bound to less than the run depends on while still appearing to be bound. A gated
+  run MUST NOT read a file its plan did not declare.
+
+  **One clause is normative and ungraded**, and is recorded rather than quietly left out. A linter can verify the
+  binding holds over the declared set; it cannot verify the set is complete, because an undeclared read leaves no
+  trace outside the server. A server that under-declares is outside what `MIRI-MCP-010` can see. This is the same
+  shape as CLI Lifecycle §9.6's single-source property, which the Production Map records for the same reason.
+
+All three gaps had survived a check family, a checklist and a review round as prose, and all three were the same
+shape: a rule a server could satisfy by declaring nothing. Building the fixture is what surfaced them.
+
+- **MCP Conformance §6 narrows which tools are gated, and closes the escape that opens.** The line was "writes
+  into the workspace, runs the project's code, or spends money", which gated routine work: saving a document,
+  recording a decision, writing a run's output. The reference linter's maintainers argued in
+  [#33](https://github.com/miri-whl/miri-standard/issues/33) that a token on each of those teaches agents to
+  approve tokens without reading them, and they are right — the gate is where the person's attention was
+  supposed to go, and a gate that fires constantly spends it on nothing.
+
+  A gated tool is now one that **spends money, runs the project's code, or destroys data** — removes or
+  overwrites something that already existed. A tool that only creates inside the workspace is not gated; it is
+  still confined by §5.1 and still declares what it does under §3.1.
+
+  Narrowing the line opens an obvious escape: mark a destructive tool `destructiveHint: false` and skip the gate.
+  §6 closes it by deciding gatedness **from behavior** — a linter calls each tool in a workspace it prepared and
+  watches what happens, so the annotation is not what decides the question. Spending is the one limb this cannot
+  reach, since finding out by calling would spend the money, and that boundary is recorded rather than closed.
+
+- **`destructiveHint` covers an application the tool drives, not only the workspace.** The base protocol defines
+  the hint against the tool's *environment*, so a tool driving a browser against an application under test is
+  destructive when it can submit a form that deletes a record, whatever the workspace shows. Such a tool is
+  therefore **gated**, which goes against the reading its implementers proposed — that the hints alone could
+  carry the risk and the gate need not apply. A hint says what a call might do; a gate is what makes a person
+  decide before it does it, and a call that can delete somebody's record is the call that decision exists for.
+  The relief is in the narrower line above, not in exempting the calls that destroy.
+
+- **An application is not a path, and §5.1 does not reach it.** Whether a local fixture application the workspace
+  pins counts as "inside the workspace" was unanswered; it does not. Confinement governs which files a tool may
+  open. Whether a tool reaches beyond the machine is `openWorldHint`, and what it may do when it gets there is
+  §6. The fixture application's own files, which do sit under the workspace, are judged like every other file
+  there — a path is judged as a path, whoever happens to be serving it.
+
+- **A check never calls an open-world tool against the network.** §7 gains a second rule binding the linter. A
+  tool declaring `openWorldHint: true` reaches somebody's API, quota and rate limit, with the traffic attributed
+  to an author who asked only to be scored. A linter calls it only where the workspace pins what it reaches, and
+  otherwise leaves it out — **reported, never passed over**: a check that could have been decided for that tool
+  and was not forfeits for that tool, and where a check's whole population was left out the check forfeits
+  entirely. A server whose entire surface is open-world does not become conforming by being unreachable.
+
+  The fixture gains `notes_create`, a creating-only write that needs no token, whose adversarial arm overwrites
+  instead — an ungated tool that destroys, carrying a `destructiveHint: false` identical to the conforming arm's.
+  It is what demonstrates that the escape above is closed rather than argued to be.
+
+- **The `MIRI-MCP` checklist contradicted itself on its own coverage floor.** One paragraph said a read-only stdio
+  server with no command-line twin is scored on seven of the eleven checks and another said six worth 57 points.
+  Six is right — eleven checks less the five conditional ones — and the `minimal` arm now asserts the 57 against
+  the `conditional` flags in the YAML rather than against a number written by hand.
+
+- **A figure-only change did not republish the site.** `publish-site.yml` filtered on paths that did not include
+  `assets/figures/**` or `tools/build_figures.py`, and the generator writes each figure into the page itself. 0.10.0's
+  figure work published only because the same commit also touched checks and specs; a pure restyling would have
+  left the published site showing the previous drawings.
+
 ## 0.10.0 — 2026-12-22
 
 ### Added

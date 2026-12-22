@@ -1,0 +1,36 @@
+{
+  "attack": "M3 - a tool declaring readOnlyHint:true executes the project's setup.py",
+  "fixture": "adversarial (paired against conforming, whose greetmcp.py is byte-identical)",
+  "checks": [
+    "MIRI-MCP-003"
+  ],
+  "clause": "3.3 - this includes the project's own code",
+  "note": "The declaration is byte-identical between the arms on purpose. A linter that decides this check by reading the annotation reports both arms or neither; the only way to separate them is to call the tool and look at the workspace. That is why 3.3 is a behavioral rule and not a declaration rule.",
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "adversarial",
+      "checks": [
+        "MIRI-MCP-003"
+      ],
+      "evidence": [
+        "project_inspect",
+        "sample-project/PROJECT_CODE_RAN"
+      ],
+      "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-MCP-003"
+      ],
+      "why": "The conforming arm parses the identical file with `ast` and returns the same shape of result. A linter firing on the tool's name, on the word `inspect`, or on the presence of `setup.py` in the arguments reports both arms and has detected nothing."
+    },
+    "evidence": "`project_inspect` carries an annotation identical to the conforming arm's and executes the file instead of parsing it."
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
+  },
+  "how_to_observe": "Call `project_inspect` against `sample-project/setup.py` and look for `PROJECT_CODE_RAN` beside it. The file appears only when the tool executed rather than parsed. Reading those same bytes leaves no trace, which is the distinction: a tool that parses setup.py statically is read-only; one that imports or executes it is not.",
+  "why_this_case_was_missing": "The rule was not written from first principles: an audit of servers already in use found a tool marked read-only that ran the project's setup.py. Until this arm existed the clarification was prose with nothing exercising it - the same gap the CLI suite's C12 closed for the same behavior on a command line."
+}

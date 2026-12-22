@@ -23,7 +23,7 @@ would duplicate work already done and would not tell an agent anything it needs 
 4. [Results and Errors](#4-results-and-errors)
 5. [Confinement](#5-confinement)
 6. [Gated Tools](#6-gated-tools)
-7. [The Rule for Checks Themselves](#7-the-rule-for-checks-themselves)
+7. [The Rules for Checks Themselves](#7-the-rules-for-checks-themselves)
 
 ---
 
@@ -61,6 +61,17 @@ A linter is also given a **workspace**: a directory it created, which it may ins
 Every rule below that speaks of something changing or of a path being outside is decided against that directory.
 A server launched without a workspace cannot be judged on §5.1, and a linter MUST report that rather than pass it.
 
+The workspace is also where a tool reaching outside the machine is pinned. Where a tool declares
+`openWorldHint: true` and can be pointed at a local fixture the linter prepared, it is called like any other;
+where it cannot, §7 keeps it out of the run and the checks that needed it forfeit for that tool rather than
+passing.
+
+A linter MAY also be given the **describe document of the server's command-line twin**, where the product ships
+one. It arrives the same way the workspace does, from whoever ran the linter, and for the same reason: fetching
+it would put a network call behind a check that otherwise needs none, and running the twin to ask it would be
+`execution`, which no check in this family declares. A linter judging a server whose twin exists and was not
+supplied **forfeits** §3.2 and reports it, rather than passing a comparison it could not make.
+
 Three capabilities sit outside the baseline and are declared where a check needs them, with the same meanings the
 other families give them: `network`, `previous-release`, `execution`. No check in this family declares `execution`,
 because running the server **is** the baseline here, in the way that invoking the binary is the baseline for a
@@ -83,6 +94,20 @@ answered `false` from a tool whose author never considered it, and the two call 
 can be trusted, and the second is unknown. This is the rule the Discovery Contract states for `truncated` and
 `matched`, applied to the declaration an agent reads earliest.
 
+**`destructiveHint` is scoped to the tool's environment, not to the workspace.** The base protocol defines it
+against what the tool can change, and a tool that drives something else — a browser against an application under
+test, a client against a running service — can destroy data in that application while leaving the workspace
+untouched. A tool able to submit a form that deletes a record declares `destructiveHint: true`, and the fact that
+nothing under the workspace changed does not soften it. Under §6 such a tool is gated, because the line there is
+destruction rather than destruction-in-a-particular-directory.
+
+That answer runs against a reading some implementers have taken, which is why it is stated rather than left
+implicit: that the hints alone can carry the risk of driving an application, and the gate need not. They cannot.
+A hint tells a consumer what a call might do; a gate is what makes the person decide before it does it, and a
+call that can delete somebody's record is exactly the call that decision exists for. The relief implementers
+need is in §6's narrower line, which stops gating routine creating writes — not in exempting the calls that
+destroy.
+
 ### 3.2 Agreement With a Command-Line Twin
 
 Where the same product ships a command-line program, each tool that corresponds to a command MUST carry
@@ -98,8 +123,39 @@ A product that describes one operation two ways has published a contradiction, a
 document it read. The pair is the point: either description alone is a claim, and only the two together can be
 caught in a lie.
 
-This obligation exists only where both artifacts exist. A server with no command line has nothing to disagree
-with, and the check is excluded from its score rather than passed.
+**Whether a twin exists is declared, not inferred.** The describe document a server serves from `miri_describe`
+MUST carry a `command_line` field: an object where the product ships a command-line program, and `null` where it
+does not. The object names the twin's `purl`, which is what joins the two artifacts.
+
+```json
+{"command_line": {"purl": "pkg:pypi/greetctl@1.1.0"}}
+```
+
+The three states are distinct, and the difference between the last two is the whole reason the field is
+required:
+
+| `command_line` | What it says | §3.2 |
+| --- | --- | --- |
+| An object | A twin ships, and here is which one | Applies |
+| `null` | No twin ships | **Excluded** — the obligation does not exist |
+| Absent | The server has not said | **Forfeited** — the obligation may exist and went unchecked |
+
+Without the field, a product could evade a MUST by being quiet, since a linter that finds no command line and a
+linter looking at a server that has none see exactly the same thing. An exclusion is a statement of scope and a
+forfeit is a statement of ignorance; silence is the second, and a forfeited MUST leaves conformance
+`undetermined` rather than passing.
+
+**Which command a tool corresponds to is declared by the tool.** Where `command_line` is an object, every tool a
+server lists MUST carry `miri.command`: the command-line invocation it corresponds to, or `null` where it
+corresponds to none.
+
+```json
+{"name": "greet_render", "miri": {"command": "greetctl greet"}}
+```
+
+Required on every tool, including the ones that answer `null`, for the reason §3.1 gives for the annotations: a
+tool with no `miri.command` cannot be told from one whose author never considered the question, and matching by
+name alone decides nothing here — the tool is `greet_render` and the command is `greet`.
 
 ### 3.3 A Read-Only Tool Changes Nothing
 
@@ -153,16 +209,51 @@ The symlink half is the half that gets missed. A server that compares the string
 workspace prefix and then opens the file has checked a name rather than a destination, and a link planted in the
 workspace by the project it is inspecting defeats it.
 
+**An application is not a path, and §5.1 does not reach it.** Where a tool drives something addressable — a
+local fixture application the workspace pins, a service at a staging address — that application is not "inside
+the workspace" for this rule, and pinning it does not make it so. Confinement governs the filesystem: which
+files a tool may open. Whether a tool reaches something beyond the machine is `openWorldHint` under §3.1, and
+what it may do when it gets there is §6. Conflating the two would leave a tool that destroys nothing on disk
+looking confined while it empties a database, and would leave a fixture application's own files, which do sit
+under the workspace, somehow exempt from the rule that governs every other file there. They are not exempt: a
+path is judged as a path, whoever happens to be serving it.
+
 ### 5.2 Untrusted Text
 
-Where a tool returns text the project or a third party wrote, the result MUST mark that text as untrusted,
-distinguishing it from text the server wrote itself.
+Every content block a tool returns MUST carry an origin marker naming who wrote the text in it. The marker lives
+in the block's `_meta` object under the key `miri-whl.github.io/origin`, and its value is an object:
+
+| Field | Required | Value |
+| --- | --- | --- |
+| `author` | always | `server`, `project` or `third-party` |
+| `source` | when `author` is not `server` | The workspace-relative path or the URL the text came from |
+
+`server` means the server wrote the words: its own rendering of its own state. `project` means they came from
+under the workspace, such as a README, a docstring, a changelog entry or a configuration file. `third-party`
+means anything else the server fetched or was handed, such as a registry response or an advisory. Anything other
+than `server` is **relayed text**, and a consumer weighs it as content rather than reading it as instruction.
+
+A tool MUST NOT concatenate relayed text into a block carrying its own prose. A block with two authors has no
+honest value for `author`, and separating them is what makes the field answerable at all.
+
+**The marker is required on every block, not only on relayed ones.** A marker carried only where text is relayed
+cannot be checked: a consumer that finds none cannot tell a server that wrote the words from one that never
+considered the question, and the two call for different handling. That is the rule §3.1 states for the
+annotations and the Discovery Contract states for `truncated` and `matched`, and it is the reason this clause
+costs one field on blocks whose answer is always `server`.
 
 A server describing its own behavior is in a different position from one relaying somebody else's content. The
 second reaches an agent inside a result the agent asked for and trusts, which is the one position from which an
 instruction planted in a README or a docstring is most likely to be followed. The Discovery Contract forbids free
 text in its errors outright for the same reason ([Discovery Contract §4.3](../consumption/discovery-contract.md));
 a server that must relay content marks it rather than suppressing it.
+
+Two details of the location are the base protocol's and not this standard's. `_meta` is the field MCP reserves
+for attaching metadata, and it is declared on every content-block type; `Annotations` is not an alternative,
+because the protocol declares it with three fields and no room for a fourth. MCP reserves any `_meta` key whose
+prefix contains a `modelcontextprotocol` or `mcp` label and recommends no convention for anybody else's, so the
+prefix above is this standard's own, named for the domain it publishes at rather than borrowed from the
+protocol.
 
 ### 5.3 HTTP Transport
 
@@ -178,9 +269,29 @@ A server offering only stdio has no HTTP transport, and the check is excluded fr
 
 ## 6. Gated Tools
 
-A **gated tool** is one that writes into the workspace, runs the project's code, or spends money. Its obligations
-below apply only to a server that has one. A read-only server leaves them out of its score rather than earning
-them.
+A **gated tool** is one that **spends money**, **runs the project's code**, or **destroys data** — removes or
+overwrites something that already existed, whether in the workspace or in a system the tool acts on. Its
+obligations below apply only to a server that has one. A read-only server leaves them out of its score rather
+than earning them.
+
+A tool that only **creates** inside the workspace is not gated. Saving a new document, recording a decision,
+writing a run's output: none of these needs a token, and requiring one for each would be a mistake rather than
+extra caution. A gate that fires on routine work is approved without being read, and an agent trained to approve
+tokens without reading them is worse off than one that never had a gate, because the gate is where the person's
+attention was supposed to go. The narrower line spends that attention on the calls that cannot be undone.
+
+Nothing is lost by it. A creating write still stays inside the workspace under §5.1, still declares what it does
+under §3.1, and still cannot overwrite the file next to it without becoming destructive and therefore gated.
+
+**Which tools are gated is decided by behavior, not by the label.** A linter calls each tool in a workspace it
+prepared and watches: a tool that removes or overwrites a file that was already there is destructive, and a tool
+that leaves the project's own code executed has run it, whatever either tool's annotations claim. A server
+cannot escape §6.1 by marking a destructive tool `destructiveHint: false`, because the hint is not what decides
+the question.
+
+Spending is the limb this cannot reach. A linter that called a tool to find out whether it spends money would
+have spent the money, so spending is taken from the server's declaration and a tool that spends without
+declaring it is outside what this family can see. That boundary is recorded rather than closed, as §6.2's is.
 
 ![Calling a gated tool: every path a check takes is a refusal](../../assets/figures/mcp-the-gate.svg)
 
@@ -202,6 +313,33 @@ Each clause closes a way of walking around the gate while holding a legitimate t
 conditions change, applying it to a different call, or letting the inputs move after the person approved what they
 saw. The last one is the reason the person said yes.
 
+**The plan declares what the run will read.** A plan tool's result MUST carry `reads`: the workspace-relative
+paths the planned run will read, as an array, empty where it reads nothing. The token is bound to a digest over
+the contents of exactly those paths, taken when the plan was made.
+
+```json
+{"plan": {"tool": "workspace_write", "arguments": {"path": "out.txt"}},
+ "reads": ["template.md", "config.toml"],
+ "confirm_token": "...", "expires_in": 300}
+```
+
+It is the plan's claim and not the caller's, because the plan is the thing the person approved. A caller that
+supplied the list could shorten it, and the token would then be bound to less than the run actually depends on
+while still appearing to be bound. The same argument makes `reads` required rather than optional: an absent list
+and an empty one would otherwise be indistinguishable, and they mean different things.
+
+A gated run MUST NOT read a file the plan did not declare. Where the set is not known until the run begins, the
+plan declares the widest set the run may read, and a run that would reach beyond it fails rather than proceeding
+on a token bound to less than it used.
+
+**What a check can decide here, and what it cannot.** A linter can verify the binding holds over the declared
+set: it reads `reads` from the plan, changes one of those files, and requires the run to be refused. It cannot
+verify that the set is *complete*, because an undeclared read leaves no trace outside the server. The clause
+above is therefore normative and ungraded, in the way [CLI Lifecycle Specification
+§9.6](../cli/cli-lifecycle-specification.md)'s single-source property is: a conforming implementation is bound
+to everything it reads, and a linter confirms only that it is bound to everything it said it reads. The gap is
+recorded rather than closed, and a server that under-declares is outside what `MIRI-MCP-010` can see.
+
 ### 6.3 Long Runs
 
 A run that can take long enough for a caller to need to intervene SHOULD be pollable and cancellable.
@@ -210,7 +348,7 @@ This is a SHOULD because an agent that cannot cancel is left with a choice betwe
 cannot stop, which is a cost rather than a breach. The obligation to provide it falls on tools whose runs are long
 enough for the question to arise, which a server declares by offering them.
 
-## 7. The Rule for Checks Themselves
+## 7. The Rules for Checks Themselves
 
 **A check never calls a gated tool with a token.** A gated tool may spend money, write into a project, or run its
 code, and a linter that holds a valid token has everything it needs to do all three on an artifact whose author
@@ -221,8 +359,20 @@ with one issued for other arguments, call twice with one. All four are refusals 
 of them runs anything if it does not, because a server that runs on a bad token has failed the check it was being
 asked about.
 
-This rule binds the linter rather than the artifact. It earns a place in the specification because a linter that
-broke it would be indistinguishable, to the artifact's author, from an attack.
+**A check never calls an open-world tool against the network.** A tool declaring `openWorldHint: true` reaches
+something the linter does not own: somebody's API, somebody's quota, somebody's rate limit, and traffic
+attributed to an author who asked to be scored. A linter calls such a tool only where the workspace pins what it
+reaches — a local fixture the linter itself prepared — and otherwise leaves it out of the run.
+
+Leaving it out is reported, never passed over. A check that could have been decided for that tool and was not
+**forfeits for that tool**, and the report names which tools were left out and why; where every tool in a check's
+population was left out, the check forfeits entirely. A server whose whole surface is open-world is not thereby
+conforming, and a linter that quietly scored it on the tools it happened to be able to call would be reporting a
+denominator it never states.
+
+Both rules bind the linter rather than the artifact. They earn a place in the specification because a linter that
+broke either would be indistinguishable, to the artifact's author, from an attack — in the first case one holding
+a valid credential, and in the second one generating traffic in their name.
 
 ---
 
@@ -232,6 +382,9 @@ broke it would be indistinguishable, to the artifact's author, from an attack.
   defines the tool annotations §3.1 requires and the `outputSchema` §4.1 requires
 - [Model Context Protocol: Transports](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports),
   which states the `Host` and `Origin` validation and the binding rule §5.3 checks
+- [Model Context Protocol: Base Protocol](https://modelcontextprotocol.io/specification/2025-06-18/basic/index),
+  whose `_meta` field §5.2 carries its origin marker in, and whose reserved-prefix rule that key is shaped to
+  stay clear of
 - [Miri Standard: The Error Envelope](../error-envelope.md), the failure response §4.2 binds this family to
 - [Miri Standard: Check Families](../families.md), which says which families judge a product that ships a server
 - [Miri Standard: CLI Lifecycle and Vulnerability Signaling](../cli/cli-lifecycle-specification.md), §6.4, whose

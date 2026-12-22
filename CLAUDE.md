@@ -74,7 +74,9 @@ A suite has four layers that must stay coherent when any one changes:
    per-flag `lifecycle` blocks); MCP: `mcp-conformance.md` (tool annotations, `outputSchema`, workspace
    confinement, the plan-and-token gate). Plus `lifecycle-security-metadata.md` (Python) defining `lifecycle.json`.
    The MCP suite is **behavioral**: every rule is decided by starting the server and watching it, so it has no
-   metadata document of its own and nothing in `schemas/` to validate against.
+   metadata document of its own. Its one schema dependency is `command_line` in `describe-v2.json`, which §3.2
+   uses to decide whether a server has a command-line twin at all; everything else it judges from the running
+   server.
 2. **JSON Schemas** (`schemas/*.json`, Draft-07) — one per metadata file. `lifecycle-v1.json` is shared across
    languages. A spec's example JSON, its schema, and the sample SDK copy
    (`examples/sample-sdk/src/weather_sdk/agent-metadata/`) must validate together.

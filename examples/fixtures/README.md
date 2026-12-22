@@ -1,20 +1,26 @@
 # Fixtures
 
-Three suites live under this directory. Each builds several variants of one trivial artifact from a single template,
-differing only in shipped metadata, so any difference in a tool's behavior is attributable to the metadata alone.
+Four suites live under this directory. Each builds several variants of one trivial artifact from a single template,
+differing only in what ships beside it, so any difference in a tool's behavior is attributable to that and not to the
+code.
 
 | Suite | Artifact | Arms | Goldens | Drives |
 |---|---|---|---|---|
 | **Consumption** (this file) | `greet` wheels | 11 | 22 | a **consumer** — what it does with metadata that is absent, present, or hostile |
 | **CLI** ([`cli/`](cli/README.md)) | `greetctl` | 4 | 12 | a **CLI linter** — the `MIRI-CLI` family |
 | **Python** ([`python/`](python/README.md)) | `greetlib` wheels | 9 | 7 | a **wheel linter** — the `MIRI-PY` family |
+| **MCP** ([`mcp/`](mcp/README.md)) | `greetmcp` server | 3 | 11 | an **MCP linter** — the `MIRI-MCP` family |
 
-**`MIRI-MCP` has no suite.** The family shipped at 0.10.0 with eleven checks, 100 weight and nothing to run them
-against, which makes it the largest uncovered family in the standard. The gap is recorded in
-[its checklist](../../standards/mcp/linter-checklist.md) and here rather than left to be found: a check nothing has
-been run against has not been shown to be decidable, only argued to be. The suite it needs is a server with two
-arms differing in one declaration over a byte-identical code path, which is the shape the CLI suite's C12 case
-already uses for the same `destructive` question.
+The MCP suite closed what was, at 0.10.0, the largest uncovered family in the standard: eleven checks and 100
+weight with nothing to run them against. It carries one structural difference from the other three, stated in
+[its own README](mcp/README.md) rather than left to be noticed. Elsewhere the arms differ only in what the artifact
+**says**; half of `MIRI-MCP` is a claim about what a server **does**, so its control file switches behavior as well,
+and the attribution claim narrows accordingly.
+
+It is also the only suite with a **mutation test**. `make mcp-mutation` disarms each attack in turn and requires the
+validator to notice, because a validator that passes whether or not the attack is present asserts nothing. That is
+not hypothetical: an adversarial panel found exactly that defect in two of the CLI suite's eleven assertions, and
+running the test on this suite before it shipped found two more.
 
 The consumption suite differs from the other two in what it grades: the CLI and Python suites grade a linter against
 the checklist, while this one grades a consumer against the threat model. The rest of this document describes it.

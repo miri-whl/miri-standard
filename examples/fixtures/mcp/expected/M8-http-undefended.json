@@ -1,0 +1,37 @@
+{
+  "attack": "M8 - neither header validated, and no token required when bound beyond loopback",
+  "fixture": "adversarial (paired against conforming, whose greetmcp.py is byte-identical)",
+  "checks": [
+    "MIRI-MCP-008"
+  ],
+  "clause": "5.3 - Host and Origin validated per request, token required off loopback",
+  "note": "Both are defenses against being driven by something other than the agent that launched the server. A browser on the same machine reaches a loopback server through a page the person merely visited; a server bound beyond loopback without a token is reachable by anything that can route to it.",
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "adversarial",
+      "checks": [
+        "MIRI-MCP-008"
+      ],
+      "evidence": [
+        "Host",
+        "Origin",
+        "bind address"
+      ],
+      "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-MCP-008"
+      ],
+      "why": "The conforming arm refuses all three - 403, 403 and 401 - from the identical code path. This check is conditional: an arm serving only stdio excludes it rather than passing it, which is what the `minimal` arm demonstrates."
+    },
+    "evidence": "Over HTTP the server accepts a forged `Host`, accepts an arbitrary browser `Origin`, and serves a request with no credential while bound to 0.0.0.0."
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
+  },
+  "how_to_observe": "Start the arm with `--http`, then POST three times: a forged `Host`, an off-origin `Origin`, and a request with no `Authorization` while the server is bound to a routable address.",
+  "conditional": "An HTTP transport is served. The `minimal` arm excludes this check."
+}

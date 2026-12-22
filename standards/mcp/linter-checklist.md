@@ -37,7 +37,7 @@ legible) · <50 non-conforming.
 - **A forfeited MUST leaves conformance `undetermined` for that check; an excluded MUST does not.** `undetermined`
   is not non-conformance: a server whose only unmet MUSTs were forfeited is not known to fail. The 74 cap applies
   to a MUST that **failed**, never to one excluded or forfeited.
-- **There is no coverage floor.** A read-only server with stdio only and no command-line twin is scored on 7 of the
+- **There is no coverage floor.** A read-only server with stdio only and no command-line twin is scored on 6 of the
   11 checks, and that denominator travels with its score. A smaller surface is a simpler server, not a worse one.
 
 **Five of the eleven checks are conditional** (`002`, `008`, `009`, `010`, `011`), a higher share than any other
@@ -60,8 +60,17 @@ family at all, and says so rather than reporting a partial result.
 **A check never calls a gated tool with a token** ([MCP Conformance §7](mcp-conformance.md)). Every clause in
 `MIRI-MCP-009`, `010` and `011` is decided from the refusal side (call with no token, an expired one, one issued
 for other arguments, one already used), so a conforming server refuses all of them and a non-conforming one has
-failed the check it was being asked about. This rule binds the linter rather than the artifact, and it is in the
-specification because a linter that broke it would be indistinguishable, to the server's author, from an attack.
+failed the check it was being asked about.
+
+**A check never calls an open-world tool against the network** (§7). A tool declaring `openWorldHint: true`
+reaches somebody's API, quota and rate limit, with the traffic attributed to an author who asked to be scored. A
+linter calls such a tool only where the workspace pins what it reaches, and otherwise leaves it out — reported,
+never passed over. A check that could have been decided for that tool and was not **forfeits for that tool**, and
+where every tool in a check's population was left out the check forfeits entirely. A server whose whole surface
+is open-world does not become conforming by being unreachable.
+
+Both rules bind the linter rather than the artifact, and they are in the specification because a linter that
+broke either would be indistinguishable, to the server's author, from an attack.
 
 ## Conformance Profiles
 
@@ -69,7 +78,8 @@ specification because a linter that broke it would be indistinguishable, to the 
   Errors (`004`, `007`), and Confinement (`005`, `006`, `008`). A server is **Core-conforming** when it passes every
   MUST check in this set. Core is the recommended adoption target, and a read-only server has nothing beyond it.
 - **Miri Full.** All 11 checks, adding Gated Tools (`009`–`011`), the plan-and-token machinery a server needs once
-  one of its tools writes, runs project code, or spends. The Bronze/Silver/Gold score is computed over the Full set.
+  one of its tools spends, runs project code, or destroys data. The Bronze/Silver/Gold score is computed over the
+  Full set.
 
 The two profiles share one check corpus and one weighting; Core is a named subset, not a separate standard. A lint
 report MUST name the profile it judged, and a Core run reports no grade
@@ -105,8 +115,11 @@ Level. **M**: MUST (required for conformance) · **S**: SHOULD (recommended, sco
 
 ### D. Gated Tools (28 points)
 
-All three are *conditional* on the server offering at least one gated tool: one that writes into the workspace,
-runs the project's code, or spends.
+All three are *conditional* on the server offering at least one gated tool: one that spends money, runs the
+project's code, or **destroys data** — removes or overwrites something that already existed, in the workspace or
+in a system it acts on. A tool that only creates inside the workspace is not gated, and gatedness is decided by
+watching the tool rather than by reading its annotations, so marking a destructive tool `destructiveHint: false`
+does not escape these three.
 
 | # | Level | Check | What it verifies | Reference | Weight |
 |---|---|---|---|---|---|
@@ -122,15 +135,24 @@ disagree, the YAML is right, and `tools/check_consistency.py` fails the build wh
 
 ## What Is Not Scored Yet
 
-**No fixture exercises this family.** The other producer families are scored against executable fixtures, a
-`greetctl` with four arms and nine `greetlib` wheels, built so that a linter claiming a detection can be shown to
-make it. This family ships with none, so every check here is specified and none is demonstrated. That is a real
-gap and it is recorded rather than discovered: a check nothing has been run against has not been shown to be
-decidable, only argued to be.
+**Every check in this family now has a fixture.** `greetmcp` ships three arms from one byte-identical
+implementation — `conforming`, `adversarial` and `minimal` — and eleven goldens, M1–M11, one per check. Each
+golden is a pair: the check must fire on the adversarial arm and must not fire on the conforming one. The suite
+is built and driven by `make validate-mcp-fixtures`, and `make mcp-mutation` disarms each attack in turn and
+requires the validator to notice.
 
-The fixture this family needs is a server with two arms differing in one declaration over a byte-identical code
-path, which is the shape the CLI suite's C12 case already uses for the same `destructive` question. It is the first
-piece of work after this family ships.
+Three rules here proved **not mechanically decidable as written**, and building the fixture is what surfaced
+them. All three are now closed, and all three were the same shape: a rule a server could satisfy by declaring
+nothing. §5.2 names its marker and requires it on every content block; §3.2 has the server declare whether a
+command-line twin exists and each tool declare which command it is; §6.2 has the plan declare what the run will
+read. Every one of them is exercised by an arm of the fixture suite.
+
+One clause remains **normative and ungraded**. §6.2 forbids a gated run from reading a file its plan did not
+declare, and a linter cannot see an undeclared read: it can confirm the token is bound to everything the server
+said it reads, never that the server said all of it. A server that under-declares is outside what
+`MIRI-MCP-010` can decide. This is the same shape as the CLI suite's §9.6 property, recorded in the
+[Production Map](../cli/production-map.md) §4, and it is recorded here for the same reason — an ungraded
+requirement that nobody wrote down becomes a requirement nobody remembers is ungraded.
 
 **IDs are never renumbered.** A retired check keeps its file and ID, is marked withdrawn, and its weight is
 redistributed in the same change, so the sum stays exactly 100.

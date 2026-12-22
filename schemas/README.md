@@ -93,6 +93,10 @@ consistency and enable automated validation of agent metadata.
     and `error_codes`. `open_world` is also available per flag
   - `error_codes` takes a bare string for the common case. An object is needed only to declare that a code
     *refines* a standard one, which obliges a consumer that does not recognize it to treat it as the parent
+  - `command_line` says whether the product also ships a command line, and which one. Three states, and the
+    third is the point: an object applies `MIRI-MCP-002`, `null` excludes it, and an **absent** field forfeits
+    it. Without the field a server could evade the comparison by being quiet, because a linter finding no
+    command line and one looking at a server that has none see the same thing
   - Renamed from `cli-describe` because a server shipping no command line should not validate against a file
     called `cli-`. Adopting v2 already requires changing `$schema`, so the rename costs nothing at this version
     and would cost a second migration later

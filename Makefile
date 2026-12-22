@@ -6,7 +6,7 @@
 OUT := .generated/site
 PORT := 8000
 
-.PHONY: lifecycle-pdf figures-current fixture-pack python-fixtures validate-python-fixtures score-python-fixtures checks-wheel help deps envelope consistency references validate validate-sample score-sample site serve clean lint spell links check figures
+.PHONY: lifecycle-pdf figures-current fixture-pack mcp-fixtures validate-mcp-fixtures mcp-mutation python-fixtures validate-python-fixtures score-python-fixtures checks-wheel help deps envelope consistency references validate validate-sample score-sample site serve clean lint spell links check figures
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -54,6 +54,18 @@ validate-python-fixtures: python-fixtures ## Assert the greetlib wheel fixtures 
 validate-cli-fixtures: cli-fixtures ## Verify the CLI fixture invariants (release history exercised; C1-C11 live)
 	@python3 tools/validate_cli_fixtures.py
 
+mcp-fixtures: ## Build the greetmcp server fixture arms (conforming/adversarial/minimal)
+	@python3 examples/fixtures/mcp/build_mcp_fixtures.py
+
+validate-mcp-fixtures: mcp-fixtures ## Drive every arm and assert M1-M11 are live and the control arm is clean
+	@python3 tools/validate_mcp_fixtures.py
+
+mcp-mutation: mcp-fixtures ## Disarm each attack in turn and require the validator to notice
+	# A validator that passes whether or not the attack is present asserts nothing. This is the
+	# gate that keeps that from being true here, and it found two dead assertions before the
+	# suite shipped. It rebuilds the arms once per switch, so it is the slow one.
+	@python3 tools/validate_mcp_fixtures.py --mutation-test
+
 figures: ## Redraw every committed figure in assets/figures (no browser, no npx)
 	python3 tools/build_figures.py
 
@@ -87,7 +99,7 @@ references: ## Verify every check's spec citations resolve (--report for reconci
 checks-wheel: validate ## Build the check definitions as a data-only wheel into .generated/checks-wheel/dist
 	python3 tools/build_checks_wheel.py
 
-fixture-pack: validate-fixtures validate-cli-fixtures validate-python-fixtures ## Build the fixture suites as a release tarball
+fixture-pack: validate-fixtures validate-cli-fixtures validate-python-fixtures validate-mcp-fixtures ## Build the fixture suites as a release tarball
 	# Gated on the suites' own validators: a pack of fixtures that no longer demonstrate their cases
 	# is worse than no pack, because it looks like test material.
 	python3 tools/build_fixture_pack.py
@@ -130,4 +142,4 @@ links: ## Check Markdown links (CI: markdown-link-check)
 # CI, and the reference gate added in 0.7.2 was enforced in CI and by nothing a contributor runs.
 # A claim about coverage that nothing verifies is the defect this repository keeps finding in
 # other people's checks.
-check: validate validate-sample validate-fixtures validate-cli-fixtures validate-python-fixtures findings-schema score-cli-linter score-python-fixtures figures-current consistency envelope references lint spell links ## Run everything CI runs locally (except the miri score gate)
+check: validate validate-sample validate-fixtures validate-cli-fixtures validate-python-fixtures validate-mcp-fixtures mcp-mutation findings-schema score-cli-linter score-python-fixtures figures-current consistency envelope references lint spell links ## Run everything CI runs locally (except the miri score gate)

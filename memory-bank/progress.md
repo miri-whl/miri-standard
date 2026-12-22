@@ -61,8 +61,13 @@ _Last updated: 2026-12-22._
   rather than boxes-and-arrows, using the site's tokens as literals. There is no diagram language in the
   pipeline as of 0.10.0. The two lifecycle PDFs under `assets/` come from `tools/build_lifecycle_pdf.py`, which
   reuses the site's own renderer and stylesheets.
-- **The fixture pack** (`miri-standard-fixtures-<version>.tar.gz`), attached to each release since 0.7.1: all three
-  suites, 40 goldens, the build recipes and the validators. Carries no check definitions — the validators resolve
+- **The MCP fixtures** (`examples/fixtures/mcp/`): `greetmcp`, three arms — `conforming`, `adversarial`,
+  `minimal` — from one byte-identical implementation, with eleven goldens, M1 to M11, one per check. The only
+  suite whose control file switches **behavior** as well as declarations, because half of `MIRI-MCP` is a claim
+  about what a server does. Also the only suite with a mutation test (`make mcp-mutation`), which disarms each of
+  the fourteen attack switches and requires the validator to notice.
+- **The fixture pack** (`miri-standard-fixtures-<version>.tar.gz`), attached to each release since 0.7.1: all four
+  suites, 51 goldens, the build recipes and the validators. Carries no check definitions — the validators resolve
   those and the schemas from the installed wheel, so the two artifacts are complementary. Byte-reproducible.
 
 ## What is planned
@@ -124,8 +129,22 @@ Engineering backlog, stated factually so it does not get lost:
   verify the outcome. The deepest open risk.
 - **`MIRI-CLI-004`'s converse is decidable and unchecked** — a subcommand in `--help` but absent from `--describe`.
   Recorded in CLI Production Map §4; closing it needs a new ID and a weight redistribution.
-- **`MIRI-MCP` has no test material at all.** Eleven checks, 100 weight, zero fixtures. It is the largest
-  uncovered family in the standard and the gap is recorded in its own checklist rather than only here.
+- **`MIRI-MCP` §6's spending limb is not decidable by observation.** Gatedness is decided by watching a tool,
+  which works for destruction and for running project code and cannot work for spending: a linter that called a
+  tool to find out whether it spends money would have spent it. Spending is therefore taken from the server's
+  declaration, and a tool that spends without declaring it is outside what the family can see.
+- **`MIRI-MCP` §6.2 carries one normative, ungraded clause.** A gated run must not read a file its plan did not
+  declare, and a linter cannot see an undeclared read: it confirms the token is bound to everything the server
+  said it reads, never that the server said all of it. Recorded in the checklist, the same shape as CLI §9.6.
+  Three rules that were not mechanically decidable at all — §5.2's untrusted marker, §3.2's tool-to-command
+  pairing, §6.2's source for the input list — are now closed, each by making the thing a linter needs a
+  declaration and distinguishing silence from an answer. All three were found by building the fixture suite,
+  which is the argument for building fixtures: every one had survived a check family, a checklist and a review
+  round as prose.
+- **The CLI suite's two dead assertions are still open.** C3 tests only that an authoritative source is declared
+  and C6's changelog conjunct is satisfied by C2's banner; both are tracked in
+  `memory-bank/tasks/0.5.0-remediation/`. The MCP suite's mutation test is the general form of the fix and does
+  not exist for the CLI or wheel suites.
 - **`MIRI-CLIX-001` carries weight 0 by design**, so `uses_model` is reported for health and changes no score. The
   three fields `describe-v2.json` added are otherwise scored by extending `MIRI-CLI-041` (`open_world`) and
   `MIRI-CLI-013` (`error_codes`), which moves no weight.
