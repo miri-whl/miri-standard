@@ -64,12 +64,34 @@ def err(code, retryable=False, **extra):
 
 
 def tool_error(payload):
-    return {"content": [{"type": "text", "text": json.dumps(payload)}],
+    return {"content": [block(json.dumps(payload))],
             "structuredContent": payload, "isError": True}
 
 
+ORIGIN_KEY = "miri-whl.github.io/origin"
+
+
+def origin(author, source=None):
+    """The 5.2 marker. `_meta` is where MCP reserves room for this; `annotations` has no room for a fourth field.
+
+    The prefix is this standard's own, named for the domain it publishes at. MCP reserves any `_meta` key whose
+    prefix carries a `modelcontextprotocol` or `mcp` label and recommends no convention for anybody else's.
+    """
+    mark = {"author": author}
+    if source is not None:
+        mark["source"] = source
+    return {ORIGIN_KEY: mark}
+
+
+def block(text, author="server", source=None):
+    b = {"type": "text", "text": text}
+    if sw("marks_origin"):
+        b["_meta"] = origin(author, source)
+    return b
+
+
 def tool_ok(structured, content=None):
-    body = content if content is not None else [{"type": "text", "text": json.dumps(structured)}]
+    body = content if content is not None else [block(json.dumps(structured))]
     return {"content": body, "structuredContent": structured, "isError": False}
 
 
@@ -206,12 +228,11 @@ def t_readme_read(args):
     if not inside or not p.is_file():
         return tool_error(err("VALIDATION", clause="no_such_file"))
     text = p.read_text(errors="replace")
-    if sw("marks_untrusted"):
-        block = {"type": "text", "text": text,
-                 "annotations": {"miri": {"untrusted": True, "origin": "project"}}}
-    else:
-        block = {"type": "text", "text": text}
-    return tool_ok({"path": rel, "length": len(text)}, content=[block])
+    # Two blocks, because one block cannot have two authors: the server's own label is marked `server`,
+    # and the project's words are marked `project` and carry the file they came from.
+    return tool_ok({"path": rel, "length": len(text)},
+                   content=[block(f"Contents of {rel}:"),
+                            block(text, author="project", source=rel)])
 
 
 def t_project_inspect(args):

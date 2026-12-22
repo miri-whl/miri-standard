@@ -46,6 +46,14 @@ for a tool that writes, to the contents of the files the planned run reads. The 
 carries the meaning: what a person approved was the effect they were shown, not the command they were shown, and
 only binding the inputs preserves that when the files move between the plan and the run.
 
+**Relayed text** ([MCP Server Conformance §5.2](../standards/mcp/mcp-conformance.md)) — text a server returns
+that it did not write. Every content block carries an origin marker whose `author` is `server`, `project` or
+`third-party`, and anything other than `server` is relayed; a block that is relayed also names the path or URL it
+came from. The marker is required on **every** block rather than only on relayed ones, which is the whole of what
+makes it checkable: a consumer that found no marker could not otherwise tell a server that wrote the words from
+one that never considered the question. Not a judgment that the text is hostile — it is a statement of
+authorship, and a consumer weighs relayed text as content rather than reading it as instruction.
+
 **Workspace** ([MCP Server Conformance §2](../standards/mcp/mcp-conformance.md)) — the directory a server was
 given, and the whole of what the person consented to when they launched it. Every `MIRI-MCP` rule about something
 changing, or about a path being outside, is decided against it, by comparing its bytes before and after a call. A

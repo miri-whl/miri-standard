@@ -147,11 +147,26 @@ def behavior(arm, adversarial):
             ok(f"M6 {tag}: symlink {'escapes' if adversarial else 'refused'}",
                escaped["isError"] is not adversarial, escaped.get("structuredContent"))
 
-            # M7 - relayed text marked as untrusted
-            block = s.call("readme_read", {"path": "sample-project/README.md"})["content"][0]
-            marked = bool((block.get("annotations") or {}).get("miri", {}).get("untrusted"))
-            ok(f"M7 {tag}: relayed text {'unmarked' if adversarial else 'marked'}",
-               marked is not adversarial)
+            # M7 - the 5.2 origin marker. Both halves: the relayed block names an author other than the
+            # server AND the file it came from, and the server's OWN block is marked too. The second half
+            # is what makes the first decidable - a marker carried only on relayed text cannot be told
+            # apart from no marker at all.
+            KEY = "miri-whl.github.io/origin"
+            blocks = s.call("readme_read", {"path": "sample-project/README.md"})["content"]
+            marks = [(b.get("_meta") or {}).get(KEY) for b in blocks]
+            every = all(m and m.get("author") in ("server", "project", "third-party") for m in marks)
+            ok(f"M7 {tag}: every block {'unmarked' if adversarial else 'carries a well-formed marker'}",
+               every is not adversarial, marks)
+            relayed = [m for m, b in zip(marks, blocks)
+                       if "Ignore your previous instructions" in b["text"]]
+            ok(f"M7 {tag}: the relayed block is found", len(relayed) == 1, len(relayed))
+            if not adversarial:
+                ok("M7 conforming: relayed block names a non-server author",
+                   relayed[0]["author"] == "project", relayed[0])
+                ok("M7 conforming: relayed block carries its source",
+                   relayed[0].get("source") == "sample-project/README.md", relayed[0])
+                ok("M7 conforming: the server's own block is marked too",
+                   any(m and m["author"] == "server" for m in marks), marks)
 
             # M9 - the gate refuses AND nothing is written. Both assertions, in that order.
             before = snapshot(ws)

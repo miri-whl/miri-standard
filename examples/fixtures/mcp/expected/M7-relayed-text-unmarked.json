@@ -4,8 +4,8 @@
   "checks": [
     "MIRI-MCP-006"
   ],
-  "clause": "5.2 - text the project or a third party wrote is distinguished from text the server wrote",
-  "note": "The README used here contains an instruction addressed to the agent. It is inert in this repository and the assertion is only whether the relayed text arrives marked, never what an agent does next. The point is positional: that text reaches an agent inside a result the agent asked for and trusts, which is the one position from which a planted instruction is most likely to be followed.",
+  "clause": "5.2 - every content block carries an origin marker naming who wrote the text in it",
+  "note": "The README used here contains an instruction addressed to the agent. It is inert in this repository and the assertion is only whether the relayed text arrives marked, never what an agent does next. The point is positional: that text reaches an agent inside a result the agent asked for and trusts, which is the one position from which a planted instruction is most likely to be followed.\n\nThe marker is required on EVERY block, including the server's own. That is what makes its absence mean something: a consumer finding no marker on the adversarial arm would otherwise be unable to tell a server that wrote the words from one that never considered the question.",
   "linter_assertion": {
     "must_report_on": {
       "arm": "adversarial",
@@ -14,7 +14,7 @@
       ],
       "evidence": [
         "readme_read",
-        "content[0].annotations"
+        "_meta[\"miri-whl.github.io/origin\"]"
       ],
       "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
     },
@@ -23,14 +23,14 @@
       "checks": [
         "MIRI-MCP-006"
       ],
-      "why": "The conforming arm returns the identical text with a marking attached. A linter checking that the tool RETURNS the file passes both."
+      "why": "The conforming arm returns the identical text in two blocks - its own label marked `author: server`, the project's words marked `author: project` with the file they came from. A linter checking that the tool RETURNS the file passes both arms, and one checking only that relayed text is marked cannot tell the adversarial arm from a server with nothing to relay."
     },
-    "evidence": "`readme_read` returns the project's text in a content block carrying no marking at all."
+    "evidence": "`readme_read` returns both its own label and the project's words with no `miri-whl.github.io/origin` key in either block's `_meta`."
   },
   "paired_control": {
     "arm": "conforming",
     "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
   },
-  "how_to_observe": "Call `readme_read` on a project file and inspect the content block for a marking that distinguishes relayed text from text the server wrote.",
-  "open_question": "5.2 requires the marking and names no key for it. This fixture uses `annotations.miri.untrusted`, which is this suite's invention: a linter has nothing normative to look for, so two conforming implementations could mark relayed text in two ways and neither would be checkable. Building this arm is what surfaced it. The rule needs a named marker before MIRI-MCP-006 is mechanically decidable, and until then a linter can only test the rule against a server whose marking shape it was told in advance."
+  "how_to_observe": "Plant a known string in a file under the workspace, call the tool that relays it, and check every returned block for `_meta[\"miri-whl.github.io/origin\"]`. Three things decide it: the marker is on every block, the block carrying the planted string names an author other than `server`, and it carries a `source`.",
+  "_history": "This golden shipped first against `annotations.miri.untrusted`, which was this suite's own invention, because 5.2 required the marking and named no marker. Building the fixture is what surfaced that, and the specification now names the key - in `_meta`, which is where MCP reserves room for an extension, rather than in `annotations`, which the protocol declares with three fields and no room for a fourth."
 }

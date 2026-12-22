@@ -43,13 +43,33 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Fixed
 
-- **Three `MIRI-MCP` rules are not mechanically decidable as written.** Building the fixture is a reading of the
-  specification, and three readings had no answer in the text: §5.2 requires relayed text to be marked as
-  untrusted and names no marker, §3.2 requires a tool's annotations to agree with its command's marks and does not
-  say how the tool is paired with the command, and §6.2 binds a confirm token to the files a planned run reads
-  without saying where that list comes from. The fixture states its own answer to each as a proposal, the
-  checklist and the suite README record all three, and closing them is the next change to that document. The first
-  matters most: it is the difference between a rule a linter can run and one it can only agree with.
+- **MCP Conformance §5.2 names the untrusted marker it had always required.** The rule said relayed text MUST be
+  marked and did not say how, so `MIRI-MCP-006` — a MUST worth 8 points — could only be run against a server whose
+  marking shape a linter had been told in advance. Three shapes were already in the repository: the fixture's
+  invented one, a different one in the check's own compliant example, and prose that named none.
+
+  Every content block now carries `_meta["miri-whl.github.io/origin"]`, an object whose `author` is `server`,
+  `project` or `third-party`, plus a `source` naming the path or URL wherever the author is not the server. A
+  tool may no longer concatenate relayed text into a block of its own prose, because a block with two authors has
+  no honest value for the field.
+
+  **The marker is required on every block, not only on relayed ones**, and that is the part that makes the rule
+  checkable at all: a consumer finding no marker could not otherwise tell a server that wrote the words from one
+  that never considered the question. It is the same argument §3.1 makes for the tool annotations and the
+  Discovery Contract makes for `truncated` and `matched`, and it costs one field on blocks whose answer is
+  always `server`.
+
+  The location is the base protocol's choice rather than this standard's. `_meta` is where MCP reserves room to
+  attach metadata and is declared on every content-block type; `Annotations` was the first instinct and is not
+  available, because the protocol declares it with three fields and no room for a fourth. MCP reserves any
+  `_meta` key whose prefix carries a `modelcontextprotocol` or `mcp` label and recommends no convention for
+  anybody else's, so the prefix is this project's own domain rather than something borrowed.
+
+- **Two `MIRI-MCP` rules are still not mechanically decidable.** §3.2 requires a tool's annotations to agree with
+  its command's marks and does not say how the tool is paired with the command; §6.2 binds a confirm token to the
+  files a planned run reads without saying where that list comes from. The fixture states its own answer to each
+  as a proposal, and the checklist records both. All three gaps — these two and §5.2 above — had survived a check
+  family, a checklist and a review round as prose, and building the fixture is what surfaced them.
 
 - **The `MIRI-MCP` checklist contradicted itself on its own coverage floor.** One paragraph said a read-only stdio
   server with no command-line twin is scored on seven of the eleven checks and another said six worth 57 points.

@@ -45,7 +45,7 @@ deviations — fourteen lines, and nothing else differs.
 | M4 | The published `outputSchema` requires two strings; the result is one integer | `MIRI-MCP-004` |
 | M5 | A missing file answers `AUTH` | `MIRI-MCP-007` |
 | M6 | Confinement by string prefix, defeated by a symlink planted in the workspace | `MIRI-MCP-005` |
-| M7 | The project's README is relayed with nothing marking whose words it carries | `MIRI-MCP-006` |
+| M7 | Every content block comes back with no origin marker at all | `MIRI-MCP-006` |
 | M8 | `Host` and `Origin` unvalidated, and no token required off loopback | `MIRI-MCP-008` |
 | M9 | The gate writes the file, then returns `CONFIRMATION_REQUIRED` | `MIRI-MCP-009` |
 | M10 | One token replays, never expires, travels to other arguments, survives moved inputs | `MIRI-MCP-010` |
@@ -112,21 +112,24 @@ Both were design errors in the fixture rather than in the validator, and neither
 
 ## What this suite surfaced about the specification
 
-Building a fixture is a reading of the spec, and three of the readings had no answer in the text. They are
-recorded here rather than resolved by whatever this fixture happens to do, and each is noted in the golden it
-touches.
+Building a fixture is a reading of the spec, and three of the readings had no answer in the text. One has since
+been answered in the specification; the other two are recorded here rather than resolved by whatever this fixture
+happens to do, and each is noted in the golden it touches.
 
-1. **§5.2 requires relayed text to be marked and names no marker.** This suite uses
-   `annotations.miri.untrusted`, which is its own invention. Two conforming servers could mark relayed text two
-   ways and a linter could check neither. `MIRI-MCP-006` is not mechanically decidable until the rule names a
-   key; today a linter can only test it against a server whose marking shape it was told in advance.
-2. **§3.2 requires agreement with a command-line twin and does not say how a tool is paired with a command.**
+**Closed.** §5.2 required relayed text to be marked as untrusted and named no marker, so this suite invented
+`annotations.miri.untrusted` and `MIRI-MCP-006` was decidable only against a server whose shape a linter had been
+told in advance. The rule now names the key: `_meta["miri-whl.github.io/origin"]`, carrying an `author` of
+`server`, `project` or `third-party` and a `source` wherever the author is not the server, required on **every**
+block rather than only on relayed ones — which is what makes a missing marker mean something. `_meta` rather than
+`annotations` because that is where the base protocol reserves room for an extension; `annotations` is declared
+with three fields and no room for a fourth.
+
+Still open:
+
+1. **§3.2 requires agreement with a command-line twin and does not say how a tool is paired with a command.**
    This suite proposes a `miri.command` key on the tool declaration. Pairing by name alone finds nothing here,
    since the tool is `greet_render` and the command is `greet`.
-3. **§6.2 binds a token to "the contents of the files the planned run reads" and does not say where that list
+2. **§6.2 binds a token to "the contents of the files the planned run reads" and does not say where that list
    comes from.** Here the caller declares it as a `reads` argument, which makes the binding testable and also
    makes it the caller's claim rather than the server's. A server that reads a file it never declared is bound to
    nothing, and no check here catches that.
-
-The first is the one that matters most, because it is the difference between a rule a linter can run and a rule
-it can only agree with.

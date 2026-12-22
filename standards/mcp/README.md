@@ -53,8 +53,9 @@ families, and their checks do not overlap: one judges behavior, the other judges
 The family is **new at 0.10.0**. Its fixture suite landed immediately afterwards: `greetmcp`, three arms from
 one byte-identical implementation, with a golden for every one of the eleven checks. Building it showed that
 three rules — §3.2's agreement with a command-line twin, §5.2's marking of relayed text, and §6.2's binding of a
-token to the files a plan read — are not mechanically decidable as written, because each requires something the
-specification does not name. The checklist records all three, and closing them is the next change here.
+token to the files a plan read — were not mechanically decidable as written, because each required something the
+specification did not name. §5.2 is closed: it names the marker, its key and its values, and requires it on every
+content block so that a missing one means something. The checklist records the two that remain.
 
 Proposed by the reference linter's maintainers as
 [issue 33](https://github.com/miri-whl/miri-standard/issues/33), after an audit of servers already in use found a

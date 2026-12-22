@@ -129,19 +129,18 @@ is built and driven by `make validate-mcp-fixtures`, and `make mcp-mutation` dis
 requires the validator to notice.
 
 Three rules here proved **not mechanically decidable as written**, and building the fixture is what surfaced
-them. Each is a reading the specification does not settle, so the fixture states its own answer as a proposal
+them. §5.2 has since been closed: it now names `_meta["miri-whl.github.io/origin"]` and requires it on every
+content block rather than only on relayed ones, so `MIRI-MCP-006` is decidable against a server the linter knows
+nothing about. Two remain, and until they are closed the fixture states its own answer to each as a proposal
 rather than as the standard:
 
-- **§5.2 names no marker.** The rule requires relayed text to be marked as untrusted and does not say how. Two
-  conforming servers could mark it two ways and a linter could check neither. `MIRI-MCP-006` is decidable today
-  only against a server whose marking shape the linter was told in advance.
 - **§3.2 names no pairing.** The rule requires a tool's annotations to agree with its command's marks and does
   not say how the tool is matched to the command.
 - **§6.2 names no source for the input list.** A token is bound to the contents of the files the planned run
   reads, and nothing says where that list comes from. A server that reads a file it never declared is bound to
   nothing.
 
-Closing all three is the next change to this document.
+Closing both is the next change to this document.
 
 **IDs are never renumbered.** A retired check keeps its file and ID, is marked withdrawn, and its weight is
 redistributed in the same change, so the sum stays exactly 100.

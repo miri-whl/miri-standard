@@ -155,14 +155,40 @@ workspace by the project it is inspecting defeats it.
 
 ### 5.2 Untrusted Text
 
-Where a tool returns text the project or a third party wrote, the result MUST mark that text as untrusted,
-distinguishing it from text the server wrote itself.
+Every content block a tool returns MUST carry an origin marker naming who wrote the text in it. The marker lives
+in the block's `_meta` object under the key `miri-whl.github.io/origin`, and its value is an object:
+
+| Field | Required | Value |
+| --- | --- | --- |
+| `author` | always | `server`, `project` or `third-party` |
+| `source` | when `author` is not `server` | The workspace-relative path or the URL the text came from |
+
+`server` means the server wrote the words: its own rendering of its own state. `project` means they came from
+under the workspace, such as a README, a docstring, a changelog entry or a configuration file. `third-party`
+means anything else the server fetched or was handed, such as a registry response or an advisory. Anything other
+than `server` is **relayed text**, and a consumer weighs it as content rather than reading it as instruction.
+
+A tool MUST NOT concatenate relayed text into a block carrying its own prose. A block with two authors has no
+honest value for `author`, and separating them is what makes the field answerable at all.
+
+**The marker is required on every block, not only on relayed ones.** A marker carried only where text is relayed
+cannot be checked: a consumer that finds none cannot tell a server that wrote the words from one that never
+considered the question, and the two call for different handling. That is the rule §3.1 states for the
+annotations and the Discovery Contract states for `truncated` and `matched`, and it is the reason this clause
+costs one field on blocks whose answer is always `server`.
 
 A server describing its own behavior is in a different position from one relaying somebody else's content. The
 second reaches an agent inside a result the agent asked for and trusts, which is the one position from which an
 instruction planted in a README or a docstring is most likely to be followed. The Discovery Contract forbids free
 text in its errors outright for the same reason ([Discovery Contract §4.3](../consumption/discovery-contract.md));
 a server that must relay content marks it rather than suppressing it.
+
+Two details of the location are the base protocol's and not this standard's. `_meta` is the field MCP reserves
+for attaching metadata, and it is declared on every content-block type; `Annotations` is not an alternative,
+because the protocol declares it with three fields and no room for a fourth. MCP reserves any `_meta` key whose
+prefix contains a `modelcontextprotocol` or `mcp` label and recommends no convention for anybody else's, so the
+prefix above is this standard's own, named for the domain it publishes at rather than borrowed from the
+protocol.
 
 ### 5.3 HTTP Transport
 
@@ -232,6 +258,9 @@ broke it would be indistinguishable, to the artifact's author, from an attack.
   defines the tool annotations §3.1 requires and the `outputSchema` §4.1 requires
 - [Model Context Protocol: Transports](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports),
   which states the `Host` and `Origin` validation and the binding rule §5.3 checks
+- [Model Context Protocol: Base Protocol](https://modelcontextprotocol.io/specification/2025-06-18/basic/index),
+  whose `_meta` field §5.2 carries its origin marker in, and whose reserved-prefix rule that key is shaped to
+  stay clear of
 - [Miri Standard: The Error Envelope](../error-envelope.md), the failure response §4.2 binds this family to
 - [Miri Standard: Check Families](../families.md), which says which families judge a product that ships a server
 - [Miri Standard: CLI Lifecycle and Vulnerability Signaling](../cli/cli-lifecycle-specification.md), §6.4, whose

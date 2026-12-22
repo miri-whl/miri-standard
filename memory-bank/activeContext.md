@@ -11,11 +11,17 @@ Work since the tag is **0.11.0**, and it opened with the `MIRI-MCP` fixture suit
 one byte-identical implementation, a golden for each of the eleven checks, and a mutation test. The fixtures
 themselves need no version bump; what does is the specification text they forced, which is the next change.
 
-**Building the fixture found three rules that are not mechanically decidable as written.** §5.2 requires relayed
-text to be marked untrusted and names no marker; §3.2 requires agreement with a command-line twin and does not
-say how a tool is paired with a command; §6.2 binds a token to the files a planned run reads without saying where
-that list comes from. The fixture proposes an answer to each and labels it a proposal. The first is the one that
-matters: a rule a linter can only agree with is not a check.
+**Building the fixture found three rules that are not mechanically decidable as written**, and §5.2 is now
+closed. It required relayed text to be marked untrusted and named no marker, so a MUST worth 8 points could only
+be run against a server whose shape a linter had been told in advance; three different marking shapes were
+already in the repository. It now names `_meta["miri-whl.github.io/origin"]` with a closed `author` vocabulary,
+required on every content block rather than only on relayed ones — the requirement that makes a missing marker
+mean something. `_meta` rather than `annotations`, because the base protocol declares `Annotations` with three
+fields and no room for a fourth.
+
+Two remain: §3.2 requires agreement with a command-line twin and does not say how a tool is paired with a
+command, and §6.2 binds a token to the files a planned run reads without saying where that list comes from. The
+fixture proposes an answer to each and labels it a proposal.
 
 **The error envelope became its own specification.** It had lived in the CLI document since 0.1, and the Discovery
 Contract had been citing it across directories since 0.3-draft for a surface with no command line. The five codes
@@ -110,9 +116,10 @@ same change as the sentence.
    gated, how a tool pairs with its command, whether `destructiveHint` covers an application under test, and
    whether a check may call an open-world tool against the network — are now backed by a suite that can
    demonstrate whichever answer is taken.
-2. **Close the three undecidable `MIRI-MCP` rules** (§5.2's marker, §3.2's pairing, §6.2's input list). The
-   fixture suite is built and states a proposal for each; a proposal in a fixture is not a standard, and until
-   the specification names them a linter cannot run those checks against a server it was not told about.
+2. **Close the two remaining undecidable `MIRI-MCP` rules** (§3.2's pairing, §6.2's input list). §5.2's marker
+   is done. The fixture states a proposal for each of the other two; a proposal in a fixture is not a standard,
+   and until the specification names them a linter cannot run those checks against a server it was not told
+   about.
 3. **A check for `legacy_code`.** The renaming rule in error envelope §7 is normative and nothing scores it. It
    needs `previous-release`, because deciding whether a rename was declared means comparing two releases.
 4. **The generator profile.** Discovery Contract §7's four security MUSTs have no check family. Still the largest
