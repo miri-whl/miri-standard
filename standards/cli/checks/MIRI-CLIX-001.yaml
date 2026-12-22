@@ -1,0 +1,63 @@
+# MIRI-CLIX-001 — extension (health-only) check, weight 0.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-CLIX-001
+name: Model use declared
+target: cli
+status: active
+added_in: 0.4-draft
+level: SHOULD
+category: Machine Output
+weight: 0
+conditional: true
+severity:
+  default: MINOR
+  violation_unit: each command whose model use is undeclared
+  population_unit: all commands in --describe
+short_description: Every command says whether running it calls a language model
+long_description: 'A consumer deciding what to automate needs to know which commands are deterministic. This check
+  verifies: every command in a describe-v2 document carries `uses_model`, including the commands that call no
+  model.'
+rationale: 'A tool that calls a model and a tool that computes an answer are different things to anything that has
+  to reproduce a result, audit it, or run it in a job that must not spend money. Nothing in the describe document
+  could say which until 0.10.0, so a consumer had to infer it from a tool''s name or its documentation, and a
+  linter that itself calls a model could not state that its own scoring does not. The field is scored at weight 0
+  because it shipped in the same release that defined it: no tool emits it yet, and taking weight from a check
+  that has been scoring real artifacts since 0.1-draft to fund one nothing can pass would move every CLI''s score
+  for a field with no adoption. Health-only reporting puts the obligation on the record and lets a maintainer act
+  on it before it is weighted, which is the path the standard used for `order` at 0.9.0.'
+fires_when:
+- 'APPLICABILITY. This check applies only to an artifact emitting a describe-v2 document, which a linter decides
+  by reading `$schema`, or `schema_version` where the document declares no `$schema`. A v1 document has no field
+  to carry the declaration, so the check is EXCLUDED from the numerator and the denominator alike and the linter
+  reports the exclusion with its reason'
+- 'A command in the document carries no `uses_model`. Absent is not the same as false: an omission cannot be told
+  apart from a tool that never considered the question, which is the rule the Discovery Contract §4.1 applies to
+  `truncated` and `matched` for exactly this reason'
+- 'A command declares `uses_model: false` and observably issues a request to a model provider when run against a
+  fixture'
+remediation:
+- 'Declare `uses_model` on every command in the schema-as-data source so `--describe` derives it (§2.3), including
+  `false` on the commands that call no model'
+- 'Where a command calls a model only under a flag, declare the command `uses_model: true`: the consumer''s
+  question is whether invoking it CAN reach a model, and a flag it does not control does not answer that'
+- 'Move to describe-v2 if the tool still emits v1, which has no field to carry the declaration'
+examples:
+  violation: '$ tool --describe | jq ''.commands[] | select(.name=="summarize")''
+
+    {"name": "summarize", "description": "Summarize the changes since a ref.", "mutating": false}
+
+    Whether summarize calls a model is undeterminable; a caller that must not spend cannot use this tool at all.'
+  compliant: "$ tool --describe | jq '.commands[] | select(.name==\"summarize\")'\n{\"name\": \"summarize\", \"\
+    mutating\": false, \"uses_model\": true,\n \"description\": \"Summarize the changes since a ref.\"}\nSibling\
+    \ commands carry \"uses_model\": false rather than omitting it."
+suggested_fix: Declare uses_model on every command, false included.
+references:
+- title: CLI Spec §6.5
+  url: cli-lifecycle-specification.md
+  type: spec
+- title: describe-v2.json
+  url: ../../schemas/describe-v2.json
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/cli/checks/MIRI-CLIX-001.yaml
+  html: https://miri-whl.github.io/checks/cli/MIRI-CLIX-001.html

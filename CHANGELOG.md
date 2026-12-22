@@ -15,6 +15,29 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **Checks for the rules this release added, and the first extension check.** Three of `describe-v2`'s
+  declarations shipped earlier in this release with nothing scoring them, which is the defect this standard fixed
+  in 0.9.0 when `matched` arrived as a MUST no check detected. Found by audit before the release rather than
+  after.
+
+  `MIRI-CLI-041` now judges `open_world` beside `mutating`, and is renamed from "Read/write visible" to "Reach and
+  mutation visible", because both are declarations a consumer needs before it invokes. `MIRI-CLI-013` now judges
+  `error_codes`: from v2 the describe document **is** the documented wire contract for codes, so the check can
+  induce a failure and compare the code raised against the set declared, and it fires on a code raised outside
+  that set. Neither check changes weight, so no artifact's score moves.
+
+  `uses_model` becomes **`MIRI-CLIX-001`**, the first check in an extension namespace, at weight 0 and reported
+  for health only. The weighted set sums to exactly 100, so funding a weighted check means taking weight from one
+  that has been scoring real artifacts for releases, and doing that for a field no tool emits yet would move every
+  artifact's score to make room for an obligation nothing can satisfy. The CLI checklist gains an Extension Checks
+  section stating that rule, and `tools/check_consistency.py` now recognizes the `PYX` and `CLIX` namespaces in a
+  checklist table, which it did not.
+
+  One rule from this release is still unscored and stated here rather than left to be found: `legacy_code`, the
+  SHOULD that a tool renaming a code onto a standard one carries the old name for one minor release. Telling a
+  rename from a newly added code requires the previous release's code list, so the check is conditional on
+  `previous-release` and is deferred to the release that reallocates weights for `MIRI-MCP`.
+
 - **Which families judge a product that ships several artifacts, and how their results make one verdict.**
   Sections 3 and 5 of `standards/families.md` were marked proposed when the page shipped earlier in this release.
   They are normative now.

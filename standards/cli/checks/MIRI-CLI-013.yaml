@@ -30,6 +30,12 @@ fires_when:
 - An induced failure exits non-zero with prose only — no JSON error payload on the machine channel
 - 'The error payload lacks `error.code`, or lacks `ok: false`, on a failing invocation'
 - Error codes appear nowhere in the documented wire contract, leaving message text as the only branching surface
+- 'The artifact emits a describe-v2 document and a command that can fail carries no `error_codes`. From v2 the
+  describe document IS the documented wire contract for codes, so a consumer learns the set without a per-tool
+  side table and this check can induce a failure and compare the code against what was declared. The clause
+  applies only to a describe-v2 document, since v1 has no field to carry the list'
+- 'An induced failure yields a code absent from the command''s declared `error_codes`: a declared set a tool
+  raises outside of is worse than no declaration, because a consumer that trusted it wrote no fallback branch'
 - The same induced failure yields an `error.code` different from the documented one
 - 'A standard code is raised with a meaning other than the one the error envelope §4 gives it, or a code of the
   tool''s own covers a situation a standard code already describes: a caller that recognizes AUTH has to be right

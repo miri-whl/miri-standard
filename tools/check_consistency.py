@@ -406,7 +406,9 @@ def check_checklist_coherence():
     mechanism nobody runs is the defect this repo exists to name, so the check lives here too, where CI
     reaches it.
     """
-    ROW = re.compile(r"^\|\s*(MIRI-(?:PY|CLI)-\d+)\s*\|\s*([MS])\s*\|.+?\|.+?\|.+?\|\s*(\d+)\s*\|\s*$", re.M)
+    # The X namespaces are extension (health-only) checks at weight 0. They have checklist rows and
+    # definitions like any other, and contribute nothing to the sum, so one regex covers both sets.
+    ROW = re.compile(r"^\|\s*(MIRI-(?:PY|CLI|PYX|CLIX)-\d+)\s*\|\s*([MS])\s*\|.+?\|.+?\|.+?\|\s*(\d+)\s*\|\s*$", re.M)
     for target, cl in (("python", "standards/python/linter-checklist.md"),
                        ("cli", "standards/cli/linter-checklist.md")):
         text = (REPO / cl).read_text()

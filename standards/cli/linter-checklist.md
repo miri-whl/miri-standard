@@ -162,6 +162,21 @@ artifact, and without the digest a report cannot be matched back to what was act
 | MIRI-CLI-042 | S | Safe retries | Mutations support idempotency keys or optimistic-lock version guards | [Landscape §2.3 (desk) / §2.4 (Docker)](landscape-and-prior-art.md) | 2 |
 | MIRI-CLI-043 | S | Graceful cancellation | SIGINT/SIGTERM cleans up partial state before exit | [Landscape §2.1 P11](landscape-and-prior-art.md) | 1 |
 
+## Extension Checks
+
+Extension checks carry **weight 0** and are reported for health only. They never move a conformance score, and a
+linter MUST report them separately from the weighted set so that neither is mistaken for the other.
+
+The namespace exists so that a rule can be defined and reported before it is weighted. The weighted set sums to
+exactly 100, so funding a new check means taking weight from one that has been scoring real artifacts for
+releases. Doing that for a field no tool emits yet would move every artifact's score to make room for an
+obligation nothing can currently satisfy. An extension check puts the rule on the record, lets a maintainer act on
+it, and leaves the decision to weight it for a release where the evidence of adoption exists.
+
+| # | Level | Check | What it verifies | Reference | Weight |
+|---|---|---|---|---|---|
+| MIRI-CLIX-001 | S | Model use declared | Every command in a `describe-v2` document carries `uses_model`, `false` included (*conditional*: needs a v2 document) | [CLI Spec §6.5](cli-lifecycle-specification.md) / [schema](../../schemas/describe-v2.json) | 0 |
+
 ## Category Summary
 
 | Category | Points | Checks |
