@@ -188,6 +188,34 @@ Measured against a real server by the implementers, and settled here so the draf
    pin one. A tool marked `openWorldHint: true` needs a local input or is left out of the run, the same way the
    surface fixtures keep a judged program off the network.
 
+## The documentation surfaces this release touches
+
+Step 9 below listed two docs items. A sweep of the derived surfaces found that a release of this size touches
+sixteen, and that two of them hold prose #31 will falsify. Recorded here so nothing is found after the tag.
+
+Handled by the error-envelope commit: `standards/README.md` (two index entries), `schemas/README.md`,
+`docs/glossary.md` (three entries), `website/site.yaml`, `CHANGELOG.md`, and the root `README.md`, whose CLI row
+still said 0.2-draft after the specification moved to 0.3-draft.
+
+Still to do, by the piece that causes it:
+
+| Piece | Surface | What changes |
+|---|---|---|
+| #32a | `examples/fixtures/cli/` | A new adversarial case against `MIRI-CLI-040`: a command marked read-only that runs the project's own build code. This is the half of #32 with a known victim, and the fixtures are where a victim is pinned. `checksums.json` regenerates with it |
+| #32b | `schemas/README.md`, `standards/cli/README.md`, root `README.md:110` | The v2 entry, v1 marked frozen. The root README links `cli-describe-v1` by name |
+| #32b | `examples/fixtures/cli/data/*.json` | Decide whether the fixture describe documents move to v2 or stay on frozen v1. Staying is defensible: a frozen schema with no fixture exercising it is untested forever |
+| #31 | `standards/python/linter-checklist.md:52` | "Five python-wheel checks carry a `conditional` flag _and_ a `requirements` entry" becomes seven, since `015` and `036` already require `execution` |
+| #31 | `standards/python/linter-checklist.md:98` | "`MIRI-PY-015`, `036` and `040` are MUST-level and require `execution`, and none of them is conditional" becomes false for two of the three. The default-posture story improves and must be rewritten to say so: a tool-shaped wheel excludes `015` and `036` rather than forfeiting them, so only `040` forfeits |
+| #31 | `examples/sample-sdk/.../lifecycle.json` | Declare `artifact_kind`. A schema that gains a field whose shipped example omits it teaches the omission |
+| #31 | `standards/python/README.md`, `docs/glossary.md` | The field, and the five conditional checks |
+| #35 | `standards/families.md` §5, both conformance READMEs | §5 drops its _proposed_ marker; `standards/consumption/README.md` and the two checklists cite the new section |
+| lint report | both `linter-checklist.md` files | The SHOULD, in prose beside the schema change |
+| 4c / 4d | `standards/README.md` | Name the reference linter; say `MIRI-CLI` judges a command-line program in any language |
+| release | `memory-bank/activeContext.md`, `memory-bank/progress.md` | Required by `CLAUDE.md` whenever direction changes or something ships |
+| release | `website/site.yaml`, `CHANGELOG.md` | Versions and the dated heading |
+
+There is no blog in `docs/`, so no release post is owed.
+
 ## Approach
 
 1. Rename the `## 0.9.1 — unreleased` heading in `CHANGELOG.md` to `## 0.10.0 — unreleased`, and put **BREAKING**

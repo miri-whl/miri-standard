@@ -27,6 +27,12 @@ fires_when:
 - Destructiveness is stated only in human help prose, with no field a harness can branch on
 - Commands whose observed behavior destroys data (fixture-based evidence) or whose names conventionally signal it (`purge`,
   `destroy`, `reset`, `rm`) are unmarked while other commands in the same binary are marked
+- 'A command runs the target project''s own build or setup code — `setup.py`, a build backend hook, a test suite —
+  and is marked `destructive: false`. §6.4 counts that as running untrusted code: the tool did not write it, and
+  the directory the tool was pointed at chose it. Decided the way clause 3 is, from observed behavior against a
+  project whose build code leaves a trace, which is baseline for a CLI target. A command that only parses or
+  statically inspects those same files does not fire this clause: reading is not running, and that is the
+  distinction the marker exists to let a consumer act on'
 remediation:
 - 'Add `destructive: true` to the command''s schema-as-data definition so `--describe` and `--help` both derive it (§2.3)'
 - Require an explicit `--force` (or `--yes`) for marked commands when stdin is not a TTY, exiting with a structured `CONFIRMATION_REQUIRED`

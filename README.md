@@ -145,7 +145,7 @@ The roadmap is deliberately narrow — new targets are added only when the exist
 | Target | What it covers | Status |
 | --- | --- | --- |
 | **Python wheels** | `agent-metadata/` in the wheel, `lifecycle.json`, 43 checks | Developed (0.3-draft) |
-| **Command-line tools** | `--describe`, `check-update`, `changelog --since`, per-flag lifecycle, 43 checks | Developed (0.2-draft) |
+| **Command-line tools** | `--describe`, `check-update`, `changelog --since`, per-flag lifecycle, 43 checks | Developed (0.3-draft) |
 | **Consumption** | What a consumer and a surface must do with the metadata: 18 `MIRI-SURFACE` + 18 `MIRI-CONSUMER` checks | Developed (0.3.1 / 0.5.0-draft) |
 | **Go modules** | What `go.mod` / the module proxy already provide vs. what Miri adds | Scope sketch |
 | **Rust crates** | What `Cargo.toml` / crates.io already provide vs. what Miri adds | Scope sketch |

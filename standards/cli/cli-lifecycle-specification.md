@@ -376,6 +376,14 @@ false):
   conformant consumer MUST obtain confirmation, or match a pre-approved policy, before acting on a `destructive: true`
   surface — it MUST NOT auto-invoke it on the metadata's say-so. This mirrors the `CONFIRMATION_REQUIRED` error posture
   (§2.6). Verified by **MIRI-CLI-040**.
+
+  **Untrusted code includes the project's own build or setup code.** A command that executes `setup.py`, invokes a
+  build backend hook, or runs a test suite is running code the tool did not write, chosen by whichever directory
+  the tool was pointed at. The clarification is here because a real tool was found marked read-only while its
+  packaging step executed the target project's `setup.py`: its author read "untrusted" as meaning code arriving
+  from somewhere else, and a project on local disk did not feel like somewhere else. For this marker the test is
+  not where the code came from but who wrote it. A command that only parses, reads, or statically inspects those
+  same files is not destructive, which is the distinction the marker exists to let a consumer act on.
 - **`mutating`** — `true` when the command writes or changes state rather than reading only. It lets a consumer
   separate safe read-only introspection from state-changing operations without parsing help prose. Verified by
   **MIRI-CLI-041**.
