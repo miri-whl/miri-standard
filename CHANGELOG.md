@@ -266,7 +266,8 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   each family takes as its subject, which families apply to a project that ships a wheel, a command line, an MCP
   server or several of them, how their grades are read together, and what each one can decide at the development
   loop, the CI gate and the release. Five families are described: `MIRI-PY`, `MIRI-CLI`, `MIRI-SURFACE`,
-  `MIRI-CONSUMER`, and `MIRI-MCP`, which is proposed rather than defined.
+  `MIRI-CONSUMER`, and `MIRI-MCP`, which the page described as proposed because the family was still a draft
+  when it shipped. The family landed later in this same release, and the page describes it as defined.
 
   Adapted from a paper by the reference linter's maintainers, who had to work the map out from the check folders
   in order to judge projects that ship more than one artifact. Two of its sections state rules the standard does
