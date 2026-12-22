@@ -1,43 +1,40 @@
 # Active Context
 
-_Last updated: 2026-09-26._
+_Last updated: 2026-12-22._
 
 ## Current focus
 
-**0.7.3 on `phase-0.7.3` — two commits, pushed, no PR yet.** 0.7.2 released 2026-09-24 with both artifacts and
-a working index entry; the live site shows 0.7.2.
+**0.10.0 on `feat/artifact-kind`, dated 2026-12-22, not yet merged or tagged.** The branch carries the release;
+`release/0.10.0` merged earlier as PR #39 and holds the first half.
 
-0.7.3 answers two miri-py findings and withdraws a document.
+The release answers six of the seven proposals the reference linter's maintainers filed as issues 30 to 37.
+`MIRI-MCP` (33) is the one left, deferred to 0.11.0 and waiting on a draft of its eleven checks.
 
-**Scoring.** They implemented `scoring-v2`, emitted a non-integral `effective_denominator`, and reported the two
-schemas as contradictory. The blocker was real and the diagnosis one field off: the score denominator is the sum
-of integer weights and never goes fractional; the NUMERATOR does, and `lint-report-v1` had no field for it, so a
-report could not be recomputed by its reader. `scores.earned` closes it. The confusion was ours — `scoring-v2`
-used "denominator" for two different quantities. Their preferred fix (widen the field to `number`) was declined:
-two scores are comparable only alongside their denominators. They then hit a tier above the obligation that a run
-cannot assess, and that is now settled from a rule v2 already stated — a tier is live if declared, not parked,
-**and assessable by this run** — with `outcomes[].tiers_unassessable` required when one drops.
+**The error envelope became its own specification.** It had lived in the CLI document since 0.1, and the Discovery
+Contract had been citing it across directories since 0.3-draft for a surface with no command line. The five codes
+are now a floor rather than a table, and `schemas/error-envelope-v1.json` is the first schema the envelope has
+ever had. CLI §2.6 keeps its number and became the command-line binding, so every existing citation still
+resolves.
 
-**The graph is gone.** `api-graph.json` and `MIRI-PY-010` are withdrawn. The document carried a name and a kind
-per node: no signature, no identity surviving a rename, no way to see a symbol change shape. Of 270 measured API
-updates, 128 were modifications, which a name-keyed graph cannot detect at all. `MIRI-PY-045` takes its 1 weight
-as a SHOULD — a precomputed index under `.dist-info/`, declared in `sdk-manifest.json` `code_index`, format named
-(SCIP) and producer not. Wheel Extensions §5.5 carries the case (42.55% to 66.36% executable with structured API
-documentation) and its limits in the same breath. The Discovery Contract's `graph` operation now reads the
-declared index and is optional, which is where a format the consumer cannot read belongs: a surface is a server,
-so it affords the decoder and answers in JSON.
+A new mechanism came out of it. The floor as proposed would have made this standard's own Discovery Contract
+non-conforming, because that contract raises `INVALID_INPUT` where `VALIDATION` applies and `UNAUTHENTICATED`
+where `AUTH` does. Rather than rename either on the wire, §6 lets a document declare a narrower code as
+**refining** a standard one, and a consumer that does not recognize it treats it as the parent. A client that
+knows only the five now branches correctly on every Miri error ever defined.
 
-**Found by rendering the site:** the published check index had shown `MIRI-PY-016` as a live MUST worth 2 points
-since 0.6.0. Withdrawn rows are now marked and carry no level, severity or weight.
+**A wheel declares its kind.** `artifact_kind` is `library` or `tool`, and five `MIRI-PY` checks that judge an
+import API became conditional on being a library. Absent means library, so no wheel published before this moved.
+It is deliberately NOT the product-level declaration, which is answered by purl.
 
-**Three lessons carried forward, all still live:**
+**A family judges an artifact, not a product (35).** The question of who declares a product's artifact list was
+answered by declining the premise. Hand a linter a wheel and `MIRI-PY` applies because the thing in front of it is
+a wheel. No manifest is defined, and a linter MUST NOT look for one; it judges what it was given and says what
+that was.
 
-- _The sharpest claim in a document is the least verified._ Four of the last five miri-py findings were cases our
-  own artifact could not exercise — every tiered check on their wheel earns its top tier, so the tier divergence
-  only appears on the wheels a linter exists to judge.
-- _A gate that cannot read its own repository's convention manufactures work rather than finding it._
-- _A claim about coverage that nothing verifies is the defect we keep finding in other people's checks._
-  `make check` claimed to run everything CI runs and omitted three steps.
+**`describe-v2.json`** adds `uses_model`, `open_world` and `error_codes`, and loses the `cli-` prefix, because a
+server shipping no command line should not validate against a file called `cli-describe` and adopting v2 already
+forces a `$schema` change. `miri_describe` is reserved in Discovery Contract §6.4 as the tool a server serves that
+document from. It is not a row in the §6.1 table: the eight there bind contract operations and this binds none.
 
 ## Recent decisions
 
@@ -66,31 +63,32 @@ fixture work touched it. That asymmetry is the argument for fixtures, not a coin
 Watch for it in any newly authored check. Four instances in freshly written checks suggests a drafting habit rather
 than bad luck.
 
+0.10.0 found the same shape one level up: **prose claiming a guarantee the schema never made, or a MUST that no
+check scores.** Four instances. Discovery Contract §4.3 said its envelope carried the CLI standard codes when its
+schema closes the field to eight of its own. `MIRI-PY-019` said `lifecycle-v1.json` restricts purl to `pkg:pypi`
+when the pattern accepts any type. `lint-report-v1.json` accepted `profile: core` beside `grade: gold`, a Gold
+claim on a fourteen-check run. And three new `describe-v2` fields shipped with nothing scoring them, which is the
+defect 0.9.0 had already been caught making. The habit to break: write the schema assertion, or the check, in the
+same change as the sentence.
+
 ## Next steps
 
-1. **Open the PR for `phase-0.7.3`, merge, then tag promptly.** Two commits, pushed, `make check` green.
-   `website/site.yaml` is at 0.7.3, so the site advertises artifacts that do not exist from the moment main
-   moves — minutes, not hours, as 0.7.1 showed.
-2. **Answer miri-py's SCIP proposal.** 359 lines, three questions in its §9, and 0.7.3 decides all three —
-   no to SCIP as the wheel's consumer-facing format, yes as the `graph` operation's source, and `MIRI-PY-043`
-   fixed by requiring `signature` rather than by respecification. Without the reply they have to infer the
-   decisions from a changelog. The only substantive thing left in this release.
-3. **Send the three earlier replies** if they have not gone: the four-blockers response, the
-   integrity-semantics note, and the references response, which asks them to relabel their fix card from
-   "Defined by" to "References".
-4. **`MIRI-PY-043` passes vacuously when `signature` is absent** — a MUST comparing "signature-bearing fields"
-   against a field `sdk-manifest-v1` makes optional and the sample SDK never populates. This is why their delta
-   detection degenerated to key-set diffing. Requiring it newly fails conforming producers, so it is 0.8.0 with
-   the sample SDK updated in the same change. **The next real gap.**
-5. **Grade tiers in the fixture harness.** `tier_earned`, `earned` and `tiers_unassessable`, so a golden can
-   assert them. Offered to miri-py, who offered to draft the arms; arms 3 and 4 (a tier assessable-and-unreached,
-   and a tier unassessable) are the ones that would have caught the ambiguity they just hit.
-6. **Decide on a predicate-and-builder check.** `MIRI-PY-005` documents that it verifies provenance is
-   _published_, not what it says. Decidable; whether it earns weight is not decided.
-7. **The generator profile** — Discovery Contract §7's four security MUSTs with no check family. Still the
-   largest named hole in the standard itself, and still unstarted.
-8. **Decide on PyPI.** `pkg:pypi/miri-standard-checks` is unclaimed, so `pip install miri-standard-checks` 404s
+1. **Finish 0.10.0**: merge `feat/artifact-kind`, tag, then answer and close issues 30, 31, 32, 35, 36 and 37.
+   `website/site.yaml` is already stamped 0.10.0, so the site advertises the release the moment main moves.
+2. **`MIRI-MCP` in 0.11.0 (33).** `check-v3.json` already admits the namespace and the `mcp-server` target, and
+   `tools/check_consistency.py` knows where its directory would be, so the family can land without a schema change.
+   Eleven checks are proposed; they need weights that sum to 100 and YAML definitions.
+3. **A check for `legacy_code`.** The renaming rule in error envelope §7 is normative and nothing scores it. It
+   needs `previous-release`, because deciding whether a rename was declared means comparing two releases.
+4. **The generator profile.** Discovery Contract §7's four security MUSTs have no check family. Still the largest
+   named hole in the standard itself, and still unstarted.
+5. **`MIRI-PY-043`'s forfeit-versus-exclude golden.** The distinction between a check skipped for a missing
+   capability and one excluded as not applicable is now load-bearing, since five `MIRI-PY` checks became
+   conditional in this release, and no fixture asserts the difference.
+6. **Decide on PyPI.** `pkg:pypi/miri-standard-checks` is unclaimed, so `pip install miri-standard-checks` 404s
    and every consumer hardcodes the index URL.
+7. **Housekeeping**: the stale remote branch `release/0.10.0` (merged as PR 39), PR 15 open since 2026-09-19, and
+   the local-only `blog-upgraded-but-still-vulnerable` branch.
 
 Known and unfixed: `MIRI-PY-023` and `033` carry 4 weight that is not independently reachable, because
 `lifecycle-v1` already enforces every clause they state — recorded in the fixtures README. `MIRI-PY-026`

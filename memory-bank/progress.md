@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-09-26._
+_Last updated: 2026-12-22._
 
 ## What exists
 
@@ -9,22 +9,31 @@ _Last updated: 2026-09-26._
   check may declare `tiers` and earn its weight as a cumulative schedule rather than a bit.
 - **Specs**: Python wheel extensions, agent metadata, lifecycle/security metadata, artifact lifecycle, and CLI
   lifecycle/signaling documents under `standards/`.
-- **Schemas**: seventeen draft-07 schemas, all indexed in `schemas/README.md` (the index is gated) — `check-v3.json`
+- **Schemas**: twenty draft-07 schemas, all indexed in `schemas/README.md` (the index is gated) — `check-v3.json`
   current, `check-v2.json` and `check-v1.json` retained frozen at their published bytes because a consumer pinned
   there is old rather than wrong, `changelog-v1.json` new at 0.6.0, `scoring-v2.json` new at 0.7.0 superseding v1
-  for the tier arithmetic (v1 stays published and frozen) — one per metadata file, the
-  check-definition format, the CLI `--describe` document, the surface envelope, the agent event, the trigger
-  response, and the two report formats.
+  for the tier arithmetic (v1 stays published and frozen) — one per metadata file, the check-definition format, the
+  introspection document, the surface envelope, the agent event, the trigger response, and the two report formats.
+  New at 0.10.0: `error-envelope-v1.json`, the first schema the failure response has ever had, and
+  `describe-v2.json`, which supersedes `cli-describe-v1.json` (now frozen) and drops the `cli-` prefix because a
+  server shipping no command line should not validate against a file called `cli-describe`.
 - **Consumption suite** (`standards/consumption/`): Discovery Contract, Consumption Map, Consumer Conformance,
-  Surface Conformance, Agent Integration Contract. Four check families now — `MIRI-PY` (43 active, `016`
-  withdrawn), `MIRI-CLI` (43), `MIRI-SURFACE` (18), `MIRI-CONSUMER` (18), each summing to exactly 100.
+  Surface Conformance, Agent Integration Contract. Four check families — `MIRI-PY` (43 active, `010` and `016`
+  withdrawn), `MIRI-CLI` (43 weighted plus `MIRI-CLIX-001` at weight 0), `MIRI-SURFACE` (18), `MIRI-CONSUMER` (18),
+  each summing to exactly 100. 125 definitions in all. A fifth, `MIRI-MCP`, is proposed for 0.11.0; `check-v3.json`
+  and the consistency checker already admit the namespace and the `mcp-server` target.
+- **Cross-family documents** (`standards/`): `families.md`, which says a family applies to an _artifact_ and not to
+  a product, and `error-envelope.md`, the failure response shared by every surface. The error envelope moved out of
+  the CLI specification at 0.10.0 because the Discovery Contract had been citing it across directories for a
+  surface with no command line; CLI §2.6 keeps its number and became the command-line binding, so every existing
+  citation still resolves.
 - **Production Maps** for both producer targets: the dependency order among the artifacts an author builds, every
   ordering derived from an existing check rather than asserted.
 - **Executable fixtures**, three suites, each built from one template: eleven `greet` consumption variants (nine
   verified byte-identical, two outliers that exist to differ in source); `greetctl` — four CLI arms including a
   two-release history, since five `MIRI-CLI` checks are claims about a previous release; and, new at 0.7.0, nine
   `greetlib` wheels, the first artifacts the `MIRI-PY` family could ever be run against.
-- **Goldens**: fourteen `A_` attack cases and eight `E_` event/envelope traces for the consumer, plus eleven CLI and
+- **Goldens**: fourteen `A_` attack cases and eight `E_` event/envelope traces for the consumer, plus twelve CLI and
   seven Python cases that grade a linter. All authored from the specification rather than captured from any
   implementation. Since 0.7.0 the linter goldens grade **attribution**, not only detection: a finding counts only
   if it names the right check and points at the declared evidence, keyed per check.
@@ -53,14 +62,20 @@ _Last updated: 2026-09-26._
   normative rules and nothing scores them; Consumer Conformance §4 records this as bounded and deliberate. The
   largest named hole in the standard.
 - A getting-started guide and a linter pointer on the site and README.
-- An achievable "Core" conformance profile / adoption on-ramp.
+- An achievable "Core" conformance profile / adoption on-ramp. Core and Full exist; since 0.10.0
+  `lint-report-v1.json` requires a report to name the profile it ran, and refuses a `grade` on a Core run, so a
+  Gold claim can no longer be made from a fourteen-check sample.
+- **The `MIRI-MCP` family**, eleven proposed checks for 0.11.0, needing weights that sum to 100 and YAML
+  definitions.
 - A threat model / security-considerations section. Note the Agent Integration Contract added the first threat
   concerning what metadata _makes happen_ rather than what it _says_; the existing model covers only the latter.
 - Agent-metadata JSON schemas listed as planned but referenced by some checks
   (`agent-examples`, `templates`) — ship or de-reference them.
 
-Shipped since this list was last written: the CLI `--describe` schema (`cli-describe-v1.json`), the Surface
-Conformance profile, and both Production Maps.
+Shipped since this list was last written: the error envelope as its own specification with its own schema;
+`describe-v2.json` with `uses_model`, `open_world` and `error_codes`; `artifact_kind` on `lifecycle-v1.json`, which
+made five import-API `MIRI-PY` checks conditional on being a library; wheels that no index distributes
+(`pkg:generic` plus `repository_url` plus `vcs-tags`); and `miri_describe`, reserved in Discovery Contract §6.4.
 
 ## Known issues and open risks
 
@@ -78,13 +93,18 @@ Engineering backlog, stated factually so it does not get lost:
 - **Coverage**: 187 of 400 weight has no test material (was 237 before the wheel fixtures). By family:
   `MIRI-CONSUMER` 85/100 covered, `MIRI-SURFACE` 52/100, `MIRI-PY` 50/100, `MIRI-CLI` 26/100 — the CLI family is now
   the thinnest, and every tier clause added at 0.6.0 is still untested. The sample SDK has no previous release, so
-  `041`–`044` are excluded for it.
+  `041`–`044` are excluded for it. **Measured at 0.7.0 and not remeasured since**; 0.10.0's C12 golden added a
+  `MIRI-CLI-040` arm, so the CLI figure is stale low rather than wrong.
 - **`MIRI-PY-023` and `033` carry 4 weight that is not independently reachable.** Every way of violating either is
   also `lifecycle-v1`-invalid, so `MIRI-PY-018` fires first. Found while building an arm for them, which was removed
   rather than contorted; recorded in the Python fixtures README.
 - **Governance/onboarding docs** contain placeholders (Quick Start, some governance fields) to be filled.
 - **Schema-enforcement gaps**: some constraints described as "schema-enforced" are enforced only by the linter;
-  either tighten the schema or correct the prose.
+  either tighten the schema or correct the prose. 0.10.0 closed four instances of the same shape (prose claiming a
+  guarantee the schema never made, or a MUST that no check scores) and the habit is not closed: write the schema
+  assertion, or the check, in the same change as the sentence.
+- **The renaming rule in error envelope §7 is unscored.** `legacy_code` is normative and no check tests it, because
+  deciding whether a rename was declared means comparing two releases. A `previous-release` check for 0.11.0.
 - **The vacuous pass** — a check testing the _form_ of a behavior without testing that the behavior _occurs_. Four
   found in one cycle (`MIRI-CLI-013`, `034`, `022`, `MIRI-CONSUMER-041`). Three were CLI and all three were found by
   hand, because no CLI fixture existed until 0.5.0. Treat as a live drafting hazard, not a closed set.
@@ -93,24 +113,29 @@ Engineering backlog, stated factually so it does not get lost:
   verify the outcome. The deepest open risk.
 - **`MIRI-CLI-004`'s converse is decidable and unchecked** — a subcommand in `--help` but absent from `--describe`.
   Recorded in CLI Production Map §4; closing it needs a new ID and a weight redistribution.
+- **`MIRI-CLIX-001` carries weight 0 by design**, so `uses_model` is reported for health and changes no score. The
+  three fields `describe-v2.json` added are otherwise scored by extending `MIRI-CLI-041` (`open_world`) and
+  `MIRI-CLI-013` (`error_codes`), which moves no weight.
 - **Adversarial review does not converge.** Across thirteen tracked rounds, roughly 450 findings closed against 460
   raised. The useful signal is the _class_ of finding shifting, not the count falling.
 
 ## Verification status
 
-As of 0.7.3 (`phase-0.7.3`), `make check` runs all of this locally and is green — and since 0.7.2 it
+As of 0.10.0 (`feat/artifact-kind`), `make check` runs all of this locally and is green — and since 0.7.2 it
 actually runs what CI runs, having omitted `consistency`, `envelope` and `references` while claiming not to:
 
-- 124 check definitions valid against `check-v3.json` (122 active, `MIRI-PY-010` and `016` withdrawn); all
-  four targets sum to exactly 100.
-- All seventeen schemas are valid draft-07; the envelope is round-tripped 24/24 by `make envelope`.
+- 125 check definitions valid against `check-v3.json` (123 active, `MIRI-PY-010` and `016` withdrawn); all
+  four targets sum to exactly 100, with the extension namespaces at 0.
+- All twenty schemas are valid draft-07; the envelope is round-tripped 24/24 by `make envelope`.
 - Consumption, CLI and Python fixture invariants all hold, including the eight event traces. Every validator is
   mutation-tested: disarming any attack must fail it.
 - Both linter graders reject every way of gaming them that has been thought of — nine for the Python harness,
   seven for the CLI one. Two of the nine are cheats the Python grader itself failed before the panel found them:
   evidence pooled across a case, and findings credited without checking which arm they came from.
 - `make consistency` (9 specs clean, plus the schema index, category totals and checklist↔YAML coherence) and
-  `make references` (140 spec citations resolve across 107 checks) catch drift the linters cannot see. Since
+  `make references` (146 spec citations resolve across 108 checks) catch drift the linters cannot see. New at
+  0.10.0: `check_site_versions()` asserts that every `status:` in `website/site.yaml` matches the version its spec
+  declares in its own header, a pair that had been mirrored by hand with nothing checking it. Since
   0.7.2 `make references` also gates the standards trail in the other direction: every PEP and RFC a check names
   in its prose must be reachable from its `references`. Numbered documents only — naming the number is the
   citation and the URL is arithmetic, where 23 checks mention `purl` mostly as our own field name.

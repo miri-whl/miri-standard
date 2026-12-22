@@ -399,6 +399,31 @@ def check_findings_inherits_envelope():
         bad("agent-findings-v1.json", "does not carry the envelope's allOf rules verbatim as its prefix")
 
 
+def check_site_versions():
+    """website/site.yaml mirrors each spec's version header by hand, and nothing checked they agree.
+
+    The site is the published face of the standard, so a stale `status:` there tells every reader a
+    specification is at a version it left releases ago. The header inside the document is the source of
+    truth; this asserts the copy still matches it. The pair had been kept in step by hand since the site existed.
+    """
+    y = (REPO / "website/site.yaml").read_text()
+    blocks = re.findall(r"- source: (\S+)\n(?:\s+slug: \S+\n)?\s+title: [^\n]+\n\s+status: (\S+)", y)
+    if not blocks:
+        bad("website/site.yaml", "no spec entries parsed - the status mirror is unchecked")
+        return
+    for src, status in blocks:
+        doc = REPO / src
+        if not doc.exists():
+            bad("website/site.yaml", f"{src} is listed but does not exist")
+            continue
+        m = re.search(r"\*Specification Version: ([^*]+)\*", doc.read_text())
+        actual = m.group(1).strip() if m else None
+        if actual is None:
+            bad(src, "no `*Specification Version: ...*` header, but site.yaml states one")
+        elif actual != status:
+            bad("website/site.yaml", f"{src}: site says {status}, the document says {actual}")
+
+
 def check_checklist_coherence():
     """Both producer checklists claim "coherence between the two (IDs, levels, weights, and the 100-point
     sum) is verified mechanically". The only mechanism was .githooks/pre-commit, which is opt-in, was never
@@ -500,6 +525,7 @@ def main():
     check_glossary()
     check_schema_index()
     check_findings_inherits_envelope()
+    check_site_versions()
     check_checklist_coherence()
     check_gate_coherence()
     check_category_totals()

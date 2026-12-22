@@ -59,6 +59,15 @@ A few contracts belong to no single artifact type, because more than one family'
 
 ### CLI Standards
 
+`MIRI-CLI` judges **a command-line program in any language**. Nothing in it is specific to Python, and a wheel is
+not required: the family reads a program's argv, its describe document and its behavior, so a Go binary, a Rust
+binary and a shell script are all judged the same way and by the same 43 checks. The family lives beside the
+Python one here because both were written first; the grouping is historical, not a scope.
+
+A product that ships a Python wheel which installs a command line is judged by both families, each on its own
+scale, and the two artifacts are recognized as one product by their purl. See
+[Check Families §3](families.md).
+
 - **[CLI Overview](cli/)** - CLI standards, background research, and planned specifications
 - **[CLI Lifecycle and Vulnerability Signaling](cli/cli-lifecycle-specification.md)** - Self-identification, advisory
   sources, update checks, and deprecation metadata for open source and private CLIs
@@ -192,6 +201,20 @@ the release would have contradicted the policy in the same file that states it.
 ### Reference Implementations
 
 Reference implementations are provided to demonstrate specification compliance and serve as examples for implementers.
+
+**miri-py** is the reference linter. It implements the `MIRI-PY`, `MIRI-CLI`, `MIRI-SURFACE` and `MIRI-CONSUMER`
+checks by ID, vendoring the definitions rather than restating them: it pins the `miri-standard-checks` wheel by
+version and SHA-256, so the rules it enforces are the rules this repository publishes and a drifted copy cannot
+go unnoticed. It is in development and not yet published to PyPI; a pointer will be added here when it is.
+
+Most of the defects this standard has corrected since 0.8.0 were found by that linter's maintainers trying to
+judge real projects with it, and filed as proposals against the specifications rather than worked around in the
+tool. The [feedback directory](feedback/) carries those exchanges, proposal and response side by side, including
+the ones this standard declined.
+
+The check definitions, the JSON Schemas and the fixture suites are published as release artifacts for exactly this
+purpose, so an implementer resolves them from an artifact rather than copying them. See the
+[downloads page](https://miri-whl.github.io/downloads.html).
 
 ### Conformance Testing
 
