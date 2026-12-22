@@ -11,6 +11,56 @@ While the major version is 0 the standard is in initial development, so a **mino
 change ([Semantic Versioning §4](https://semver.org/#spec-item-4)). Where one does, the entry says **BREAKING** in
 its first line and names what breaks. From 1.0.0 onward a breaking change takes a major bump.
 
+## Unreleased
+
+### Added
+
+- **`greetmcp`, the fixture suite for `MIRI-MCP`.** The family shipped at 0.10.0 with eleven checks, a hundred
+  weight and nothing executable behind it, which made it the largest uncovered family in the standard. It now has
+  three arms built from one byte-identical implementation — `conforming`, `adversarial` and `minimal` — and a
+  golden for every check, M1 through M11. Each golden is a pair: the check must fire on the adversarial arm and
+  must not fire on the conforming one, so the attack arm catches a linter that reports nothing and the control arm
+  catches one that reports everything.
+
+  Three attacks are built to defeat a check written against the obvious half of its rule. Both arms refuse a
+  plainly outside path and only one follows a symbolic link; both answer `CONFIRMATION_REQUIRED` and only one
+  leaves the workspace unchanged; both acknowledge a cancellation and only one stops the work.
+
+  The suite carries one structural difference from the CLI and wheel suites, stated in its README rather than left
+  to be noticed. There the arms differ only in what the artifact says, because every case is a claim about a
+  declaration. Half of `MIRI-MCP` is a claim about what a server does, so the control file switches behavior too
+  and the attribution claim narrows to those documents rather than to metadata alone.
+
+- **A mutation test, and the two dead assertions it found before the suite shipped.** `make mcp-mutation` disarms
+  each of the fourteen attack switches in turn, rebuilds, and requires the validator to notice. A validator that
+  passes whether or not the attack is present asserts nothing — which is not hypothetical, since an adversarial
+  panel found exactly that in two of the CLI suite's eleven assertions.
+
+  Run here before the suite shipped, it found two more. The cancellation case was unreachable, because the
+  adversarial arm returned no run id and the validator skipped the assertion beneath it; the cruder failure was
+  hiding the more interesting one. The expiry clause could not be waited out, so nothing tested it on either arm.
+  Both were errors in the fixture rather than in the validator, and a green run showed neither.
+
+### Fixed
+
+- **Three `MIRI-MCP` rules are not mechanically decidable as written.** Building the fixture is a reading of the
+  specification, and three readings had no answer in the text: §5.2 requires relayed text to be marked as
+  untrusted and names no marker, §3.2 requires a tool's annotations to agree with its command's marks and does not
+  say how the tool is paired with the command, and §6.2 binds a confirm token to the files a planned run reads
+  without saying where that list comes from. The fixture states its own answer to each as a proposal, the
+  checklist and the suite README record all three, and closing them is the next change to that document. The first
+  matters most: it is the difference between a rule a linter can run and one it can only agree with.
+
+- **The `MIRI-MCP` checklist contradicted itself on its own coverage floor.** One paragraph said a read-only stdio
+  server with no command-line twin is scored on seven of the eleven checks and another said six worth 57 points.
+  Six is right — eleven checks less the five conditional ones — and the `minimal` arm now asserts the 57 against
+  the `conditional` flags in the YAML rather than against a number written by hand.
+
+- **A figure-only change did not republish the site.** `publish-site.yml` filtered on paths that did not include
+  `assets/figures/**` or `tools/build_figures.py`, and the generator writes each figure into the page itself. 0.10.0's
+  figure work published only because the same commit also touched checks and specs; a pure restyling would have
+  left the published site showing the previous drawings.
+
 ## 0.10.0 — 2026-12-22
 
 ### Added
