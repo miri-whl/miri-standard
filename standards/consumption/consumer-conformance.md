@@ -161,7 +161,7 @@ flowchart LR
     G -.->|"configures<br/>the connection"| C
 
     G --- GN["4 MUSTs<br/><b>unscored in 0.3</b>"]
-    C --- CN["15 MIRI-CONSUMER<br/>checks · this document"]
+    C --- CN["18 MIRI-CONSUMER<br/>checks · this document"]
     S --- SN["18 MIRI-SURFACE<br/>checks · surface conformance"]
 ```
 

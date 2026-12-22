@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://miri-whl.github.io/schemas/error-envelope-v1.json",
+  "title": "Miri Standard Error Envelope",
+  "description": "The failure response of any Miri artifact with a machine channel. See standards/error-envelope.md. A specification that defines a success envelope of its own (for example the Discovery Contract's) validates its failures against this shape and MAY narrow `error.code` to its own declared set.",
+  "type": "object",
+  "required": ["schema_version", "ok", "error"],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "The wire-schema version of the envelope. An integer string, compared numerically. Pinned to this format because three surfaces had diverged: one emitting the integer 1, one the string \"1.0\". See §2.",
+      "examples": ["1"]
+    },
+    "ok": {
+      "const": false,
+      "description": "Always false in this envelope. A successful response is governed by whichever specification defines it, not by this schema."
+    },
+    "error": {
+      "$ref": "#/definitions/error"
+    }
+  },
+  "definitions": {
+    "error": {
+      "type": "object",
+      "description": "The §2 error object. Carries `code`, `retryable`, an optional `legacy_code`, and whatever code-specific fields the document defining the code names. The key set is otherwise closed, so `additionalProperties` is true only to admit those code-specific fields; a free-text `message`, `detail` or `trace` carrying content derived from something the artifact reports on is forbidden by §2 and cannot be expressed here.",
+      "required": ["code", "retryable"],
+      "additionalProperties": true,
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "The machine error code, UPPER_SNAKE. One of the five standard codes (§4), a code the tool defines for a situation none of them covers (§5), or a code a specification declares as refining a standard one (§6). The pattern is all this schema can enforce: whether a given name is a legal addition depends on the artifact's declared code list, which is why §5 requires that list to be published.",
+          "examples": ["VALIDATION", "CONFIRMATION_REQUIRED", "QUOTA_EXHAUSTED"]
+        },
+        "retryable": {
+          "type": "boolean",
+          "description": "True only for transient failures where the identical call may later succeed: a network error, a timeout, a rate limit. Never true for a failure requiring the caller to change the command, the input, or the environment. A refining code carries the same value as the code it refines (§6, rule 3); that inheritance is linter-enforced, since this schema cannot see the refinement declaration."
+        },
+        "legacy_code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "The name this code carried before it was renamed to match the standard, carried for one minor release so a caller branching on either name finds it (§7). For a rename only: a tool MUST NOT use it to report a situation different from the one `code` reports. That restriction is linter-enforced.",
+          "examples": ["EXECUTE_NOT_CONFIRMED"]
+        }
+      }
+    },
+    "standard_code": {
+      "type": "string",
+      "enum": ["TRANSIENT", "VALIDATION", "AUTH", "CONFIRMATION_REQUIRED", "FLAG_REMOVED"],
+      "description": "The five standard codes of §4. Referenced by a specification declaring which standard code one of its own codes refines (§6, rule 1). Not used to constrain `error.code`, which is open to tool codes and refinements by design."
+    }
+  },
+  "examples": [
+    {
+      "schema_version": "1",
+      "ok": false,
+      "error": {
+        "code": "CONFIRMATION_REQUIRED",
+        "retryable": false,
+        "suggestions": ["re-run with --force"]
+      }
+    },
+    {
+      "schema_version": "1",
+      "ok": false,
+      "error": {
+        "code": "CONFIRMATION_REQUIRED",
+        "legacy_code": "EXECUTE_NOT_CONFIRMED",
+        "retryable": false
+      }
+    },
+    {
+      "schema_version": "1",
+      "ok": false,
+      "error": {
+        "code": "FLAG_REMOVED",
+        "retryable": false,
+        "flag": "--export",
+        "removed_in": "3.0.0"
+      }
+    }
+  ]
+}

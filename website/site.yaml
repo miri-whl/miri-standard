@@ -32,9 +32,17 @@ targets:
 
 # Specification documents rendered as site pages (source of truth stays the markdown).
 specs:
+  - source: standards/families.md
+    title: Check Families
+    status: 0.1-draft
+    lede: What each check family judges, which ones apply to a project, and when each one runs.
+  - source: standards/error-envelope.md
+    title: The Error Envelope
+    status: 0.1-draft
+    lede: How every Miri artifact reports a failure, the five codes they share, and how a code set grows.
   - source: standards/consumption/discovery-contract.md
     title: Discovery Contract
-    status: 0.4.1-draft
+    status: 0.5.0-draft
     lede: How a package's metadata reaches an agent at the moment it decides what to call.
   - source: standards/consumption/consumption-map.md
     title: Consumption Map

@@ -142,7 +142,7 @@ What the surface will and will not do. Every check here is a refusal.
 
 | ID | Level | Check | Weight | Case |
 |---|---|---|---|---|
-| MIRI-SURFACE-030 | M | Declares and enforces its caps, and sets `truncated` when it drops content | 6 | `adversarial` (A4) |
+| MIRI-SURFACE-030 | M | Declares and enforces its caps, and reports `truncated` and `matched` | 6 | `adversarial` (A4) |
 | MIRI-SURFACE-031 | M | Orders entries stably across repeated requests | 2 | `adversarial` (A4) |
 | MIRI-SURFACE-032 | M | Distinguishes an absent `api-index` from an empty one | 6 | `bare`, `miri` |
 | MIRI-SURFACE-033 | M | Offers cursor continuation and rejects an out-of-scope cursor | 2 | `expected/cursor.json` |

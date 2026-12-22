@@ -129,7 +129,9 @@ The Miri Standard is a specification, not a tool you install. To get oriented:
 
 - **Read the standard** — start with the [Python standards overview](standards/python/README.md) and the
   [lifecycle and security metadata spec](standards/python/lifecycle-security-metadata.md).
-- **Browse the checks** — the [Python linter checklist](standards/python/linter-checklist.md) lists all 40 numbered
+- **Find the checks that apply to you** — [Check Families](standards/families.md) maps each family to the kind of
+  artifact it judges, for projects that ship a wheel, a command line, an MCP server, or several of them.
+- **Browse the checks** — the [Python linter checklist](standards/python/linter-checklist.md) lists all 43 active
   checks with their weights and severities; each check's machine-readable definition lives under
   `standards/python/checks/`, and every check has a page on the [published site](https://miri-whl.github.io/).
 - **Validate an artifact** — the reference linter, miri-py, is in development; a pointer will be added here once it is
@@ -143,7 +145,7 @@ The roadmap is deliberately narrow — new targets are added only when the exist
 | Target | What it covers | Status |
 | --- | --- | --- |
 | **Python wheels** | `agent-metadata/` in the wheel, `lifecycle.json`, 43 checks | Developed (0.3-draft) |
-| **Command-line tools** | `--describe`, `check-update`, `changelog --since`, per-flag lifecycle, 43 checks | Developed (0.2-draft) |
+| **Command-line tools** | `--describe`, `check-update`, `changelog --since`, per-flag lifecycle, 43 checks | Developed (0.3-draft) |
 | **Consumption** | What a consumer and a surface must do with the metadata: 18 `MIRI-SURFACE` + 18 `MIRI-CONSUMER` checks | Developed (0.3.1 / 0.5.0-draft) |
 | **Go modules** | What `go.mod` / the module proxy already provide vs. what Miri adds | Scope sketch |
 | **Rust crates** | What `Cargo.toml` / crates.io already provide vs. what Miri adds | Scope sketch |

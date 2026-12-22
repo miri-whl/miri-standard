@@ -11,6 +11,89 @@ While the major version is 0 the standard is in initial development, so a **mino
 change ([Semantic Versioning §4](https://semver.org/#spec-item-4)). Where one does, the entry says **BREAKING** in
 its first line and names what breaks. From 1.0.0 onward a breaking change takes a major bump.
 
+## 0.10.0 — unreleased
+
+### Added
+
+- **The error envelope is its own specification, and the five codes are a floor.** `standards/error-envelope.md`
+  defines the failure response every Miri artifact with a machine channel emits, validated by
+  `schemas/error-envelope-v1.json`. The envelope had lived in the CLI specification since 0.1, and the Discovery
+  Contract had been citing it across directories since 0.3-draft for a surface that has no command line. The
+  definition moves; CLI §2.6 keeps its number and becomes the command-line binding of it, so every existing §2.6
+  citation still resolves.
+
+  The five codes are now stated as a floor rather than a table: an artifact raises each one where its meaning
+  applies, may add UPPER_SNAKE codes for situations none of them covers, and never gives a standard name another
+  meaning. `CONFIRMATION_REQUIRED` is answered for MCP: a call without its plan's confirm token is the same
+  situation as a missing `--force`, reached by a different transport. A tool renaming a code onto a standard one
+  SHOULD carry the old name in `legacy_code` for one minor release.
+
+  `RESOURCE_NOT_FOUND` and `INTERNAL` were proposed for the table and are not added. A defined code carries an
+  obligation to raise it, so listing them would oblige every conforming artifact to raise both on the evidence
+  that two tools already do. The floor plus the extension rule lets those tools keep their codes and lets a third
+  recognize them.
+
+  Reported as issue 30 by the reference linter's maintainers, after an audit found three tools implementing the
+  contract with incompatible code sets, one of them reusing `CONFIRMATION_REQUIRED` for something else.
+
+- **A specification may refine a standard code, if it declares the parent.** The Discovery Contract raises
+  `INVALID_INPUT` where `VALIDATION` applies and `UNAUTHENTICATED` where `AUTH` applies, so the floor as proposed
+  would have made this standard's own contract non-conforming on the day it shipped. Rather than rename either
+  code on the wire, §6 of the error envelope lets a specification define a narrower code and declare which
+  standard one it refines. A consumer that does not recognize a refined code treats it as the declared parent, a
+  refinement inherits its parent's `retryable`, and the parent is not also raised. A client that knows only the
+  five now branches correctly on every Miri error ever defined.
+
+- **A map of the check families, so a project can tell which ones judge it.** `standards/families.md` says what
+  each family takes as its subject, which families apply to a project that ships a wheel, a command line, an MCP
+  server or several of them, how their grades are read together, and what each one can decide at the development
+  loop, the CI gate and the release. Five families are described: `MIRI-PY`, `MIRI-CLI`, `MIRI-SURFACE`,
+  `MIRI-CONSUMER`, and `MIRI-MCP`, which is proposed rather than defined.
+
+  Adapted from a paper by the reference linter's maintainers, who had to work the map out from the check folders
+  in order to judge projects that ship more than one artifact. Two of its sections state rules the standard does
+  not yet carry, on applicability and on one verdict per family, and both are marked proposed against issue 35
+  rather than written as settled.
+
+### Fixed
+
+- **The Discovery Contract's error table claimed the standard codes were available alongside its own, and they
+  were not.** §4.3 read "contract-specific codes, alongside the CLI Spec §2.6 standard codes", while
+  `discovery-envelope-v1.json` closed `error.code` to the contract's eight and no standard code appeared anywhere
+  in `standards/consumption/`. The schema was right and the sentence was not. §4.3 now says the table is the
+  complete set a surface raises, and carries a **Refines** column naming the standard code behind the two that
+  have one.
+
+- **BREAKING. Two surface MUSTs were scored by nothing, one of them added in 0.9.0.** `matched` is required on
+  every capped operation by §3.5.1 and §4.1, and no check definition mentioned it. `MIRI-SURFACE-003` fires on a
+  top-level key *outside* §4.1's reserved set, so adding the row made `matched` legal; nothing made it mandatory,
+  and a surface omitting it kept 6 of 6 on Bounded Answers. `MIRI-SURFACE-030` now fires on a capped response
+  without `matched`, and on a `matched` that contradicts `truncated`: that consistency rule is the one
+  `discovery-envelope-v1.json` declares linter-enforced because draft-07 cannot compare two properties of one
+  object, and no check had picked it up.
+
+  The second gap is older. §4.2 says an absent response carries a `reason` and no payload key, and
+  `MIRI-SURFACE-010` has said the same in its remediation since 0.3-draft while none of its three clauses
+  detected it. The check caught absence reported as an error and absence with no `present`, never absence
+  delivered *with* a payload, which is the forgery the envelope exists to deny. 0.9.0 widened the schema half of
+  that rule from three payload keys to six and left the check half where it was. A fourth clause now fires on it,
+  by reference to §4.1 rather than by enumeration, so a seventh payload key would inherit the rule.
+
+  No reweighting: 030 stays at 6, 010 at 8, and both categories keep their totals. Scores can still move, because
+  the first clause fails every surface in existence today: `matched` was specified in 0.9.0 and nothing emits it
+  yet. That is deliberate. A MUST no check scores is the defect this standard spends most of its review effort
+  finding in other work.
+
+- **Nine stale check counts across the overview pages.** `standards/README.md` and
+  `standards/consumption/README.md` each gave 15 `MIRI-CONSUMER` and 16 `MIRI-SURFACE` checks, and the diagram in
+  `consumer-conformance.md` said 15, where both families have had 18 since 0.5.0. The conformance documents
+  themselves were right, so the numbers disagreed inside the repository rather than with the YAML alone.
+
+  Reported as issue 36, which named five of them. A sweep of the same pages found four more: three places giving
+  40 Python checks where 43 are active, and an ID range written `MIRI-PY-001…043` where the files run to `045`
+  with two withdrawn. Counting the files is the only way these stay right, which is why the figures in
+  `standards/families.md` record the date they were taken.
+
 ## 0.9.0 — 2026-11-10
 
 ### Added

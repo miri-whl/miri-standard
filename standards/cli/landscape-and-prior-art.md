@@ -315,7 +315,8 @@ fields is more bookkeeping than it looks, but the coupling is otherwise discover
 - Chow, *10 Principles for Agent-Native CLIs* — <https://trevinsays.com/p/10-principles-for-agent-native-clis>
 - *Agent-first CLIs are about reducing turns, not JSON* — <https://keyboardsdown.com/posts/01-agent-first-clis/>
 - *Writing CLI Tools That AI Agents Actually Want to Use* — <https://dev.to/uenyioha/writing-cli-tools-that-ai-agents-actually-want-to-use-39no>
-- Propel Code, *Agent-First CLI Design* — <https://www.propelcode.ai/blog/agent-first-cli-design-coding-agents>
+- Propel Code, *Agent-First CLI Design* — <https://web.archive.org/web/20260810200339/https://www.propelcode.ai/blog/agent-first-cli-design-coding-agents>
+  (archived; the original domain now answers 402 for every path, including its root)
 - InfoQ, *Keep the Terminal Relevant* (the `--export` case study) — <https://www.infoq.com/articles/ai-agent-cli/>
 
 **Implementations.**
