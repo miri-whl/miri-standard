@@ -13,7 +13,15 @@ verification scripting.
 ## CI and Local Verification
 
 A pre-commit hook mirroring CI ships in `.githooks/` — enable with `git config core.hooksPath .githooks` (do this
-first in a fresh clone). CI (`.github/workflows/ci.yml`) runs three jobs; all must pass:
+first in a fresh clone). CI (`.github/workflows/ci.yml`) runs five jobs; all must pass.
+
+**CI does not call `make check`** — it runs the gates as individual steps. A validator wired into `make check`
+and not added to `ci.yml` therefore gates nothing on a pull request, which has happened four times in this
+repository. `make ci-coverage` compares the two lists and fails when one is ungated, so adding a gate to
+`make check` now forces the matching CI step in the same change. Three targets are run in CI by a pinned action
+rather than by `make` (`lint`, `spell`, `links`) and are listed in `tools/check_ci_coverage.py`.
+
+The individual commands:
 
 ```bash
 # Markdown lint — same ruleset as CI (config: .markdownlint.json)

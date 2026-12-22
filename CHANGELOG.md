@@ -15,6 +15,21 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **`make ci-coverage`, so a gate cannot be wired into `make check` and forgotten in CI.** CI does not call
+  `make check`; it runs the gates as individual steps, so a validator added to one and not the other protects
+  only whoever remembers to run it locally. This repository has done that four times — the wheel fixtures, then
+  the CLI fixtures (both recorded in a comment in `ci.yml`), then the MCP fixtures and `figures-current`, which
+  were found by comparing the two lists rather than by noticing.
+
+  The lists are compared mechanically now. `figures-current` is the one worth naming: it exists because several
+  figures state a check count read from the YAML when they are drawn, so a committed SVG can assert a number no
+  document states, and `make consistency` scans prose and cannot see inside an image. It had gated nothing on a
+  pull request since the release that introduced it.
+
+  `validate-mcp-fixtures`, `mcp-mutation` and `figures-current` are now CI steps. Three targets run in CI by a
+  pinned action rather than by `make` are listed rather than pattern-matched, so adding a fourth is a deliberate
+  act that shows up in review.
+
 - **`greetmcp`, the fixture suite for `MIRI-MCP`.** The family shipped at 0.10.0 with eleven checks, a hundred
   weight and nothing executable behind it, which made it the largest uncovered family in the standard. It now has
   three arms built from one byte-identical implementation — `conforming`, `adversarial` and `minimal` — and a

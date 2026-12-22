@@ -108,8 +108,28 @@ jobs:
     - name: Verify the CLI fixture invariants
       run: make validate-cli-fixtures
 
+    # The MCP fixture suite, and the mutation test that keeps its assertions honest. A validator that
+    # passes whether or not the attack is present asserts nothing, and that is not hypothetical here:
+    # running the mutation test before the suite shipped found two assertions of our own that did.
+    - name: Verify the MCP fixture invariants
+      run: make validate-mcp-fixtures
+
+    - name: Prove every MCP attack switch is load-bearing
+      run: make mcp-mutation
+
+    # Several figures state a check count read from the YAML when they are drawn, so a committed SVG can
+    # assert a number no document states. `make consistency` scans prose and cannot see inside an image.
+    - name: Verify no committed figure disagrees with the corpus
+      run: make figures-current
+
     - name: Check specification consistency
       run: make consistency
+
+    # The meta-gate. This repository has wired a validator into `make check` and forgotten to add it to
+    # this file four times; CI does not call `make check`, so such a gate protects only whoever remembers
+    # to run it. The two lists are compared mechanically now rather than by noticing.
+    - name: Every gate in `make check` is reachable from CI
+      run: make ci-coverage
 
     # Contributed with the schema by the miri-py team: 8 conformant envelopes must validate and 16
     # mutants must each be caught by the rule they exercise. Evidence kept executable rather than
