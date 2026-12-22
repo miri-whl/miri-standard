@@ -15,6 +15,16 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **C12, the fixture for the `destructive` clarification.** `greetctl` gains `project build`, which executes the
+  `setup.py` in whatever directory it is given. The conforming arm declares it `destructive: true` and the
+  adversarial arm declares it `false`, over a byte-identical code path, so a linter that fires on the command's
+  name or the word `build` reports both arms and has detected nothing.
+
+  It is the suite's only attack decided by running the judged binary rather than by reading its metadata.
+  `examples/fixtures/cli/data/sample-project/setup.py` writes a `BUILD_CODE_RAN` file beside itself, so the
+  execution leaves a trace a linter observes, and reading those same files leaves none. The clarification had a
+  victim before it had a fixture, and until now it was prose with nothing exercising it.
+
 - **Checks for the rules this release added, and the first extension check.** Three of `describe-v2`'s
   declarations shipped earlier in this release with nothing scoring them, which is the defect this standard fixed
   in 0.9.0 when `matched` arrived as a MUST no check detected. Found by audit before the release rather than
