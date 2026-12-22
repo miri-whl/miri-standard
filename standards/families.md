@@ -35,8 +35,14 @@ does not yet carry. Each is marked where it appears, and section 8 lists the ope
 | `MIRI-SURFACE` | A discovery server that answers the Discovery Contract | 18, all MUST | Developed |
 | `MIRI-CONSUMER` | A program that reads Miri metadata for an agent | 18, of which 17 are MUST | Developed |
 
+![Each artifact a project ships, and the family that judges it](../assets/figures/families-map.svg)
+
 Only `MIRI-PY` is tied to one language. The other four take a running program as their subject and probe it from
-outside, so the language it is written in does not change what they ask.
+outside, so the language it is written in does not change what they ask. `MIRI-PY` is also the only one that reads
+a **file**; the rest start something and watch it.
+
+Note the one artifact with two arrows. A discovery server is judged by `MIRI-SURFACE` for what it **answers** and
+by `MIRI-MCP` for how it **behaves**, and the two sets of checks do not overlap.
 
 ## 2. What each family judges
 
@@ -206,6 +212,8 @@ A product may ship more than one server. A producer server whose tools write int
 the `MIRI-MCP` gated-tool checks. A read-only discovery server takes Core and all of `MIRI-SURFACE`.
 
 ## 5. One verdict for a product that ships several artifacts
+
+![Three artifacts of one product, three separate scores, and the gate](../assets/figures/one-product-several-artifacts.svg)
 
 A product of the last kind is judged by up to four families. **Each family keeps its own score and grade, and no
 blended number is ever reported.** The consumption profiles already argue this way for their own

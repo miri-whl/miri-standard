@@ -53,34 +53,47 @@ Verify checklist weights after editing a linter checklist (each must sum to exac
 ```bash
 python3 -c "
 import re
-for f, p in [('standards/python/linter-checklist.md','MIRI-PY'), ('standards/cli/linter-checklist.md','MIRI-CLI')]:
+for f, p in [('standards/python/linter-checklist.md','MIRI-PY'), ('standards/cli/linter-checklist.md','MIRI-CLI'),
+             ('standards/mcp/linter-checklist.md','MIRI-MCP')]:
     w = re.findall(r'^\| ' + p + r'-\d+ \|.*\| (\d+) \|$', open(f).read(), re.M)
     print(f, sum(map(int, w)))"
 ```
 
 ## Architecture: How the Documents Fit Together
 
-Each artifact type gets a parallel suite under `standards/<type>/`. Python (`standards/python/`) and CLI
-(`standards/cli/`) are developed; Go and Rust are scope-sketch READMEs deliberately mapping "what the ecosystem already
-provides" vs "what Miri adds".
+Each artifact type gets a parallel suite under `standards/<type>/`. Python (`standards/python/`), CLI
+(`standards/cli/`) and MCP (`standards/mcp/`, new at 0.10.0) are developed; Go and Rust are scope-sketch READMEs
+deliberately mapping "what the ecosystem already provides" vs "what Miri adds". Two documents belong to no suite
+because more than one family's artifacts speak them: `standards/error-envelope.md` (the shared failure response)
+and `standards/families.md` (which family judges what, and how several are read together).
 
 A suite has four layers that must stay coherent when any one changes:
 
 1. **Core specs** — Python: `miri-python-wheel-extensions.md` + `miri-agent-metadata-specification.md` (the `agent-metadata/`
    directory in wheels); CLI: `cli-lifecycle-specification.md` (`--describe`, `check-update`, `changelog --since`,
-   per-flag `lifecycle` blocks). Plus `lifecycle-security-metadata.md` (Python) defining `lifecycle.json`.
+   per-flag `lifecycle` blocks); MCP: `mcp-conformance.md` (tool annotations, `outputSchema`, workspace
+   confinement, the plan-and-token gate). Plus `lifecycle-security-metadata.md` (Python) defining `lifecycle.json`.
+   The MCP suite is **behavioral**: every rule is decided by starting the server and watching it, so it has no
+   metadata document of its own and nothing in `schemas/` to validate against.
 2. **JSON Schemas** (`schemas/*.json`, Draft-07) — one per metadata file. `lifecycle-v1.json` is shared across
    languages. A spec's example JSON, its schema, and the sample SDK copy
    (`examples/sample-sdk/src/weather_sdk/agent-metadata/`) must validate together.
-3. **Linter checklists** (`linter-checklist.md` per suite) — numbered checks `MIRI-PY-NNN` / `MIRI-CLI-NNN` with
+3. **Linter checklists** (`linter-checklist.md` per suite) — numbered checks `MIRI-PY-NNN` / `MIRI-CLI-NNN` /
+   `MIRI-MCP-NNN` with
    weights summing to exactly 100. **IDs are never renumbered**; retired checks are marked withdrawn and weight is
    redistributed. Every conformance rule added to a spec should get a check here. Each check's authoritative
    definition is a YAML file in `standards/<target>/checks/` (schema: `schemas/check-v3.json`) carrying the
    canonical severity and violation unit for health scoring — the markdown table is the derived rendering;
    keep IDs/levels/weights coherent between the two when editing either.
-4. **Artifact lifecycles** (`artifact-lifecycle.md` per suite) — stage tables + mermaid diagrams. The PDFs in
-   `assets/` are generated renderings (HTML + inline SVG → headless Chrome); the markdown is the source of truth —
-   regenerate PDFs when lifecycle docs change.
+4. **Artifact lifecycles** (`artifact-lifecycle.md` per suite) — stage tables + a figure per lifecycle. The PDFs
+   in `assets/` are generated renderings; the markdown is the source of truth — run `make lifecycle-pdf` (it
+   reuses the site's own renderer and stylesheets, and needs Chrome) when a lifecycle document changes.
+
+Every figure in the repository is a committed SVG under `assets/figures/`, drawn by `tools/build_figures.py` and
+referenced from markdown as an ordinary image so GitHub and the site show the same file. Figures are typographic
+rather than boxes-and-arrows and use the site's own tokens; there is no diagram language in the pipeline. Several
+state a check count read from the YAML at draw time, so `make figures` redraws them and `make figures-current`
+(part of `make check`) fails when a committed figure disagrees with the corpus.
 
 Background research lives in `standards/cli/landscape-and-prior-art.md` and `update-and-vulnerability-signaling.md`;
 specs cite these by section, so section numbers there are load-bearing.

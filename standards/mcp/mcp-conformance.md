@@ -66,6 +66,11 @@ other families give them: `network`, `previous-release`, `execution`. No check i
 because running the server **is** the baseline here, in the way that invoking the binary is the baseline for a
 command line.
 
+The four groups of checks map onto the life of a single call, and the order is not decorative. A tool whose
+labels are false has already misled the agent before anything is called, so no later honesty recovers it.
+
+![The four groups of checks, mapped onto the life of one call](../../assets/figures/mcp-the-life-of-a-call.svg)
+
 ## 3. Tool Declarations
 
 ### 3.1 Annotations
@@ -176,6 +181,8 @@ A server offering only stdio has no HTTP transport, and the check is excluded fr
 A **gated tool** is one that writes into the workspace, runs the project's code, or spends money. Its obligations
 below apply only to a server that has one. A read-only server leaves them out of its score rather than earning
 them.
+
+![Calling a gated tool: every path a check takes is a refusal](../../assets/figures/mcp-the-gate.svg)
 
 ### 6.1 The Plan and the Token
 

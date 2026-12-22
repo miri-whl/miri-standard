@@ -15,6 +15,35 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **Every diagram redrawn, and the diagram language dropped.** The sixteen figures across the specifications
+  are now committed SVG under `assets/figures/`, drawn by `tools/build_figures.py`. They are typographic rather
+  than boxes-and-arrows and use the site's own type and palette, so they read as part of the page instead of as
+  foreign objects: mermaid brought its own typeface and its own idea of the palette, and its auto-layout could
+  not be told otherwise. Markdown references each as an ordinary image, so GitHub and the site render the same
+  file. `tools/render_diagrams.py`, `website/mermaid-theme.json` and the committed mermaid renderings under
+  `website/static/diagrams/` are gone, and with them the `npx` dependency for `make diagrams`.
+
+  Several figures state a check count. Those are read from the check YAML when the figure is drawn, so a figure
+  cannot overstate a family the way prose used to: `make consistency` scans prose and has never been able to see
+  inside an SVG. `make figures-current`, now part of `make check`, fails when a committed figure disagrees with
+  what the generator would draw.
+
+  One of the seventeen was dropped rather than redrawn. `families.md` drew the three stages a family runs at
+  directly above a table that said the same thing, which left sixteen figures.
+
+  The two committed lifecycle PDFs are re-rendered, and `tools/build_lifecycle_pdf.py` now does it. It reuses
+  the site's own markdown renderer and stylesheets, so the printed sheet cannot drift into a second house style,
+  and it embeds the same figures the markdown carries. Regenerating them was a hand process that `CLAUDE.md` had
+  to carry a reminder about; it is `make lifecycle-pdf`.
+
+- **Five diagrams, in the two documents that most needed one and had none.**
+  [`families.md`](standards/families.md) is the map of what judges what and was entirely prose and tables: it now
+  carries the five families against the artifacts they take as subjects (with the one artifact that has two
+  arrows, a discovery server, judged by `MIRI-SURFACE` for what it answers and `MIRI-MCP` for how it behaves), a
+  product that ships three artifacts resolving to three scores and one gate decision with no blended number.
+  `mcp-conformance.md` carries the four check groups mapped onto the life of a single call, and the gate as the
+  five refusals a check actually exercises.
+
 - **`MIRI-MCP`, a check family for an MCP server in any language.** Eleven checks under `standards/mcp/`, with a
   normative specification (`mcp-conformance.md`), a weighted checklist summing to exactly 100, and one YAML
   definition per check. The namespace and the `mcp-server` target were reserved earlier in this release; this
@@ -134,6 +163,17 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   version is a different artifact.
 
 ### Fixed
+
+- **Every wrapped bullet on the published site was rendered as several bullets.** `tools/generate_site.py`
+  emitted one `<li>` per source line, so a list item written across two or three lines became two or three list
+  items. The prose here is hard-wrapped at 120 columns by the lint rule CI enforces, so this hit any bullet
+  longer than one line: **1178 spurious bullets across 56 files** when it was found, 180 of them in the
+  Consumption Map and 80 in the Discovery Contract, both published pages.
+
+  The markdown was right and the renderer was wrong, which is the direction that goes unnoticed. The source
+  renders correctly on GitHub and in every editor, nobody reads the generated HTML, and the defect only surfaced
+  because a new diagram was being checked on the page above it. Nesting is still flattened, which is a separate
+  question and was not changed.
 
 - **A lint report could not name the family it had scored, for 36 of the standard's checks.** `target` enumerated
   `python-wheel` and `cli` alone, while `MIRI-SURFACE` and `MIRI-CONSUMER` have had 18 checks each since 0.5.0.

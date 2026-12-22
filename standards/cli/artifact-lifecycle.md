@@ -13,25 +13,7 @@ flags and subcommands deprecating independently — see [CLI Spec §6](cli-lifec
 
 ## The Artifact Lifecycle
 
-```mermaid
-stateDiagram-v2
-    [*] --> Development
-    Development --> Release : version cut
-    Release --> Active : artifacts + manifest published
-    Active --> Release : next version\n(surface changes, schema bumps)
-    Active --> Maintenance : feature development ends
-    Maintenance --> Deprecated : successor named
-    Active --> Deprecated : successor named
-    Deprecated --> EOL : final release
-    EOL --> Withdrawn : distribution ends
-    Withdrawn --> [*]
-
-    state Active {
-        [*] --> Serving
-        Serving --> SecurityRelease : advisory published\n(urgency security)
-        SecurityRelease --> Serving : fixed version shipped
-    }
-```
+![The life of a command-line program, from development to withdrawn](../../assets/figures/cli-artifact-lifecycle.svg)
 
 ## Stage Definitions
 
@@ -57,15 +39,7 @@ stateDiagram-v2
 
 Inside stages 3–5, individual flags and subcommands move through their own three-state machine:
 
-```mermaid
-stateDiagram-v2
-    [*] --> ActiveSurface : shipped in --describe
-    ActiveSurface --> DeprecatedSurface : lifecycle block set\n(deprecated_since, replacement)
-    DeprecatedSurface --> DeprecatedSurface : grace ≥1 minor release\nstderr warnings, changelog entry
-    DeprecatedSurface --> RemovedSurface : removed_in reached
-    RemovedSurface --> RemovedSurface : teaching error served\n(code, retryable false, suggestions)
-    RemovedSurface --> [*] : eventually unlisted
-```
+![The life of one flag or subcommand, from shipped to unlisted](../../assets/figures/cli-surface-lifecycle.svg)
 
 Transition requirements (enforced by [coherence checks MIRI-CLI-031…038](linter-checklist.md)):
 

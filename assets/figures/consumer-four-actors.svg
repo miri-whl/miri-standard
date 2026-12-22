@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 264" width="720" height="264" role="img"
+     aria-label="Four actors and what scores each: the generator with four unscored MUSTs, the consumer with the MIRI-CONSUMER checks, the surface with the MIRI-SURFACE checks, and the wheel, which is read as bytes and scored by MIRI-PY.">
+  <style>
+    .s     { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#424141 }
+    .hd    { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#232322; font-weight:600 }
+    .eyebrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:10px; fill:#808180; letter-spacing:.09em }
+    .verb  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68 }
+    .note  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68; font-style:italic }
+    .warn  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#9E2E24 }
+    .chip  { fill:#F5EFD5; stroke:#D1CBBB }
+    .chipt { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#5E5016; font-weight:600 }
+    .ids   { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#808180 }
+    .mono  { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#6B6A68 }
+    .rule  { stroke:#D1CBBB; stroke-width:1 }
+    .wire  { stroke:#A7A49B; stroke-width:1; fill:none }
+    .dot   { fill:#F5EFD5; stroke:#8A7420; stroke-width:1 }
+    .arrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#A7A49B }
+  </style>
+  <text class="eyebrow" x="0" y="16">WHO DOES WHAT</text>
+  <text class="eyebrow" x="340" y="16">AND WHAT SCORES IT</text>
+  <line class="rule" x1="0" y1="28" x2="720" y2="28"/>
+  <text class="s" x="272" y="57" text-anchor="end">reads [tool.miri.consume],</text>
+  <text class="s" x="272" y="75" text-anchor="end">emits harness config</text>
+  <path class="wire" d="M284 62 H332"/>
+  <rect class="chip" x="340" y="52" width="81" height="20" rx="2"/>
+  <text class="chipt" x="348" y="66">generator</text>
+  <text class="ids" x="712" y="67" text-anchor="end">4 MUSTs, unscored</text>
+  <text class="s" x="272" y="111" text-anchor="end">asks questions, and decides</text>
+  <text class="s" x="272" y="129" text-anchor="end">what to believe</text>
+  <path class="wire" d="M284 116 H332"/>
+  <rect class="chip" x="340" y="106" width="74" height="20" rx="2"/>
+  <text class="chipt" x="348" y="120">consumer</text>
+  <text class="ids" x="712" y="121" text-anchor="end">18 MIRI-CONSUMER checks</text>
+  <text class="s" x="272" y="165" text-anchor="end">answers questions,</text>
+  <text class="s" x="272" y="183" text-anchor="end">and owns the envelope</text>
+  <path class="wire" d="M284 170 H332"/>
+  <rect class="chip" x="340" y="160" width="67" height="20" rx="2"/>
+  <text class="chipt" x="348" y="174">surface</text>
+  <text class="ids" x="712" y="175" text-anchor="end">18 MIRI-SURFACE checks</text>
+  <text class="s" x="272" y="219" text-anchor="end">agent-metadata/, read as bytes,</text>
+  <text class="s" x="272" y="237" text-anchor="end">never executed</text>
+  <path class="wire" d="M284 224 H332"/>
+  <rect class="chip" x="340" y="214" width="52" height="20" rx="2"/>
+  <text class="chipt" x="348" y="228">wheel</text>
+  <text class="ids" x="712" y="229" text-anchor="end">scored by MIRI-PY</text>
+</svg>

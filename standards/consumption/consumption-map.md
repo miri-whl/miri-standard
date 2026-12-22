@@ -44,20 +44,7 @@ Each read-step below is labelled with the delivery vehicle that supplies it
 ([Discovery Contract §1](discovery-contract.md)). The label records **what a consumer must possess** to perform the
 step, which is what decides whether the step is skipped:
 
-```mermaid
-flowchart TB
-    C["<b>consumer</b>"]
-    C -->|"needs nothing<br/>but a connection"| S["<b>(S)</b> Served<br/><i>a Discovery Contract operation</i>"]
-    C -->|"needs nothing<br/>but a connection"| SQ["<b>(S?)</b> Served, may be declined<br/><i>a provisional document</i>"]
-    C -->|"needs read access to<br/>site-packages"| F["<b>(F)</b> Filesystem<br/><i>the installed tree</i>"]
-    C -->|"needs to execute<br/>installed code"| X["<b>(X)</b> External<br/><i>e.g. the CLI's --describe</i>"]
-    C -->|"already has it"| W["<b>(C)</b> Consumer workspace<br/><i>the calling project's own source</i>"]
-
-    S --> N["every step a consumer<br/>cannot perform is<br/><b>skipped and reported</b>,<br/>never synthesized"]
-    SQ --> N
-    F --> N
-    X --> N
-```
+![The five vehicles, and what each one costs the consumer](../../assets/figures/consumption-five-vehicles.svg)
 
 A **server-only consumer** — no filesystem, no execution — holds **(S)**, **(S?)** and **(C)**, and neither
 **(F)** nor **(X)**. That is the
@@ -178,33 +165,7 @@ can fire on it and a check can assert it did.
 
 The routing:
 
-```mermaid
-flowchart LR
-    subgraph T["the six tasks"]
-        direction TB
-        t1["3.1 First use"]
-        t2["3.2 Scaffolding"]
-        t3["3.3 Upgrading"]
-        t4["3.4 Diagnosing"]
-        t5["3.5 Security"]
-        t6["3.6 Writing tests"]
-    end
-    subgraph D["what each reads first"]
-        direction TB
-        d1["api-index · usage-patterns"]
-        d2["templates · usage-patterns"]
-        d3["migration-guide · resolve"]
-        d4["patterns · antipatterns"]
-        d5["lifecycle · advisory sources"]
-        d6["test-patterns · api-index"]
-    end
-    t1 --> d1
-    t2 --> d2
-    t3 --> d3
-    t4 --> d4
-    t5 --> d5
-    t6 --> d6
-```
+![The six tasks, and what each reads first](../../assets/figures/consumption-six-tasks.svg)
 
 Every read-step carries a vehicle (§1.1) and every prohibition is a MUST. Where the two disagree — a step whose
 document this consumer cannot reach — the step is skipped and *said* to be skipped; the prohibitions never lapse,

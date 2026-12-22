@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 198" width="720" height="198" role="img"
+     aria-label="Three classes of operation and what an absent answer licenses: retrieval means the file is not shipped, a derived view means nothing because the answer may lie past the cap, and a determination's absence is the answer itself.">
+  <style>
+    .s     { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#424141 }
+    .hd    { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#232322; font-weight:600 }
+    .eyebrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:10px; fill:#808180; letter-spacing:.09em }
+    .verb  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68 }
+    .note  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68; font-style:italic }
+    .warn  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#9E2E24 }
+    .chip  { fill:#F5EFD5; stroke:#D1CBBB }
+    .chipt { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#5E5016; font-weight:600 }
+    .ids   { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#808180 }
+    .mono  { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#6B6A68 }
+    .rule  { stroke:#D1CBBB; stroke-width:1 }
+    .wire  { stroke:#A7A49B; stroke-width:1; fill:none }
+    .dot   { fill:#F5EFD5; stroke:#8A7420; stroke-width:1 }
+    .arrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#A7A49B }
+  </style>
+  <text class="eyebrow" x="0" y="16">THREE CLASSES OF OPERATION</text>
+  <text class="eyebrow" x="340" y="16">WHAT AN ABSENT ANSWER LICENSES</text>
+  <line class="rule" x1="0" y1="28" x2="720" y2="28"/>
+  <text class="hd" x="0" y="52">Retrieval</text>
+  <text class="verb" x="82" y="52">serve a document verbatim</text>
+  <text class="mono" x="0" y="72">document · lifecycle · migration-guide</text>
+  <text class="s" x="720" y="52" text-anchor="end">the file is not shipped</text>
+  <line class="rule" x1="0" y1="84" x2="720" y2="84"/>
+  <text class="hd" x="0" y="108">Derived views</text>
+  <text class="verb" x="113" y="108">a bounded selection</text>
+  <text class="mono" x="0" y="128">api-index · patterns · graph</text>
+  <text class="s" x="720" y="108" text-anchor="end">nothing at all</text>
+  <text class="note" x="720" y="128" text-anchor="end">the answer may lie past the cap</text>
+  <line class="rule" x1="0" y1="140" x2="720" y2="140"/>
+  <text class="hd" x="0" y="164">Determination</text>
+  <text class="verb" x="113" y="164">answer a question</text>
+  <text class="mono" x="0" y="184">list · resolve</text>
+  <text class="s" x="720" y="164" text-anchor="end">the answer itself</text>
+</svg>

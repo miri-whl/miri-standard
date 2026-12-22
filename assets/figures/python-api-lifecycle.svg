@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 174" width="720" height="174" role="img"
+     aria-label="The life of one API: active while shipped in sdk-manifest.json, deprecated by a PEP 702 marker through a grace period of at least two releases with runtime warnings, then removed at removal_version.">
+  <style>
+    .s     { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#424141 }
+    .hd    { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#232322; font-weight:600 }
+    .eyebrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:10px; fill:#808180; letter-spacing:.09em }
+    .verb  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68 }
+    .note  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68; font-style:italic }
+    .warn  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#9E2E24 }
+    .chip  { fill:#F5EFD5; stroke:#D1CBBB }
+    .chipt { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#5E5016; font-weight:600 }
+    .ids   { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#808180 }
+    .mono  { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#6B6A68 }
+    .rule  { stroke:#D1CBBB; stroke-width:1 }
+    .wire  { stroke:#A7A49B; stroke-width:1; fill:none }
+    .dot   { fill:#F5EFD5; stroke:#8A7420; stroke-width:1 }
+    .arrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#A7A49B }
+  </style>
+  <text class="eyebrow" x="0" y="16">THE LIFE OF ONE API</text>
+  <line class="rule" x1="0" y1="28" x2="720" y2="28"/>
+  <line class="rule" x1="8" y1="52" x2="8" y2="156"/>
+  <circle class="dot" cx="8" cy="52" r="4"/>
+  <text class="hd" x="28" y="56">Active</text>
+  <text class="note" x="720" y="56" text-anchor="end">shipped in sdk-manifest.json</text>
+  <text class="mono" x="28" y="78">a @deprecated marker (PEP 702)</text>
+  <circle class="dot" cx="8" cy="104" r="4"/>
+  <text class="hd" x="28" y="108">Deprecated</text>
+  <text class="note" x="720" y="108" text-anchor="end">a grace period of at least two releases (PEP 387), with runtime warnings (PEP 565)</text>
+  <text class="mono" x="28" y="130">removal_version reached</text>
+  <circle class="dot" cx="8" cy="156" r="4"/>
+  <text class="hd" x="28" y="160">Removed</text>
+</svg>

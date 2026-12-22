@@ -4,8 +4,8 @@ _Last updated: 2026-12-22._
 
 ## Current focus
 
-**0.10.0 on `feat/artifact-kind`, dated 2026-12-22, not yet merged or tagged.** The branch carries the release;
-`release/0.10.0` merged earlier as PR #39 and holds the first half.
+**0.10.0 on `feat/miri-mcp`, dated 2026-12-22, not yet merged or tagged.** `feat/artifact-kind` merged as PR #40
+and `release/0.10.0` as PR #39; this branch carries `MIRI-MCP` and the figures.
 
 The release answers all seven proposals the reference linter's maintainers filed as issues 30 to 37.
 `MIRI-MCP` (33) was pulled into this release rather than deferred, so nothing is left open.
@@ -48,6 +48,19 @@ them against makes it the largest uncovered family in the standard.
 server shipping no command line should not validate against a file called `cli-describe` and adopting v2 already
 forces a `$schema` change. `miri_describe` is reserved in Discovery Contract §6.4 as the tool a server serves that
 document from. It is not a row in the §6.1 table: the eight there bind contract operations and this binds none.
+
+**Every figure is now drawn, not rendered.** Sixteen committed SVG files under `assets/figures/`, produced by
+`tools/build_figures.py`, replace the mermaid pipeline, which is gone along with `tools/render_diagrams.py`,
+`website/mermaid-theme.json` and the renderings under `website/static/diagrams/`. The reason was aesthetic first:
+mermaid brought its own typeface and its own idea of the palette, and its auto-layout could not be told to stop.
+The figures are typographic rather than boxes-and-arrows, and they use the site's tokens as literals because an
+SVG that GitHub serves cannot reach a stylesheet.
+
+The reason it is a script rather than sixteen hand-drawn files is different. Several figures state a check count,
+and `make consistency` scans prose: it has never been able to see inside an SVG, so a figure could have stated a
+number no document stated. The counts are read from the check YAML at draw time, and `make figures-current` (in
+`make check`) fails when a committed figure disagrees with what the generator would now draw. The lifecycle PDFs
+are generated too, by `make lifecycle-pdf`, through the site's own renderer and stylesheets.
 
 ## Recent decisions
 

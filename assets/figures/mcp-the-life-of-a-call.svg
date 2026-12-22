@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" width="720" height="320" role="img"
+     aria-label="The four groups of MIRI-MCP checks mapped onto the life of one call: tool declarations, gated tools, confinement, then results and errors.">
+  <style>
+    .s     { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#424141 }
+    .hd    { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#232322; font-weight:600 }
+    .eyebrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:10px; fill:#808180; letter-spacing:.09em }
+    .verb  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68 }
+    .note  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68; font-style:italic }
+    .warn  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#9E2E24 }
+    .chip  { fill:#F5EFD5; stroke:#D1CBBB }
+    .chipt { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#5E5016; font-weight:600 }
+    .ids   { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#808180 }
+    .mono  { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#6B6A68 }
+    .rule  { stroke:#D1CBBB; stroke-width:1 }
+    .wire  { stroke:#A7A49B; stroke-width:1; fill:none }
+    .dot   { fill:#F5EFD5; stroke:#8A7420; stroke-width:1 }
+    .arrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#A7A49B }
+  </style>
+  <text class="eyebrow" x="0" y="16">AN AGENT DECIDES TO CALL A TOOL</text>
+  <line class="rule" x1="0" y1="28" x2="720" y2="28"/>
+  <line class="rule" x1="8" y1="48" x2="8" y2="262"/>
+  <circle class="dot" cx="8" cy="66" r="4"/>
+  <text class="chipt" x="24" y="70">§3</text>
+  <text class="hd" x="56" y="70">Tool declarations</text>
+  <text class="ids" x="712" y="70" text-anchor="end">001 · 002 · 003</text>
+  <text class="s" x="56" y="88">four annotations present · agreeing with the command line · read-only really is</text>
+  <circle class="dot" cx="8" cy="128" r="4"/>
+  <text class="chipt" x="24" y="132">§6</text>
+  <text class="hd" x="56" y="132">Gated tools</text>
+  <text class="ids" x="712" y="132" text-anchor="end">009 · 010 · 011</text>
+  <text class="s" x="56" y="150">a plan issues the token · single-use, expiring, bound · a long run can be cancelled</text>
+  <circle class="dot" cx="8" cy="190" r="4"/>
+  <text class="chipt" x="24" y="194">§5</text>
+  <text class="hd" x="56" y="194">Confinement</text>
+  <text class="ids" x="712" y="194" text-anchor="end">005 · 006 · 008</text>
+  <text class="s" x="56" y="212">the workspace, symlinks included · relayed text marked · Host, Origin, binding</text>
+  <circle class="dot" cx="8" cy="252" r="4"/>
+  <text class="chipt" x="24" y="256">§4</text>
+  <text class="hd" x="56" y="256">Results and errors</text>
+  <text class="ids" x="712" y="256" text-anchor="end">004 · 007</text>
+  <text class="s" x="56" y="274">the output schema is honored · a failure carries a code from the floor</text>
+  <line class="rule" x1="0" y1="296" x2="720" y2="296"/>
+  <text class="eyebrow" x="0" y="312">THE AGENT READS THE RESULT</text>
+</svg>

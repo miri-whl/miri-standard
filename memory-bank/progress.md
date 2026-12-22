@@ -56,6 +56,11 @@ _Last updated: 2026-12-22._
   the wheel's sha256. Its manifest carries a `families` block — each family's checklist revision, directory, id
   prefix and weight total — and the package carries `verify_content()`, `content_digest()`, `families()` and
   `checklist_version()`.
+- **The figures** (`assets/figures/*.svg`): sixteen committed SVG files drawn by `tools/build_figures.py`,
+  referenced from markdown as ordinary images so GitHub and the generated site render the same file. Typographic
+  rather than boxes-and-arrows, using the site's tokens as literals. There is no diagram language in the
+  pipeline as of 0.10.0. The two lifecycle PDFs under `assets/` come from `tools/build_lifecycle_pdf.py`, which
+  reuses the site's own renderer and stylesheets.
 - **The fixture pack** (`miri-standard-fixtures-<version>.tar.gz`), attached to each release since 0.7.1: all three
   suites, 40 goldens, the build recipes and the validators. Carries no check definitions — the validators resolve
   those and the schemas from the installed wheel, so the two artifacts are complementary. Byte-reproducible.
@@ -129,7 +134,7 @@ Engineering backlog, stated factually so it does not get lost:
 
 ## Verification status
 
-As of 0.10.0 (`feat/artifact-kind`), `make check` runs all of this locally and is green — and since 0.7.2 it
+As of 0.10.0 (`feat/miri-mcp`), `make check` runs all of this locally and is green — and since 0.7.2 it
 actually runs what CI runs, having omitted `consistency`, `envelope` and `references` while claiming not to:
 
 - 136 check definitions valid against `check-v3.json` (134 active, `MIRI-PY-010` and `016` withdrawn); all
@@ -147,6 +152,9 @@ actually runs what CI runs, having omitted `consistency`, `envelope` and `refere
   0.7.2 `make references` also gates the standards trail in the other direction: every PEP and RFC a check names
   in its prose must be reachable from its `references`. Numbered documents only — naming the number is the
   citation and the URL is arithmetic, where 23 checks mention `purl` mostly as our own field name.
+- `make figures-current`, new at 0.10.0, redraws the sixteen committed figures and fails if any differs from what
+  `tools/build_figures.py` would now produce. Several state a check count, read from the YAML at draw time: that
+  is the one place `make consistency` could never reach, because it scans prose and an SVG is not prose.
 - `make check` includes the link check since 0.5.0's tail; `make links` had used `find -exec` and had never failed.
 - Doc CI (markdownlint/cspell/link) is the gate for prose changes. `make lint` is pinned to the version the CI
   action bundles; unpinned, npx resolves to a newer release whose added rules fail files CI accepts.
