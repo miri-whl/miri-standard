@@ -4,11 +4,11 @@ _Last updated: 2026-12-22._
 
 ## Current focus
 
-**0.10.0 on `feat/artifact-kind`, dated 2026-12-22, not yet merged or tagged.** The branch carries the release;
-`release/0.10.0` merged earlier as PR #39 and holds the first half.
+**0.10.0 on `feat/miri-mcp`, dated 2026-12-22, not yet merged or tagged.** `feat/artifact-kind` merged as PR #40
+and `release/0.10.0` as PR #39; this branch carries `MIRI-MCP` and the figures.
 
-The release answers six of the seven proposals the reference linter's maintainers filed as issues 30 to 37.
-`MIRI-MCP` (33) is the one left, deferred to 0.11.0 and waiting on a draft of its eleven checks.
+The release answers all seven proposals the reference linter's maintainers filed as issues 30 to 37.
+`MIRI-MCP` (33) was pulled into this release rather than deferred, so nothing is left open.
 
 **The error envelope became its own specification.** It had lived in the CLI document since 0.1, and the Discovery
 Contract had been citing it across directories since 0.3-draft for a surface with no command line. The five codes
@@ -31,10 +31,36 @@ answered by declining the premise. Hand a linter a wheel and `MIRI-PY` applies b
 a wheel. No manifest is defined, and a linter MUST NOT look for one; it judges what it was given and says what
 that was.
 
+**`MIRI-MCP` is the fifth family**, eleven checks under `standards/mcp/`, judging an MCP server in any language.
+It is behavioral: every rule is decided by starting the server, reading what it declares, calling tools, and
+comparing a workspace before and after. Base protocol conformance stays with the SDKs and the MCP Inspector.
+
+Two decisions in it are worth remembering. **§7 binds the linter rather than the artifact**: a check never calls
+a gated tool with a token, because a linter holding a valid one has everything it needs to spend money or write
+into a project whose author asked only to be scored. Every gated-tool clause is decided from the refusal side.
+And **`010` binds the token to the contents of the files the planned run reads**, not only to its arguments,
+because what a person approved was the effect they were shown rather than the command they were shown.
+
+It ships with **no fixture**, which its own checklist records. Eleven checks and 100 weight with nothing to run
+them against makes it the largest uncovered family in the standard.
+
 **`describe-v2.json`** adds `uses_model`, `open_world` and `error_codes`, and loses the `cli-` prefix, because a
 server shipping no command line should not validate against a file called `cli-describe` and adopting v2 already
 forces a `$schema` change. `miri_describe` is reserved in Discovery Contract §6.4 as the tool a server serves that
 document from. It is not a row in the §6.1 table: the eight there bind contract operations and this binds none.
+
+**Every figure is now drawn, not rendered.** Sixteen committed SVG files under `assets/figures/`, produced by
+`tools/build_figures.py`, replace the mermaid pipeline, which is gone along with `tools/render_diagrams.py`,
+`website/mermaid-theme.json` and the renderings under `website/static/diagrams/`. The reason was aesthetic first:
+mermaid brought its own typeface and its own idea of the palette, and its auto-layout could not be told to stop.
+The figures are typographic rather than boxes-and-arrows, and they use the site's tokens as literals because an
+SVG that GitHub serves cannot reach a stylesheet.
+
+The reason it is a script rather than sixteen hand-drawn files is different. Several figures state a check count,
+and `make consistency` scans prose: it has never been able to see inside an SVG, so a figure could have stated a
+number no document stated. The counts are read from the check YAML at draw time, and `make figures-current` (in
+`make check`) fails when a committed figure disagrees with what the generator would now draw. The lifecycle PDFs
+are generated too, by `make lifecycle-pdf`, through the site's own renderer and stylesheets.
 
 ## Recent decisions
 
@@ -75,9 +101,10 @@ same change as the sentence.
 
 1. **Finish 0.10.0**: merge `feat/artifact-kind`, tag, then answer and close issues 30, 31, 32, 35, 36 and 37.
    `website/site.yaml` is already stamped 0.10.0, so the site advertises the release the moment main moves.
-2. **`MIRI-MCP` in 0.11.0 (33).** `check-v3.json` already admits the namespace and the `mcp-server` target, and
-   `tools/check_consistency.py` knows where its directory would be, so the family can land without a schema change.
-   Eleven checks are proposed; they need weights that sum to 100 and YAML definitions.
+2. **A fixture suite for `MIRI-MCP`.** The family's rules are argued and not demonstrated, which is the state
+   every other producer family left behind. The shape it needs is a server with two arms differing in one
+   declaration over a byte-identical code path, which is what C12 already does for the same question on a
+   command line.
 3. **A check for `legacy_code`.** The renaming rule in error envelope §7 is normative and nothing scores it. It
    needs `previous-release`, because deciding whether a rename was declared means comparing two releases.
 4. **The generator profile.** Discovery Contract §7's four security MUSTs have no check family. Still the largest

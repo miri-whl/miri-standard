@@ -13,27 +13,7 @@ lifecycle** (individual APIs deprecating independently — see [Lifecycle Spec �
 
 ## The Artifact Lifecycle
 
-```mermaid
-stateDiagram-v2
-    [*] --> Development
-    Development --> Build : release cut
-    Build --> Published : upload to registry
-    Published --> Published : new release\n(patch / minor / major)
-    Published --> Maintenance : feature development ends
-    Maintenance --> Deprecated : successor named
-    Published --> Deprecated : successor named
-    Deprecated --> EOL : eol_date reached
-    EOL --> Archived : PEP 792 status set
-    Archived --> [*]
-
-    state Published {
-        [*] --> Active
-        Active --> Yanked : PEP 592 yank (per release)
-        Yanked --> Active : un-yank
-        Active --> Quarantined : registry admin (PEP 792)
-        Quarantined --> Active : cleared
-    }
-```
+![The life of a distribution, from development to archived](../../assets/figures/python-artifact-lifecycle.svg)
 
 ## Stage Definitions
 
@@ -60,14 +40,7 @@ stateDiagram-v2
 
 Inside stages 3–5, individual APIs move through their own three-state machine:
 
-```mermaid
-stateDiagram-v2
-    [*] --> ActiveAPI : shipped in sdk-manifest.json
-    ActiveAPI --> DeprecatedAPI : "@deprecated marker (PEP 702)"
-    DeprecatedAPI --> DeprecatedAPI : grace period ≥2 releases (PEP 387)\nruntime warnings (PEP 565)
-    DeprecatedAPI --> Removed : removal_version reached
-    Removed --> [*]
-```
+![The life of one API, from shipped to removed](../../assets/figures/python-api-lifecycle.svg)
 
 Transition requirements (enforced by [coherence checks MIRI-PY-028…035](linter-checklist.md)):
 

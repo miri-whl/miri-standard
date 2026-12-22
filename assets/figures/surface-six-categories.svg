@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 386" width="720" height="386" role="img"
+     aria-label="The six categories of MIRI-SURFACE checks in the order a request meets them: boundaries, bounded answers, provenance, envelope integrity, absence and error, then binding.">
+  <style>
+    .s     { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#424141 }
+    .hd    { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#232322; font-weight:600 }
+    .eyebrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:10px; fill:#808180; letter-spacing:.09em }
+    .verb  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68 }
+    .note  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68; font-style:italic }
+    .warn  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#9E2E24 }
+    .chip  { fill:#F5EFD5; stroke:#D1CBBB }
+    .chipt { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#5E5016; font-weight:600 }
+    .ids   { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#808180 }
+    .mono  { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#6B6A68 }
+    .rule  { stroke:#D1CBBB; stroke-width:1 }
+    .wire  { stroke:#A7A49B; stroke-width:1; fill:none }
+    .dot   { fill:#F5EFD5; stroke:#8A7420; stroke-width:1 }
+    .arrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#A7A49B }
+  </style>
+  <text class="eyebrow" x="0" y="16">A REQUEST ARRIVES</text>
+  <line class="rule" x1="0" y1="28" x2="720" y2="28"/>
+  <line class="rule" x1="8" y1="44" x2="8" y2="342"/>
+  <circle class="dot" cx="8" cy="62" r="4"/>
+  <text class="chipt" x="24" y="66">C</text>
+  <text class="hd" x="36" y="66">Boundaries</text>
+  <text class="ids" x="712" y="66" text-anchor="end">020 021 022 023</text>
+  <text class="s" x="36" y="84">name grammar · a closed servable set · path confinement · import-free</text>
+  <circle class="dot" cx="8" cy="116" r="4"/>
+  <text class="chipt" x="24" y="120">D</text>
+  <text class="hd" x="36" y="120">Bounded answers</text>
+  <text class="ids" x="712" y="120" text-anchor="end">030 031 032 033</text>
+  <text class="s" x="36" y="138">caps · a stable order · continuation · absent is not empty</text>
+  <circle class="dot" cx="8" cy="170" r="4"/>
+  <text class="chipt" x="24" y="174">E</text>
+  <text class="hd" x="36" y="174">Provenance</text>
+  <text class="ids" x="712" y="174" text-anchor="end">040 041</text>
+  <text class="s" x="36" y="192">purl derived, never read · one row per import package</text>
+  <circle class="dot" cx="8" cy="224" r="4"/>
+  <text class="chipt" x="24" y="228">A</text>
+  <text class="hd" x="36" y="228">Envelope integrity</text>
+  <text class="ids" x="712" y="228" text-anchor="end">001 002 003</text>
+  <text class="s" x="36" y="246">the surface owns the top level</text>
+  <circle class="dot" cx="8" cy="278" r="4"/>
+  <text class="chipt" x="24" y="282">B</text>
+  <text class="hd" x="36" y="282">Absence and error</text>
+  <text class="ids" x="712" y="282" text-anchor="end">010 011 012</text>
+  <text class="s" x="36" y="300">ok · present · coded errors</text>
+  <circle class="dot" cx="8" cy="332" r="4"/>
+  <text class="chipt" x="24" y="336">F</text>
+  <text class="hd" x="36" y="336">Binding</text>
+  <text class="ids" x="712" y="336" text-anchor="end">050 051</text>
+  <text class="s" x="36" y="354">the surface version · results are not protocol errors</text>
+  <line class="rule" x1="0" y1="362" x2="720" y2="362"/>
+  <text class="eyebrow" x="0" y="378">THE RESPONSE GOES OUT</text>
+</svg>

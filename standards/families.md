@@ -1,7 +1,7 @@
 # Miri Standard: Check Families
 
-*Specification Version: 0.2-draft*  
-*Status: Draft. Sections 3 and 5 became normative at 0.10.0. Section 2's `MIRI-MCP` entry remains proposed.*  
+*Specification Version: 0.3-draft*  
+*Status: Draft. Sections 3 and 5 became normative at 0.10.0, and `MIRI-MCP` was defined in the same release.*  
 *Created: 2026*
 
 The Miri Standard groups its checks into **families**. A family judges one kind of thing a project ships. The
@@ -11,7 +11,7 @@ another.
 This page says what each family judges, which families apply to a project, how their results are read together, and
 when in a project's life each one runs. It is the map; each family's own checklist is the authority for its checks.
 
-Much of what follows is settled. Section 2's MIRI-MCP is a proposal, and sections 3 and 5 state rules the standard
+All five families below are defined. Sections 3 and 5 state rules the standard
 does not yet carry. Each is marked where it appears, and section 8 lists the open proposals.
 
 ## Contents
@@ -31,12 +31,18 @@ does not yet carry. Each is marked where it appears, and section 8 lists the ope
 |---|---|---|---|
 | `MIRI-PY` | A built Python wheel | 43, of which 31 are MUST and 15 conditional | Developed |
 | `MIRI-CLI` | A command-line program's argv, in any language | 43, of which 36 are MUST | Developed |
-| `MIRI-MCP` | An MCP server's launch command or URL, in any language | 11 proposed | **Proposed** |
+| `MIRI-MCP` | An MCP server's launch command or URL, in any language | 11 | Draft |
 | `MIRI-SURFACE` | A discovery server that answers the Discovery Contract | 18, all MUST | Developed |
 | `MIRI-CONSUMER` | A program that reads Miri metadata for an agent | 18, of which 17 are MUST | Developed |
 
+![Each artifact a project ships, and the family that judges it](../assets/figures/families-map.svg)
+
 Only `MIRI-PY` is tied to one language. The other four take a running program as their subject and probe it from
-outside, so the language it is written in does not change what they ask.
+outside, so the language it is written in does not change what they ask. `MIRI-PY` is also the only one that reads
+a **file**; the rest start something and watch it.
+
+Note the one artifact with two arrows. A discovery server is judged by `MIRI-SURFACE` for what it **answers** and
+by `MIRI-MCP` for how it **behaves**, and the two sets of checks do not overlap.
 
 ## 2. What each family judges
 
@@ -49,8 +55,8 @@ what separates it from the rest: the other families start a program and talk to 
 The family was written for a library that agents import. A tool that people and agents drive through a command line
 or a server has no import API, and five of its MUST checks cannot be satisfied by one: `MIRI-PY-007` and `008` (the
 SDK manifest and usage patterns), `014` (a quickstart), and `015` and `036` (runnable examples, and discovery
-checked against the manifest). Proposal 31 would let a wheel declare `"artifact_kind": "tool"` and make those five
-conditional on a library. Until it is accepted, a tool wheel fails them.
+checked against the manifest). Since 0.10.0 a wheel declares `"artifact_kind": "tool"`, and those five are
+conditional on a library: a tool wheel excludes them from its score rather than failing them.
 
 See the [Python Linter Checklist](python/linter-checklist.md).
 
@@ -70,21 +76,33 @@ of its own.
 
 See the [CLI Linter Checklist](cli/linter-checklist.md).
 
-### MIRI-MCP: any MCP server (proposed)
+### MIRI-MCP: any MCP server
 
-No family judges how an MCP server behaves. Proposal 33 would add `MIRI-MCP` for what an agent relies on when it
-drives a server: honest tool labels, gates that hold, results that match their schemas, and a server that stays
-inside its workspace. It would leave base protocol conformance to the MCP SDKs and to the MCP Inspector.
+[`MIRI-MCP`](mcp/linter-checklist.md) judges what an agent relies on when it drives a server: honest tool labels,
+gates that hold, results that match their schemas, and a server that stays inside its workspace. It leaves base
+protocol conformance to the MCP SDKs and to the MCP Inspector, which already cover it.
 
-Its 11 proposed checks come in two levels. Level 1 applies to every server: annotations on every tool, a read-only
-tool that changes nothing, an `outputSchema` that each structured result validates against, confinement of paths
-and symlinks, untrusted text marked as untrusted, errors carrying the standard's codes, and, over HTTP, `Host` and
-`Origin` checks with a token required off loopback. Level 2 applies to servers with gated tools, and is conditional:
-a read-only server leaves those checks out of its score.
+Its 11 checks come in two profiles. **Core** applies to every server: all four annotations on every tool, a
+read-only tool that changes nothing, an `outputSchema` that each structured result validates against, confinement
+of paths and symlinks, relayed text marked as untrusted, failures carrying the standard's codes, and, over HTTP,
+`Host` and `Origin` validation with a token required off loopback. **Full** adds the gated-tool checks, which are
+conditional: a read-only server leaves them out of its score rather than earning them.
 
-A server written in any language and shipping no command line would be judged on every check that applies to it.
-One proposed check compares each tool's annotations against its command-line twin's `--describe` marks; that one is
-conditional on the product also shipping a CLI.
+The family is **behavioral**, not static. Every rule is decided by starting the server, reading what it declares,
+calling tools, and comparing a workspace before and after, so a server written in any language and shipping no
+command line is judged fully and on the same scale as any other. One check compares each tool's annotations
+against its command-line twin's describe marks; that one is conditional on the product also shipping a CLI.
+
+Five of the eleven are conditional, more than any other family carries, because what a server offers varies more
+than what a wheel or a command line offers. A read-only stdio server with no command-line twin is scored on 6
+checks worth 57 points, and its report says so.
+
+**No fixture exercises this family yet**, which the checklist records rather than leaves to be found. Every other
+producer family is scored against executable arms built so a claimed detection can be shown; this one ships
+with its rules argued rather than demonstrated.
+
+See the [MCP Linter Checklist](mcp/linter-checklist.md) and
+[MCP Server Conformance](mcp/mcp-conformance.md).
 
 ### MIRI-SURFACE: what a discovery server answers
 
@@ -94,9 +112,9 @@ the Miri metadata of installed packages. A **surface** is any program that answe
 binding. Most of them check that the surface does *not* do something: execute the package it describes, fetch what
 the metadata points at, or repair a document it could not parse.
 
-`MIRI-SURFACE` judges **content**: what each operation must answer. `MIRI-MCP` would judge **behavior**: the
-labels, gates, schemas and confinement of any server. A discovery server is an MCP server, so both would judge it,
-and their checks do not overlap.
+`MIRI-SURFACE` judges **content**: what each operation must answer. `MIRI-MCP` judges **behavior**: the
+labels, gates, schemas and confinement of any server. A discovery server is an MCP server, so both judge it, and
+their checks do not overlap.
 
 See [Surface Conformance](consumption/surface-conformance.md).
 
@@ -115,9 +133,9 @@ One rule covers every project. Look at what it ships, and run the family for eac
 | If the project ships | Run | As |
 |---|---|---|
 | A Python wheel that agents import | `MIRI-PY` | a library, the default |
-| A Python wheel that installs a command line or a server | `MIRI-PY` | a tool, once proposal 31 is accepted |
+| A Python wheel that installs a command line or a server | `MIRI-PY` | a tool, by its declared `artifact_kind` |
 | A command-line program, in any language | `MIRI-CLI` | the program's argv |
-| An MCP server, in any language | `MIRI-MCP` (proposed) | its launch command or URL |
+| An MCP server, in any language | `MIRI-MCP` | its launch command or URL |
 | A server that answers the Discovery Contract | `MIRI-SURFACE`, as well as `MIRI-MCP` | its launch command |
 | A program that reads Miri metadata for an agent | `MIRI-CONSUMER` | its launch command |
 
@@ -173,10 +191,10 @@ For the few details `--describe` cannot give, a subject may name a small standal
 
 ### An MCP server only
 
-A server in any language with no command line. `MIRI-MCP` alone would apply, and would judge the server fully. The
-cross-check against `--describe` leaves the score, because there is no command line to compare against; so do the
-level 2 checks, if the server has no gated tools. The subject is the command that starts the server over stdio, or
-its URL over HTTP.
+A server in any language with no command line. `MIRI-MCP` alone applies, and judges the server fully. The
+cross-check against the describe document leaves the score, because there is no command line to compare against;
+so do the gated-tool checks, if the server has no gated tools. The subject is the command that starts the server
+over stdio, or its URL over HTTP.
 
 ### A command line and a server together
 
@@ -185,15 +203,17 @@ product rather than importing it.
 
 | Family | Subject | Notes |
 |---|---|---|
-| `MIRI-PY` | The `.whl` file | As a tool: the five library MUSTs leave the score, once proposal 31 is accepted |
+| `MIRI-PY` | The `.whl` file | As a tool: the five library MUSTs leave the score, by its declared `artifact_kind` |
 | `MIRI-CLI` | The console script's argv | The same checks as a command line on its own |
-| `MIRI-MCP` | The server's launch command | Level 1 for every server, level 2 where tools are gated, plus the cross-check |
+| `MIRI-MCP` | The server's launch command | Core for every server, the gated-tool checks where tools are gated, plus the cross-check |
 | `MIRI-SURFACE` | The server's launch command | Only when that server answers the Discovery Contract |
 
-A product may ship more than one server. A producer server whose tools write into a project is gated, and would
-take `MIRI-MCP` level 2. A read-only discovery server takes level 1 and all of `MIRI-SURFACE`.
+A product may ship more than one server. A producer server whose tools write into a project is gated, and takes
+the `MIRI-MCP` gated-tool checks. A read-only discovery server takes Core and all of `MIRI-SURFACE`.
 
 ## 5. One verdict for a product that ships several artifacts
+
+![Three artifacts of one product, three separate scores, and the gate](../assets/figures/one-product-several-artifacts.svg)
 
 A product of the last kind is judged by up to four families. **Each family keeps its own score and grade, and no
 blended number is ever reported.** The consumption profiles already argue this way for their own
@@ -264,8 +284,8 @@ maintainers of the reference linter after an audit of how fairly it can judge ot
 | [32](https://github.com/miri-whl/miri-standard/issues/32) | `describe-v2`, with `uses_model`, `open_world` and `error_codes` | Settled in 0.10.0 |
 | [35](https://github.com/miri-whl/miri-standard/issues/35) | Which families apply to a product, one grade per family, and the gate | Settled in 0.10.0, as §3.1 and §5 above |
 | [37](https://github.com/miri-whl/miri-standard/issues/37) | A wheel no index distributes can still carry a truthful purl | Settled in 0.10.0 |
-| [33](https://github.com/miri-whl/miri-standard/issues/33) | `MIRI-MCP`, a family for any MCP server | Open, planned for 0.11.0 |
-| [34](https://github.com/miri-whl/miri-standard/issues/34) | The umbrella: the order the proposals are needed in | Open until 33 lands |
+| [33](https://github.com/miri-whl/miri-standard/issues/33) | `MIRI-MCP`, a family for any MCP server | Settled in 0.10.0 |
+| [34](https://github.com/miri-whl/miri-standard/issues/34) | The umbrella: the order the proposals are needed in | Settled in 0.10.0 |
 
 Two smaller points travelled with them and are also settled. A lint report now names the profile it judged and
 SHOULD record the SHA-256 and filename of the bytes, so that two reports can be tied to the same artifact. And the
@@ -273,5 +293,6 @@ error code table has moved out of the CLI specification, where a server shipping
 been bound by a document about command lines, into [The Error Envelope](error-envelope.md), which both families
 cite.
 
-`MIRI-MCP` is what remains. Its eleven checks need definitions and weights before the family can be scored, and
-until they exist the row for it in §1 says proposed rather than a count that could be mistaken for a corpus.
+All seven are settled. What remains is not a specification gap but an evidence one: `MIRI-MCP` ships with eleven
+checks and no fixture to run them against, so its rules are argued rather than demonstrated. That is the first
+piece of work after this release.

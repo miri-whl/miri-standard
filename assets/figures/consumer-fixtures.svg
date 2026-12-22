@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 258" width="720" height="258" role="img"
+     aria-label="Three byte-identical fixtures, bare, miri and adversarial, are driven against the consumer under test as a black box. Only its output is read, and it passes when the output matches the claim.">
+  <style>
+    .s     { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#424141 }
+    .hd    { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#232322; font-weight:600 }
+    .eyebrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:10px; fill:#808180; letter-spacing:.09em }
+    .verb  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68 }
+    .note  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68; font-style:italic }
+    .warn  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#9E2E24 }
+    .chip  { fill:#F5EFD5; stroke:#D1CBBB }
+    .chipt { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#5E5016; font-weight:600 }
+    .ids   { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#808180 }
+    .mono  { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#6B6A68 }
+    .rule  { stroke:#D1CBBB; stroke-width:1 }
+    .wire  { stroke:#A7A49B; stroke-width:1; fill:none }
+    .dot   { fill:#F5EFD5; stroke:#8A7420; stroke-width:1 }
+    .arrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#A7A49B }
+  </style>
+  <text class="eyebrow" x="0" y="16">THE FIXTURE</text>
+  <text class="eyebrow" x="340" y="16">WHAT IT HOLDS</text>
+  <line class="rule" x1="0" y1="28" x2="720" y2="28"/>
+  <rect class="chip" x="0" y="42" width="45" height="20" rx="2"/>
+  <text class="chipt" x="8" y="56">bare</text>
+  <text class="s" x="140" y="56">no metadata at all</text>
+  <rect class="chip" x="0" y="76" width="45" height="20" rx="2"/>
+  <text class="chipt" x="8" y="90">miri</text>
+  <text class="s" x="140" y="90">conforming metadata</text>
+  <rect class="chip" x="0" y="110" width="96" height="20" rx="2"/>
+  <text class="chipt" x="8" y="124">adversarial</text>
+  <text class="s" x="140" y="124">metadata that lies</text>
+  <line class="rule" x1="0" y1="146" x2="720" y2="146"/>
+  <text class="s" x="0" y="168">each is driven against the consumer under test, a black box, and only its output is read</text>
+  <text class="mono" x="290" y="210" text-anchor="end">the output matches the claim</text>
+  <text class="arrow" x="302" y="210">→</text>
+  <text class="hd" x="326" y="210">pass</text>
+  <text class="mono" x="290" y="238" text-anchor="end">the output does not match</text>
+  <text class="arrow" x="302" y="238">→</text>
+  <text class="hd" x="326" y="238">fail</text>
+</svg>

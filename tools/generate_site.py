@@ -13,7 +13,6 @@ Requires: pyyaml, jinja2
 import argparse
 import json
 import collections
-import hashlib
 import html
 import pathlib
 import re
@@ -55,7 +54,7 @@ def md_inline(s):
     s = re.sub(r"`([^`]+)`", _stash, s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", s)
-    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', s)
+    s = re.sub(r"(?<!!)\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', s)
     s = re.sub(r"\x00(\d+)\x00", lambda m: f"<code>{spans[int(m.group(1))]}</code>", s)
     return s
 
@@ -83,40 +82,22 @@ def rewrite_links(md, doc_path, rendered, github):
             return f"[{text}]({rendered[rel]}{suffix})"
         return f"[{text}]({github}/blob/main/{rel}{suffix})"
 
-    return re.sub(r"\[([^\]]+)\]\(([^)]+)\)", fix, md)
+    # (?<!!) so an image's own [alt](src) is left alone: figures are resolved by _figure(),
+    # which needs the path as the markdown wrote it, relative to the document.
+    return re.sub(r"(?<!!)\[([^\]]+)\]\(([^)]+)\)", fix, md)
 
 
-def md_to_html(text, toc=None):
+def md_to_html(text, toc=None, doc=None):
     out = []
     # Pull fenced code blocks out first so blank lines inside them don't split the block.
     for chunk in re.split(r"(```.*?\n.*?\n```)", text, flags=re.S):
         if chunk.startswith("```"):
             lang = chunk.split("\n", 1)[0][3:].strip()
             body = chunk.split("\n", 1)[1].rsplit("```", 1)[0]
-            if lang == "mermaid":
-                out.append(_mermaid(body))
-                continue
             out.append(f'<div class="codeblock"><pre><code>{html.escape(body.rstrip())}</code></pre></div>')
             continue
-        _md_blocks(chunk, out, toc)
+        _md_blocks(chunk, out, toc, doc)
     return "\n".join(out)
-
-
-def _mermaid(body):
-    """Inline the committed rendering of a mermaid fence, keyed by a hash of its source.
-
-    Falls back to the fence as a code block when no rendering exists, so a diagram added to a spec
-    before `make diagrams` has run degrades to readable source rather than breaking the page.
-    """
-    key = hashlib.sha256(body.strip().encode()).hexdigest()[:16]
-    svg = REPO / "website/static/diagrams" / f"{key}.svg"
-    if not svg.exists():
-        return f'<div class="codeblock"><pre><code>{html.escape(body.rstrip())}</code></pre></div>'
-    markup = svg.read_text()
-    # Strip the XML prolog: this is inlined into an HTML document, not served as a standalone file.
-    markup = re.sub(r"^<\?xml[^>]*\?>\s*", "", markup)
-    markup = re.sub(r"^<!DOCTYPE[^>]*>\s*", "", markup)
-    return f'<figure class="diagram">{markup}</figure>'
 
 
 def slugify(text):
@@ -133,7 +114,60 @@ def slugify(text):
     return re.sub(r"\s+", "-", t)
 
 
-def _md_blocks(text, out, toc=None):
+IMAGE = re.compile(r"^!\[([^\]]*)\]\(([^)]+\.svg)\)$")
+
+
+def _figure(alt, src, doc_path):
+    """Inline a hand-authored SVG figure, resolved relative to the document that references it.
+
+    Figures are committed SVG drawn by `tools/build_figures.py` rather than by a diagram language.
+    The markdown carries an ordinary image link, so GitHub shows the figure too and there is one
+    source for both. Inlined rather than served as <img> for two reasons: the published page makes
+    no extra request, and the site's own typography applies to the labels inside it.
+
+    A missing file degrades to the alt text rather than a broken image, so a figure referenced
+    before it is drawn is readable instead of silently blank.
+    """
+    if doc_path is None:                       # a page rendered from a string, not a file
+        return f'<p class="figure-missing">{html.escape(alt)}</p>'
+    svg = (doc_path.parent / src).resolve()
+    if not svg.exists():
+        return f'<p class="figure-missing">{html.escape(alt)}</p>'
+    markup = re.sub(r"^<\?xml[^>]*\?>\s*", "", svg.read_text())
+    markup = re.sub(r"^<!DOCTYPE[^>]*>\s*", "", markup)
+    return f'<figure class="diagram">{markup}</figure>'
+
+
+def _list_items(lines, marker):
+    """Group a list block's lines into one item per marker, folding wrapped continuations.
+
+    The prose in this repository is hard-wrapped at 120 columns (MD013), so a list item longer than
+    that is written across several lines with a two-space continuation indent - which is ordinary
+    markdown and what GitHub renders. This emitted ONE <li> PER LINE, so every wrapped bullet became
+    several bullets on the published site: 1178 of them across 56 files when it was found, including
+    180 in the Consumption Map and 80 in the Discovery Contract. The markdown was right and the site
+    was wrong, which is the direction that goes unnoticed, because nobody reads the generated HTML
+    and the source renders correctly everywhere else.
+
+    Nesting is still flattened: an indented marker starts a new item at the same level, which is what
+    this did before and is a separate question from wrapping.
+    """
+    items, cur = [], None
+    for l in lines:
+        if re.match(marker, l):
+            if cur is not None:
+                items.append(cur)
+            cur = re.sub(marker, "", l).strip()
+        elif cur is not None:
+            cur += " " + l.strip()
+        else:                       # a continuation with no opener: keep the text rather than drop it
+            items.append(l.strip())
+    if cur is not None:
+        items.append(cur)
+    return items
+
+
+def _md_blocks(text, out, toc=None, doc=None):
     for block in re.split(r"\n\s*\n", text):
         lines = [l for l in block.split("\n") if l.strip()]
         if not lines:
@@ -157,7 +191,10 @@ def _md_blocks(text, out, toc=None):
             lines = lines[1:]  # document h1 is rendered by the page header
         if not lines:
             continue
-        if len(lines) >= 2 and lines[0].lstrip().startswith("|") and re.match(r"^\s*\|[\s:|-]+\|\s*$", lines[1]):
+        m = IMAGE.match(lines[0].strip()) if len(lines) == 1 else None
+        if m:
+            out.append(_figure(m.group(1), m.group(2), doc))
+        elif len(lines) >= 2 and lines[0].lstrip().startswith("|") and re.match(r"^\s*\|[\s:|-]+\|\s*$", lines[1]):
             def cells(row):
                 return [c.strip() for c in row.strip().strip("|").split("|")]
             head = "".join(f"<th>{md_inline(c)}</th>" for c in cells(lines[0]))
@@ -170,10 +207,10 @@ def _md_blocks(text, out, toc=None):
             quote = " ".join(l.lstrip().lstrip(">").strip() for l in lines)
             out.append(f"<blockquote>{md_inline(quote)}</blockquote>")
         elif re.match(r"^\s*[-*] ", lines[0]):
-            items = "".join(f"<li>{md_inline(re.sub(r'^\s*[-*] ', '', l))}</li>" for l in lines)
+            items = "".join(f"<li>{md_inline(t)}</li>" for t in _list_items(lines, r"^\s*[-*] "))
             out.append(f"<ul>{items}</ul>")
         elif re.match(r"^\s*\d+\. ", lines[0]):
-            items = "".join(f"<li>{md_inline(re.sub(r'^\s*\d+\. ', '', l))}</li>" for l in lines)
+            items = "".join(f"<li>{md_inline(t)}</li>" for t in _list_items(lines, r"^\s*\d+\. "))
             out.append(f"<ol>{items}</ol>")
         else:
             out.append(f"<p>{md_inline(' '.join(l.strip() for l in lines))}</p>")
@@ -338,7 +375,7 @@ def main():
         # rather than shown twice — it is the single longest block above the fold on every page.
         md = re.sub(r"\n## Table of Contents\n.*?(?=\n## )", "\n", md, count=1, flags=re.S)
         toc = []
-        body = re.sub(r"^\s*<h1>.*?</h1>", "", md_to_html(md, toc), count=1, flags=re.S)
+        body = re.sub(r"^\s*<h1>.*?</h1>", "", md_to_html(md, toc, doc=src), count=1, flags=re.S)
         (out / rendered[sp["source"]]).write_text(env.get_template("prose.html").render(
             site=site, root="", active=rendered[sp["source"]],
             page_title=sp["title"], page_heading=sp["title"],

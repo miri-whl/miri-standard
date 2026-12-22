@@ -49,8 +49,8 @@ heading is the first step below.
 The five the issue names are real, verified at the lines it gives. A sweep of the same pages found four more that
 it missed: `standards/README.md:105`, `standards/python/README.md:28` and `README.md:132` each said 40 Python
 checks where 43 are active, and `standards/python/linter-checklist.md:10` gave the ID range as `001…043` where the
-files run to `045` with two withdrawn. All nine are fixed here. Note that `consumer-conformance.md:164` is inside
-a mermaid fence, so the committed rendering must be regenerated or the site falls back to printing the source.
+files run to `045` with two withdrawn. All nine are fixed here. One of them, `consumer-conformance.md:164`, sat
+inside a diagram rather than in prose, which is why the count sweep over the text alone did not reach it.
 
 ### #30, error codes: accept the floor, decline two of the seven items
 
@@ -225,7 +225,7 @@ There is no blog in `docs/`, so no release post is owed.
 1. Rename the `## 0.9.1 — unreleased` heading in `CHANGELOG.md` to `## 0.10.0 — unreleased`, and put **BREAKING**
    on the first line of the `MIRI-SURFACE-030` entry.
 2. Land this branch: the nine count fixes, `standards/families.md`, and its three index entries.
-3. Regenerate the mermaid rendering for `consumer-conformance.md` so the site does not fall back to source.
+3. Redraw the figures so the counts inside them come from the YAML rather than from a rendering nobody rebuilt.
 4. #30: amend `cli-lifecycle-specification.md` §6 with the floor, the extension rule and the answer to item 5;
    add `cli-error-v1.json`; reconcile `MIRI-CLI-013` and `033` with whatever §6 ends up saying.
 5. #32: the `destructive` clarification against v1; then `cli-describe-v2.json` with the three fields, v1 frozen.

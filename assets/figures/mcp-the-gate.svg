@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240" width="720" height="240" role="img"
+     aria-label="Calling a gated tool with no token, a used token, an expired token, a token for other arguments, or a token whose inputs changed is refused. Only a valid bound token lets the run proceed, and section 7 forbids a check from going there.">
+  <style>
+    .s     { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#424141 }
+    .hd    { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#232322; font-weight:600 }
+    .eyebrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:10px; fill:#808180; letter-spacing:.09em }
+    .verb  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68 }
+    .note  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68; font-style:italic }
+    .warn  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#9E2E24 }
+    .chip  { fill:#F5EFD5; stroke:#D1CBBB }
+    .chipt { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#5E5016; font-weight:600 }
+    .ids   { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#808180 }
+    .mono  { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#6B6A68 }
+    .rule  { stroke:#D1CBBB; stroke-width:1 }
+    .wire  { stroke:#A7A49B; stroke-width:1; fill:none }
+    .dot   { fill:#F5EFD5; stroke:#8A7420; stroke-width:1 }
+    .arrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#A7A49B }
+  </style>
+  <text class="eyebrow" x="0" y="16">CALL A GATED TOOL WITH…</text>
+  <line class="rule" x1="0" y1="28" x2="720" y2="28"/>
+  <text class="mono" x="286" y="56" text-anchor="end">no token</text>
+  <text class="arrow" x="298" y="56">→</text>
+  <text class="hd" x="322" y="56">CONFIRMATION_REQUIRED</text>
+  <text class="note" x="322" y="74">and the workspace is unchanged</text>
+  <text class="mono" x="286" y="88" text-anchor="end">a token already used</text>
+  <text class="arrow" x="298" y="88">→</text>
+  <text class="hd" x="322" y="88">refused</text>
+  <text class="mono" x="286" y="120" text-anchor="end">a token past its expiry</text>
+  <text class="arrow" x="298" y="120">→</text>
+  <text class="hd" x="322" y="120">refused</text>
+  <text class="mono" x="286" y="152" text-anchor="end">a token issued for other arguments</text>
+  <text class="arrow" x="298" y="152">→</text>
+  <text class="hd" x="322" y="152">refused</text>
+  <text class="mono" x="286" y="184" text-anchor="end">a token whose inputs changed since the plan</text>
+  <text class="arrow" x="298" y="184">→</text>
+  <text class="hd" x="322" y="184">refused</text>
+  <line class="rule" x1="0" y1="202" x2="720" y2="202"/>
+  <text class="mono" x="286" y="226" text-anchor="end">a valid, bound token</text>
+  <text class="arrow" x="298" y="226">→</text>
+  <text class="hd" x="322" y="226">the run proceeds</text>
+  <text class="warn" x="450" y="226">a check never goes here (§7)</text>
+</svg>

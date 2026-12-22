@@ -79,6 +79,22 @@ scale, and the two artifacts are recognized as one product by their purl. See
   "must be updated" (purl + OSV + installed inventory), why standalone CLIs are illegible to that machinery, and what
   Miri should require (self-identification, update-check primitive)
 
+### MCP Standards
+
+`MIRI-MCP` judges **an MCP server in any language**, reached over stdio or HTTP, with or without a package behind
+it. The family is **behavioral**: every rule is decided by starting the server, reading what it declares, calling
+tools and watching a workspace. The protocol already says how a server and a client talk; this says whether what
+the server declares is true.
+
+A discovery server served over MCP is judged by this family **and** by `MIRI-SURFACE`, which judges content rather
+than behavior, and their checks do not overlap. See [Check Families §3](families.md).
+
+- **[MCP Overview](mcp/)** - What the family judges, what it leaves to the MCP SDKs, and its fixture gap
+- **[MCP Server Conformance](mcp/mcp-conformance.md)** - The normative specification: honest labels, results that
+  match their schemas, confinement, and a plan-and-token gate that holds
+- **[MCP Linter Checklist](mcp/linter-checklist.md)** - 11 numbered, weighted conformance checks for scoring
+  servers 0–100
+
 ### Go Standards
 
 - **[Go Overview](go/)** - Scope sketch: agent metadata for modules, lifecycle metadata, structured examples, and the Go
@@ -141,6 +157,10 @@ Cross-cutting, consumer-side standards: not what an artifact ships, but how an a
 - **[CLI Production Map](cli/production-map.md)** - the CLI counterpart: what an author settles before what, why the
   deprecation contract is last, and why five checks cannot be evaluated on a first release. Every ordering is derived
   from an existing check rather than asserted.
+- **[MCP Server Conformance](mcp/mcp-conformance.md)** - What an MCP server owes the agent driving it: honest
+  tool annotations, results that match their declared schemas, workspace confinement, and a plan-and-token gate
+- **[MCP Linter Checklist](mcp/linter-checklist.md)** - 11 numbered, weighted conformance checks for scoring MCP
+  servers 0–100
 - **[Discovery Contract (Consumption)](consumption/discovery-contract.md)** - How an agent obtains a package's Miri
   metadata at decision time — a transport-agnostic metadata-query contract with MCP as the first binding
 - **[Consumption Map (Consumption)](consumption/consumption-map.md)** - What an agent reads per task and in what order,

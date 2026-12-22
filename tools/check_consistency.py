@@ -243,6 +243,7 @@ def check_fields_against_schemas():
         "entry_points", "console_scripts",                 # wheel metadata, not Miri documents
         "update_available", "install_hint",                # check-update payload: no schema yet
         "next_cursor", "max_bytes",                        # Discovery Contract envelope: no schema yet
+        "miri_describe",                                   # a reserved MCP tool name, not a field
     }
 
     declared = set()
@@ -433,9 +434,10 @@ def check_checklist_coherence():
     """
     # The X namespaces are extension (health-only) checks at weight 0. They have checklist rows and
     # definitions like any other, and contribute nothing to the sum, so one regex covers both sets.
-    ROW = re.compile(r"^\|\s*(MIRI-(?:PY|CLI|PYX|CLIX)-\d+)\s*\|\s*([MS])\s*\|.+?\|.+?\|.+?\|\s*(\d+)\s*\|\s*$", re.M)
+    ROW = re.compile(r"^\|\s*(MIRI-(?:PY|CLI|MCP|PYX|CLIX|MCPX)-\d+)\s*\|\s*([MS])\s*\|.+?\|.+?\|.+?\|\s*(\d+)\s*\|\s*$", re.M)
     for target, cl in (("python", "standards/python/linter-checklist.md"),
-                       ("cli", "standards/cli/linter-checklist.md")):
+                       ("cli", "standards/cli/linter-checklist.md"),
+                       ("mcp", "standards/mcp/linter-checklist.md")):
         text = (REPO / cl).read_text()
         table = {m.group(1): (m.group(2), int(m.group(3))) for m in ROW.finditer(text)}
         total = sum(w for _, w in table.values())
@@ -469,7 +471,7 @@ def check_gate_coherence():
         if d.get("status") != "active":
             continue
         cid, w, sc = d["id"], d["weight"], d.get("scoring", "scored")
-        is_ext = "X-" in cid or any(cid.startswith(f"MIRI-{p}X-") for p in ("PY", "CLI", "CONSUMER", "SURFACE"))
+        is_ext = "X-" in cid or any(cid.startswith(f"MIRI-{p}X-") for p in ("PY", "CLI", "MCP", "CONSUMER", "SURFACE"))
         if sc == "gate" and w != 0:
             bad(f.name, f"{cid} is scoring: gate but carries weight {w}; a gate contributes to neither side")
         if sc != "gate" and w == 0 and not is_ext:
@@ -495,6 +497,7 @@ def check_category_totals():
         ("standards/python/linter-checklist.md", "MIRI-PY", "standards/python/checks"),
         ("standards/cli/linter-checklist.md", "MIRI-CLI", "standards/cli/checks"),
         ("standards/consumption/consumer-conformance.md", "MIRI-CONSUMER", "standards/consumption/checks"),
+        ("standards/mcp/linter-checklist.md", "MIRI-MCP", "standards/mcp/checks"),
     ):
         w = collections.Counter()
         for f in (REPO / checkdir).glob("*.yaml"):

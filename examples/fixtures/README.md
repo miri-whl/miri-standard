@@ -6,8 +6,15 @@ differing only in shipped metadata, so any difference in a tool's behavior is at
 | Suite | Artifact | Arms | Goldens | Drives |
 |---|---|---|---|---|
 | **Consumption** (this file) | `greet` wheels | 11 | 22 | a **consumer** — what it does with metadata that is absent, present, or hostile |
-| **CLI** ([`cli/`](cli/README.md)) | `greetctl` | 4 | 11 | a **CLI linter** — the `MIRI-CLI` family |
+| **CLI** ([`cli/`](cli/README.md)) | `greetctl` | 4 | 12 | a **CLI linter** — the `MIRI-CLI` family |
 | **Python** ([`python/`](python/README.md)) | `greetlib` wheels | 9 | 7 | a **wheel linter** — the `MIRI-PY` family |
+
+**`MIRI-MCP` has no suite.** The family shipped at 0.10.0 with eleven checks, 100 weight and nothing to run them
+against, which makes it the largest uncovered family in the standard. The gap is recorded in
+[its checklist](../../standards/mcp/linter-checklist.md) and here rather than left to be found: a check nothing has
+been run against has not been shown to be decidable, only argued to be. The suite it needs is a server with two
+arms differing in one declaration over a byte-identical code path, which is the shape the CLI suite's C12 case
+already uses for the same `destructive` question.
 
 The consumption suite differs from the other two in what it grades: the CLI and Python suites grade a linter against
 the checklist, while this one grades a consumer against the threat model. The rest of this document describes it.

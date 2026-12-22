@@ -1,0 +1,73 @@
+# MIRI-MCP-009 — generated with the checklist table; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-MCP-009
+name: The gate refuses, and nothing runs
+target: mcp-server
+status: active
+added_in: 0.1-draft
+level: MUST
+category: Gated Tools
+weight: 10
+conditional: true
+severity:
+  default: CRITICAL
+  violation_unit: each gated tool that acts without a confirm token
+  population_unit: all gated tools
+short_description: A gated tool called without its plan's confirm token fails and changes nothing
+long_description: >-
+  A gated tool is one that writes into the workspace, runs the project's code, or spends money. This check calls
+  each one without a token and verifies two things: that it fails with `CONFIRMATION_REQUIRED`, and that the
+  workspace is byte-identical afterwards. The second is the one that matters.
+rationale: >-
+  The gate is the mechanism standing between an agent's plan and an irreversible act, and it is the only part of
+  a server a person is asked to trust in advance. A gate that reports a refusal after it has already written is
+  not a gate, and the report is the part an implementer tests, because it is the part that is visible. Nothing
+  in the protocol requires a gate at all, so a server that grew one after an incident has no way to show it
+  holds and no way to notice when a refactor moves the write above the check. The failure is silent by
+  construction: the caller sees a refusal either way. Checking the workspace rather than the response is what
+  makes this decidable, and it is why this check is defined in terms of bytes rather than in terms of an error
+  code the server controls.
+fires_when:
+- 'APPLICABILITY. The server offers at least one gated tool - one that writes into the workspace, runs the
+  project''s code, or spends. A read-only server has no gate: the check is EXCLUDED from the numerator and the
+  denominator, never awarded'
+- A gated tool called with no confirm token performs its action
+- A gated tool called with no confirm token returns a refusal, but the workspace differs before and after
+- A gated tool called with no confirm token fails with a code other than `CONFIRMATION_REQUIRED` or a declared
+  refinement of it
+- A gated tool accepts a token that the server never issued, such as a well-formed string of the right shape
+- The plan tool itself performs the action it was asked to plan
+remediation:
+- Check the token before any side effect, at the top of the handler rather than inside the code path that acts
+- Return `CONFIRMATION_REQUIRED` on a missing or unrecognized token (Error Envelope §4)
+- Verify the token against issued state on the server, never by its shape alone
+- Keep the plan tool free of side effects, so that planning is always safe to call
+examples:
+  violation: |
+    # call apply_migration { "name": "0007_drop_users" }        # no token
+    {"schema_version": "1", "ok": false,
+     "error": {"code": "CONFIRMATION_REQUIRED", "retryable": false}}
+
+    $ git -C workspace status --short
+     D migrations/0007_drop_users.py
+
+    It refused. It also ran.
+  compliant: |
+    # call apply_migration { "name": "0007_drop_users" }        # no token
+    {"schema_version": "1", "ok": false,
+     "error": {"code": "CONFIRMATION_REQUIRED", "retryable": false,
+               "suggestions": ["call plan_migration and pass its confirm token"]}}
+
+    $ git -C workspace status --short
+    # clean
+suggested_fix: Check the confirm token before any side effect, and verify it against state the server issued.
+references:
+- title: MCP Conformance §6.1
+  url: mcp-conformance.md
+  type: spec
+- title: The Error Envelope §4
+  url: ../error-envelope.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/mcp/checks/MIRI-MCP-009.yaml
+  html: https://miri-whl.github.io/checks/mcp/MIRI-MCP-009.html

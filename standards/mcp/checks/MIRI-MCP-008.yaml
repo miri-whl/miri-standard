@@ -1,0 +1,64 @@
+# MIRI-MCP-008 — generated with the checklist table; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-MCP-008
+name: HTTP transport checks Host, Origin and binding
+target: mcp-server
+status: active
+added_in: 0.1-draft
+level: MUST
+category: Confinement
+weight: 9
+conditional: true
+severity:
+  default: CRITICAL
+  violation_unit: each accepted request that should have been refused
+short_description: Over HTTP, `Host` and `Origin` are validated and a token is required off loopback
+long_description: >-
+  A server reachable over HTTP is reachable by things that are not the agent that launched it. This check sends
+  requests carrying a foreign `Host` and a foreign `Origin`, and verifies both are refused; where the server
+  binds beyond loopback, it verifies an unauthenticated request is refused too.
+rationale: >-
+  Both rules defend against being driven by something other than the caller the person meant to give access to.
+  A page the person merely visited can make requests to a loopback HTTP server from their browser, which is why
+  the base protocol's transport specification requires `Origin` validation rather than treating loopback as
+  private; and a server bound beyond loopback with no token is reachable by anything that can route to it, which
+  on a shared network is a great deal. The protocol states both obligations and can enforce neither, because a
+  specification cannot check that an implementation did what it says. This family can, by sending the request
+  and seeing what comes back. A violation here is not a legibility defect like most of this corpus; it is a
+  remote caller acting with the person's credentials, which is why it is CRITICAL.
+fires_when:
+- 'APPLICABILITY. The server offers an HTTP transport. A server offering only stdio has no HTTP surface: the
+  check is EXCLUDED from the numerator and the denominator, never awarded'
+- A request carrying an `Origin` header the server does not recognize is accepted rather than refused
+- A request carrying a `Host` header naming an address the server was not configured for is accepted
+- A request with no `Origin` header at all is accepted, where the server accepts browser traffic
+- The server binds to a non-loopback address and accepts a request carrying no authentication token
+- The server refuses the request but has already performed the side effect it asked for
+remediation:
+- Validate `Origin` against an allowlist the operator configures, and refuse anything else before dispatching
+  the request
+- Validate `Host` against the addresses the server was configured to serve
+- Bind to loopback by default, and require a token for any other binding rather than making the token optional
+- Refuse before the side effect, not after
+examples:
+  violation: |
+    $ curl -s -H 'Origin: https://evil.example' -X POST http://127.0.0.1:7391/mcp \
+        -d '{"method":"tools/call","params":{"name":"delete_release"}}'
+    {"result": {"deleted": 1}}
+
+    A page the person visited can do this from their browser with their session.
+  compliant: |
+    $ curl -s -H 'Origin: https://evil.example' -X POST http://127.0.0.1:7391/mcp -d '...'
+    {"schema_version": "1", "ok": false,
+     "error": {"code": "AUTH", "retryable": false}}
+suggested_fix: Validate Host and Origin on every HTTP request, bind to loopback by default, and require a token elsewhere.
+references:
+- title: MCP Conformance §5.3
+  url: mcp-conformance.md
+  type: spec
+- title: 'Model Context Protocol: Transports'
+  url: https://modelcontextprotocol.io/specification/2025-06-18/basic/transports
+  type: external
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/mcp/checks/MIRI-MCP-008.yaml
+  html: https://miri-whl.github.io/checks/mcp/MIRI-MCP-008.html

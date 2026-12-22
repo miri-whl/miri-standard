@@ -1,0 +1,77 @@
+# MIRI-MCP-007 — generated with the checklist table; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-MCP-007
+name: Failures carry a code from the floor
+target: mcp-server
+status: active
+added_in: 0.1-draft
+level: MUST
+category: Results and Errors
+weight: 9
+conditional: false
+severity:
+  default: HIGH
+  violation_unit: each failure returned without a conforming code
+  population_unit: all induced failures
+short_description: A failing tool returns a structured error whose code comes from the standard's set
+long_description: >-
+  This check induces a failure in each tool it can - a malformed argument, a missing credential, a gated call
+  with no token - and verifies the result is a structured error carrying a `code` that is one of the five
+  standard codes, a documented code of the server's own, or a declared refinement of a standard code. A standard
+  name used with another meaning fires this check.
+rationale: >-
+  A caller branches on the code and nothing else: prose wording is free to change between releases, and a caller
+  that matched on message text breaks silently when it does. The floor exists because three tools implementing
+  this contract were found with incompatible code sets, one of them reusing `CONFIRMATION_REQUIRED` for
+  something other than a missing confirmation, which makes every caller's handling of that name wrong rather
+  than merely unhelpful. The failure this check catches that no schema can is the tool that never errors at all:
+  a server that answers an unparseable argument by guessing satisfies every clause about the shape of its errors
+  by producing none, and its caller receives a confident answer to a question it did not ask. That is why the
+  check induces failures rather than inspecting a declared list.
+fires_when:
+- A tool fails and returns an unstructured failure - a crash, a stack trace, a plain-text message - rather than
+  a structured error object
+- A structured error omits `code`, or omits `retryable`
+- A structured error carries a `code` that is neither a standard code, nor listed in the server's documented
+  wire contract, nor declared as a refinement of a standard code
+- A tool raises a standard code with a meaning other than the one the Error Envelope gives it
+- A gated tool called without its plan's confirm token fails with a code other than `CONFIRMATION_REQUIRED` or a
+  declared refinement of it
+- A tool answers a malformed or invalid argument with a successful result, coercing the value rather than
+  rejecting it, where the argument's type is documented and the value is outside it
+- 'The envelope''s `schema_version` is absent, or is a number rather than an integer string: two implementations
+  have already diverged here'
+remediation:
+- Return the standard code wherever its meaning applies, and a documented code of the server's own only where
+  none of the five covers the situation (Error Envelope §5)
+- 'Where a narrower code is wanted, declare which standard code it refines, so a consumer that does not
+  recognize it falls back correctly (Error Envelope §6)'
+- Reject an argument outside its documented type rather than coercing it, or document the lenient form as valid,
+  which converts the silence into a contract
+- Publish the code list in the describe document the server serves from `miri_describe`
+examples:
+  violation: |
+    tools/call deploy {} ->
+    {"content": [{"type": "text", "text": "Traceback (most recent call last): ..."}],
+     "isError": true}
+
+    No code, so a caller can only match on the text of a traceback.
+  compliant: |
+    tools/call deploy {} ->
+    {"schema_version": "1", "ok": false,
+     "error": {"code": "CONFIRMATION_REQUIRED", "retryable": false,
+               "suggestions": ["call plan_deploy and pass the confirm token"]}}
+suggested_fix: Return the standard error envelope with a code from the floor, the server's documented set, or a declared refinement.
+references:
+- title: MCP Conformance §4.2
+  url: mcp-conformance.md
+  type: spec
+- title: The Error Envelope §4
+  url: ../error-envelope.md
+  type: spec
+- title: Discovery Contract §6.4
+  url: ../consumption/discovery-contract.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/mcp/checks/MIRI-MCP-007.yaml
+  html: https://miri-whl.github.io/checks/mcp/MIRI-MCP-007.html

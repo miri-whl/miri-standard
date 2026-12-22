@@ -1,6 +1,7 @@
 # Consumption Standards (v0.3)
 
-The producer standards (`standards/python/`, `standards/cli/`) define what an artifact must **ship**. This suite —
+The producer standards (`standards/python/`, `standards/cli/`, `standards/mcp/`) define what an artifact must
+**ship**. This suite —
 new in **0.3-draft** — defines how an agent **consumes** what was shipped: how it discovers the metadata at decision
 time, what it reads for a given task, and what a conformant consumer is. It closes the producer→consumer loop the
 first three review rounds kept flagging.

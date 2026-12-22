@@ -15,6 +15,79 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **Every diagram redrawn, and the diagram language dropped.** The sixteen figures across the specifications
+  are now committed SVG under `assets/figures/`, drawn by `tools/build_figures.py`. They are typographic rather
+  than boxes-and-arrows and use the site's own type and palette, so they read as part of the page instead of as
+  foreign objects: mermaid brought its own typeface and its own idea of the palette, and its auto-layout could
+  not be told otherwise. Markdown references each as an ordinary image, so GitHub and the site render the same
+  file. `tools/render_diagrams.py`, `website/mermaid-theme.json` and the committed mermaid renderings under
+  `website/static/diagrams/` are gone, and with them the `npx` dependency for `make diagrams`.
+
+  Several figures state a check count. Those are read from the check YAML when the figure is drawn, so a figure
+  cannot overstate a family the way prose used to: `make consistency` scans prose and has never been able to see
+  inside an SVG. `make figures-current`, now part of `make check`, fails when a committed figure disagrees with
+  what the generator would draw.
+
+  One of the seventeen was dropped rather than redrawn. `families.md` drew the three stages a family runs at
+  directly above a table that said the same thing, which left sixteen figures.
+
+  The two committed lifecycle PDFs are re-rendered, and `tools/build_lifecycle_pdf.py` now does it. It reuses
+  the site's own markdown renderer and stylesheets, so the printed sheet cannot drift into a second house style,
+  and it embeds the same figures the markdown carries. Regenerating them was a hand process that `CLAUDE.md` had
+  to carry a reminder about; it is `make lifecycle-pdf`.
+
+- **Five diagrams, in the two documents that most needed one and had none.**
+  [`families.md`](standards/families.md) is the map of what judges what and was entirely prose and tables: it now
+  carries the five families against the artifacts they take as subjects (with the one artifact that has two
+  arrows, a discovery server, judged by `MIRI-SURFACE` for what it answers and `MIRI-MCP` for how it behaves), a
+  product that ships three artifacts resolving to three scores and one gate decision with no blended number.
+  `mcp-conformance.md` carries the four check groups mapped onto the life of a single call, and the gate as the
+  five refusals a check actually exercises.
+
+- **`MIRI-MCP`, a check family for an MCP server in any language.** Eleven checks under `standards/mcp/`, with a
+  normative specification (`mcp-conformance.md`), a weighted checklist summing to exactly 100, and one YAML
+  definition per check. The namespace and the `mcp-server` target were reserved earlier in this release; this
+  fills them.
+
+  The family is **behavioral**. Every rule is decided by starting the server, reading what it declares, calling
+  tools, and comparing a workspace directory before and after, so a server written in any language and shipping
+  no command line is judged fully and on the same scale as any other. Base protocol conformance stays out of
+  scope: initialization, JSON-RPC framing and capability negotiation are the protocol's own, covered by the SDKs
+  and the MCP Inspector, and checking them again would tell an agent nothing it needs before it calls a tool.
+
+  What it judges is whether the declarations are **true**. `001` requires all four MCP tool annotations on every
+  tool, because an omitted annotation cannot be told from a `false` one and the two call for different handling.
+  `003` calls each tool marked `readOnlyHint: true` and compares the workspace byte for byte, counting the
+  project's own build or setup code as code the server did not write: the same clarification `destructive` got
+  against the CLI describe document, because it is one behavior reached by two transports. `004` requires an
+  `outputSchema` and requires results to validate against it, both halves, since a schema nothing is checked
+  against invites a consumer to stop parsing defensively. `005` refuses paths outside the workspace **through a
+  symbolic link**, which is the half that gets missed, and the attacker there is usually the repository under
+  inspection rather than the caller. `006` requires relayed text to be marked as untrusted. `007` binds failures
+  to the error envelope's floor, and fires on a tool that answers an invalid argument with a success.
+
+  Three checks cover the plan-and-token gate, and `010` is the one worth reading: a token must be bound to the
+  **contents of the files the planned run reads**, not only to its arguments, because what a person approved was
+  the effect they were shown rather than the command they were shown.
+
+  **A rule in the specification binds the linter rather than the artifact.** §7: a check never calls a gated tool
+  with a token. A gated tool may spend money, write into a project or run its code, and a linter holding a valid
+  token has everything it needs to do all three to an artifact whose author asked only to be scored. Every clause
+  in the gated-tool checks is therefore decided from the refusal side.
+
+  **Five of the eleven are conditional**, a higher share than any other family, because what a server offers
+  varies more than what a wheel or a command line offers. A read-only stdio server with no command-line twin is
+  scored on 6 checks worth 57 points, and its report says so rather than quietly scoring it out of 100.
+
+  **The family ships with no fixture, and the checklist says so rather than leaving it to be found.** Every other
+  producer family is scored against executable arms built so that a claimed detection can be shown to be made;
+  this one ships with its rules argued rather than demonstrated. A check nothing has been run against has not
+  been shown to be decidable, only argued to be. Closing that is the first work after this release.
+
+  Reported as issue 33, and adapted from a draft by the reference linter's maintainers, whose audit of servers
+  already in use found a tool marked read-only that ran the project's `setup.py`, and no tool anywhere publishing
+  an `outputSchema`. Those are the two findings `003` and `004` exist for.
+
 - **C12, the fixture for the `destructive` clarification.** `greetctl` gains `project build`, which executes the
   `setup.py` in whatever directory it is given. The conforming arm declares it `destructive: true` and the
   adversarial arm declares it `false`, over a byte-identical code path, so a linter that fires on the command's
@@ -90,6 +163,17 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   version is a different artifact.
 
 ### Fixed
+
+- **Every wrapped bullet on the published site was rendered as several bullets.** `tools/generate_site.py`
+  emitted one `<li>` per source line, so a list item written across two or three lines became two or three list
+  items. The prose here is hard-wrapped at 120 columns by the lint rule CI enforces, so this hit any bullet
+  longer than one line: **1178 spurious bullets across 56 files** when it was found, 180 of them in the
+  Consumption Map and 80 in the Discovery Contract, both published pages.
+
+  The markdown was right and the renderer was wrong, which is the direction that goes unnoticed. The source
+  renders correctly on GitHub and in every editor, nobody reads the generated HTML, and the defect only surfaced
+  because a new diagram was being checked on the page above it. Nesting is still flattened, which is a separate
+  question and was not changed.
 
 - **A lint report could not name the family it had scored, for 36 of the standard's checks.** `target` enumerated
   `python-wheel` and `cli` alone, while `MIRI-SURFACE` and `MIRI-CONSUMER` have had 18 checks each since 0.5.0.
@@ -182,7 +266,8 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   each family takes as its subject, which families apply to a project that ships a wheel, a command line, an MCP
   server or several of them, how their grades are read together, and what each one can decide at the development
   loop, the CI gate and the release. Five families are described: `MIRI-PY`, `MIRI-CLI`, `MIRI-SURFACE`,
-  `MIRI-CONSUMER`, and `MIRI-MCP`, which is proposed rather than defined.
+  `MIRI-CONSUMER`, and `MIRI-MCP`, which the page described as proposed because the family was still a draft
+  when it shipped. The family landed later in this same release, and the page describes it as defined.
 
   Adapted from a paper by the reference linter's maintainers, who had to work the map out from the check folders
   in order to judge projects that ship more than one artifact. Two of its sections state rules the standard does

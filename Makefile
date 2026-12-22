@@ -6,7 +6,7 @@
 OUT := .generated/site
 PORT := 8000
 
-.PHONY: fixture-pack python-fixtures validate-python-fixtures score-python-fixtures checks-wheel help deps envelope consistency references validate validate-sample score-sample site serve clean lint spell links check diagrams
+.PHONY: lifecycle-pdf figures-current fixture-pack python-fixtures validate-python-fixtures score-python-fixtures checks-wheel help deps envelope consistency references validate validate-sample score-sample site serve clean lint spell links check figures
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -54,8 +54,16 @@ validate-python-fixtures: python-fixtures ## Assert the greetlib wheel fixtures 
 validate-cli-fixtures: cli-fixtures ## Verify the CLI fixture invariants (release history exercised; C1-C11 live)
 	@python3 tools/validate_cli_fixtures.py
 
-diagrams: ## Render any new/changed ```mermaid fence to a committed SVG (needs npx)
-	python3 tools/render_diagrams.py
+figures: ## Redraw every committed figure in assets/figures (no browser, no npx)
+	python3 tools/build_figures.py
+
+lifecycle-pdf: figures ## Re-render the committed lifecycle PDFs (needs Chrome or Chromium)
+	python3 tools/build_lifecycle_pdf.py
+
+figures-current: ## Fail if a committed figure disagrees with what the generator would draw
+	# The check counts inside a figure are read from the YAML at draw time, so a figure can state a
+	# number no document states. `make consistency` scans prose and cannot see inside an SVG.
+	@python3 tools/build_figures.py --check
 
 consistency: ## Catch count/reference/table drift the linters do not see
 	python3 tools/check_consistency.py
@@ -122,4 +130,4 @@ links: ## Check Markdown links (CI: markdown-link-check)
 # CI, and the reference gate added in 0.7.2 was enforced in CI and by nothing a contributor runs.
 # A claim about coverage that nothing verifies is the defect this repository keeps finding in
 # other people's checks.
-check: validate validate-sample validate-fixtures validate-cli-fixtures validate-python-fixtures findings-schema score-cli-linter score-python-fixtures consistency envelope references lint spell links ## Run everything CI runs locally (except the miri score gate)
+check: validate validate-sample validate-fixtures validate-cli-fixtures validate-python-fixtures findings-schema score-cli-linter score-python-fixtures figures-current consistency envelope references lint spell links ## Run everything CI runs locally (except the miri score gate)

@@ -27,7 +27,29 @@ A fourth actor exists and is currently unscored: the **generator**, which reads 
 declaration and emits harness configuration. Four rules bind it and no profile checks them; that gap is recorded in
 [Consumer Conformance §4](../standards/consumption/consumer-conformance.md) rather than left to be discovered.
 
+An **MCP server** is none of the three. It is a transport a surface or a producer can be reached through, and
+`MIRI-MCP` scores how it *behaves* rather than what it answers, so a discovery server served over MCP is scored by
+`MIRI-SURFACE` and `MIRI-MCP` both, on separate scales. See
+[MCP Server Conformance §1](../standards/mcp/mcp-conformance.md).
+
 ## Asking and answering
+
+**Gated tool** ([MCP Server Conformance §6](../standards/mcp/mcp-conformance.md)) — an MCP tool that writes into
+the workspace, runs the project's code, or spends money. The word names a population rather than a mechanism:
+five `MIRI-MCP` checks are conditional on a server having at least one, and a read-only server excludes them from
+its score rather than earning them. Not to be confused with a check whose `scoring` is `gate`, which is a scoring
+mode and has nothing to do with this.
+
+**Confirm token** ([MCP Server Conformance §6.2](../standards/mcp/mcp-conformance.md)) — the opaque value a plan
+tool returns and its gated tool requires. It is single-use, expiring, and bound both to the call's arguments and,
+for a tool that writes, to the contents of the files the planned run reads. The last binding is the one that
+carries the meaning: what a person approved was the effect they were shown, not the command they were shown, and
+only binding the inputs preserves that when the files move between the plan and the run.
+
+**Workspace** ([MCP Server Conformance §2](../standards/mcp/mcp-conformance.md)) — the directory a server was
+given, and the whole of what the person consented to when they launched it. Every `MIRI-MCP` rule about something
+changing, or about a path being outside, is decided against it, by comparing its bytes before and after a call. A
+server launched without one cannot be scored on confinement, and a linter reports that rather than passing it.
 
 **Operation** — one of the eight things a surface can be asked ([Discovery Contract
 §3](../standards/consumption/discovery-contract.md)). `list`, `document`, `lifecycle`,
