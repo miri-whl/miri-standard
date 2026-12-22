@@ -17,6 +17,12 @@ It also states plainly what a consumer check *cannot* verify. Several obligation
 not the consumer, and a profile that quietly scored a consumer on them would be measuring the wrong program — those
 are numbered separately in [Surface Conformance](surface-conformance.md).
 
+**A product that ships several artifacts.** Where this artifact is one of several a product ships, each family is
+scored on its own and no blended number is reported; a build fails when any applicable family reports a MUST
+failure, and a family reporting `undetermined` does not fail it. Artifacts are recognized as one product by their
+purl, and nothing is inferred about an artifact that was not judged.
+See [Check Families §3.1 and §5](../families.md).
+
 ## Table of Contents
 
 1. [What This Document Is](#1-what-this-document-is)

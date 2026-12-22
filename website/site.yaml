@@ -34,7 +34,7 @@ targets:
 specs:
   - source: standards/families.md
     title: Check Families
-    status: 0.1-draft
+    status: 0.2-draft
     lede: What each check family judges, which ones apply to a project, and when each one runs.
   - source: standards/error-envelope.md
     title: The Error Envelope

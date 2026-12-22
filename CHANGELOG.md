@@ -15,6 +15,28 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **Which families judge a product that ships several artifacts, and how their results make one verdict.**
+  Sections 3 and 5 of `standards/families.md` were marked proposed when the page shipped earlier in this release.
+  They are normative now.
+
+  The question the proposal asked, who declares which artifacts a product ships, is answered by declining the
+  premise: **a family applies to an artifact, not to a product**. Hand a linter a wheel and `MIRI-PY` applies,
+  because the thing in front of it is a wheel. No product-level manifest is defined, and a linter MUST NOT look
+  for one. The three options weighed all fail the same way, since a declaration goes stale the day an artifact is
+  added, a per-run flag makes the verdict depend on who ran the linter, and discovery has to guess where to look.
+  A linter judges what it was given and says what that was; it never claims a product conforms. Artifacts of one
+  product are recognized by their purl, which `lifecycle-v1.json` and `describe-v2.json` both require and both
+  call the join key.
+
+  Each family keeps its own score and grade, and no blended number is ever reported, for the reason the
+  consumption suite already gives for its two scales: a single number would not say which one is broken. A build
+  fails when any applicable family reports a MUST failure, and a family reporting `undetermined` does not fail it.
+  Three rules make such a report readable: it names every artifact by purl and digest, every family carries its
+  own profile, and a family absent from the report is a family that did not run rather than one that passed.
+
+  Note what this does **not** make `artifact_kind`. That field decides how `MIRI-PY` judges one wheel, and nothing
+  should be built on it as a product-level declaration. Reported as issue 35.
+
 - **A lint report says which profile it judged, and a Core run reports no grade.** `scores.profile` existed in
   `lint-report-v1.json` with no description and no requirement, so a report could omit it. An omitted profile
   cannot be told apart from a linter that does not implement profiles: a reader cannot tell a Core pass from a

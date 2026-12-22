@@ -16,6 +16,12 @@ Without it the contract's most load-bearing guarantees — that the envelope can
 distinguishable from failure, that discovery never executes an unvetted package — are normative prose with nothing
 verifying them. A reference implementation could regress on every one and no check in this standard would fire.
 
+**A product that ships several artifacts.** Where this artifact is one of several a product ships, each family is
+scored on its own and no blended number is reported; a build fails when any applicable family reports a MUST
+failure, and a family reporting `undetermined` does not fail it. Artifacts are recognized as one product by their
+purl, and nothing is inferred about an artifact that was not judged.
+See [Check Families §3.1 and §5](../families.md).
+
 ## Table of Contents
 
 1. [What This Document Is](#1-what-this-document-is)

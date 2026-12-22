@@ -143,6 +143,12 @@ Two profiles let a package adopt Miri incrementally:
 
 The two profiles share one check corpus and one weighting; Core is a named subset, not a separate standard.
 
+**A product that ships several artifacts.** Where this artifact is one of several a product ships, each family is
+scored on its own and no blended number is reported; a build fails when any applicable family reports a MUST
+failure, and a family reporting `undetermined` does not fail it. Artifacts are recognized as one product by their
+purl, and nothing is inferred about an artifact that was not judged.
+See [Check Families §3.1 and §5](../families.md).
+
 A report MUST name the profile it judged. `lint-report-v1.json` requires `scores.profile`, because an omitted
 profile cannot be told apart from a linter that does not implement profiles: a reader cannot tell a Core pass from
 a Full one, and a tool that targets Core gets failed on checks it never claimed.
