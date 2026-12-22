@@ -3,7 +3,7 @@
 # static/css/, markup comes from templates/).
 github: https://github.com/miri-whl/miri-standard
 site_url: https://miri-whl.github.io
-version: 0.9.0
+version: 0.10.0
 status_badge: Incubation
 
 targets:
@@ -34,7 +34,7 @@ targets:
 specs:
   - source: standards/families.md
     title: Check Families
-    status: 0.1-draft
+    status: 0.2-draft
     lede: What each check family judges, which ones apply to a project, and when each one runs.
   - source: standards/error-envelope.md
     title: The Error Envelope
@@ -42,7 +42,7 @@ specs:
     lede: How every Miri artifact reports a failure, the five codes they share, and how a code set grows.
   - source: standards/consumption/discovery-contract.md
     title: Discovery Contract
-    status: 0.5.0-draft
+    status: 0.6.0-draft
     lede: How a package's metadata reaches an agent at the moment it decides what to call.
   - source: standards/consumption/consumption-map.md
     title: Consumption Map
@@ -83,6 +83,10 @@ nav:
       - { label: Changelog, href: changelog.html }
       - { label: Downloads, href: downloads.html }
       - { label: Origin story, href: origin.html }
+  - label: Cross-family
+    items:
+      - { label: Check families, href: families.html }
+      - { label: The error envelope, href: error-envelope.html }
   - label: Python
     items:
       - { label: Check definitions, href: checks/python/index.html }
@@ -94,7 +98,7 @@ nav:
       - { label: Check definitions, href: checks/cli/index.html }
       - { label: Production map, href: cli-production-map.html }
       - { label: "Linter checklist ↗", href: "https://github.com/miri-whl/miri-standard/blob/main/standards/cli/linter-checklist.md" }
-      - { label: Introspection schema, planned: true }
+      - { label: "Introspection schema ↗", href: "https://github.com/miri-whl/miri-standard/blob/main/schemas/describe-v2.json" }
   - label: Consumption
     items:
       - { label: "Consumer checks", href: checks/consumer/index.html }

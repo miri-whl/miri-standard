@@ -87,7 +87,21 @@ consistency and enable automated validation of agent metadata.
 
 ### CLI Schemas
 
-- **[cli-describe-v1.json](cli-describe-v1.json)** - Schema for a CLI's `--describe` introspection document
+- **[describe-v2.json](describe-v2.json)** - Schema for the document an artifact emits to describe **itself**: a
+  command line from `--describe`, an MCP server from the reserved `miri_describe` tool
+  - Adds three per-command fields over v1: `uses_model`, `open_world` (the counterpart of MCP's `openWorldHint`),
+    and `error_codes`. `open_world` is also available per flag
+  - `error_codes` takes a bare string for the common case. An object is needed only to declare that a code
+    *refines* a standard one, which obliges a consumer that does not recognize it to treat it as the parent
+  - Renamed from `cli-describe` because a server shipping no command line should not validate against a file
+    called `cli-`. Adopting v2 already requires changing `$schema`, so the rename costs nothing at this version
+    and would cost a second migration later
+  - A document validating against it carries `schema_version` `"2"`
+  - See [CLI Lifecycle Specification](../standards/cli/cli-lifecycle-specification.md) §3-6 and
+    [Discovery Contract §6.4](../standards/consumption/discovery-contract.md)
+
+- **[cli-describe-v1.json](cli-describe-v1.json)** - **Frozen.** The v1 introspection document, superseded by
+  `describe-v2.json`
   - Required fields: `schema_version`, `identity`, `support`, `advisory_sources`, `commands`
   - Closes `additionalProperties` at the root, and defines the per-surface `lifecycle` block that carries
     `deprecated_since` / `removed_in` / `replacement`

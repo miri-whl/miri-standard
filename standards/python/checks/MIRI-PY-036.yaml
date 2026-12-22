@@ -8,7 +8,7 @@ added_in: 0.1-draft
 level: MUST
 category: Discovery & Degradation
 weight: 3
-conditional: false
+conditional: true
 requirements:
 - execution
 severity:
@@ -30,6 +30,12 @@ rationale: 'The §6.1 functions (`get_examples_dir`, `get_agent_metadata`, `show
   agents generate code from — actually matches the installed package; a manifest listing methods the code lacks sends
   agents straight to `AttributeError`, so the api_index must be checked against the real surface, not merely schema-valid.'
 fires_when:
+- 'APPLICABILITY. This check applies only to a library. A wheel is a library when its `lifecycle.json` declares
+  `artifact_kind: "library"`, declares no `artifact_kind`, or is absent altogether. A wheel declaring
+  `artifact_kind: "tool"` EXCLUDES this check from the numerator and the denominator alike, and the linter MUST
+  report the exclusion and its reason. The predicate is read from the declaration only: a linter MUST NOT infer
+  the kind from an entry point, a module layout, or a name, because an inferred kind makes the score depend on
+  the linter. A wheel that ships both a command line and an import API is a library'
 - Any §6.1 discovery function is absent from the package's top-level namespace after installing the wheel into a clean venv
 - Calling a discovery function raises, or returns a path that does not exist in the installed distribution
 - Returned data contradicts the shipped files — e.g. `list_examples()` disagrees with `AGENT_EXAMPLES.json` or with the

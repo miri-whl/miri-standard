@@ -1,6 +1,6 @@
 # Miri Standard: CLI Lifecycle and Vulnerability Signaling
 
-*Specification Version: 0.3-draft*
+*Specification Version: 0.4-draft*
 *Status: Draft*
 *Created: 2026*
 
@@ -415,6 +415,31 @@ a conforming implementation. They are structured fields, not free text: a marker
 
 The vocabulary follows the Agent-First CLI convention of machine-legible side-effect declaration (landscape §2.1, P16);
 Miri makes it normative and mechanically checkable.
+
+### 6.5 Model Use, Reach, and Error Codes (Normative)
+
+Three further per-command declarations ship with `describe-v2`
+([`describe-v2.json`](../../schemas/describe-v2.json)). `cli-describe-v1.json` closes its command and flag objects
+with `additionalProperties: false`, so there was no way to add them without a new version; v1 stays published and
+frozen, and a tool moves by changing its `$schema` and emitting `schema_version` `"2"`.
+
+- **`uses_model`** — `true` when running the command calls a language model. A consumer can then keep model calls
+  out of anything that must be deterministic, and a judge can tell a tool that reasons from a tool that computes.
+  A tool that calls no model SHOULD declare `false` on every command rather than omit the field. An omission
+  cannot be told apart from a tool that never considered the question, which is the reason the Discovery
+  Contract's §4.1 requires `truncated` and `matched` to be present rather than omitted as a shorthand for false.
+- **`open_world`** — `true` when the command reaches the network or any service outside the local machine.
+  Available per flag as well, for a command that is local until a flag sends it out. It is the counterpart of
+  MCP's `openWorldHint`, so a check can compare a server's tool annotations against the same tool's command-line
+  description and report a disagreement rather than trusting whichever it read first.
+- **`error_codes`** — the codes the command can raise. A consumer learns the set without a per-tool side table,
+  and a check can induce a failure and confirm the code against what was declared. The codes are governed by
+  [The Error Envelope](../error-envelope.md): the five standard codes are a floor, a tool adds its own for what
+  they do not cover, and a code that narrows a standard one is declared with the `refines` form so a consumer
+  that does not recognize it falls back to the parent.
+
+The same document declares these for an MCP server, served from the reserved `miri_describe` tool
+([Discovery Contract §6.4](../consumption/discovery-contract.md)). A server does not get a second mechanism.
 
 ## 7. Open Source CLIs
 

@@ -26,7 +26,9 @@ fires_when:
 - identity.registry is absent, not an absolute http(s) URL, or a placeholder value (e.g. "TBD")
 - 'the declarations contradict each other: distribution "private" with registry https://pypi.org/simple/, or "open-source"
   with an internal-only index'
-- registry points at a project page (e.g. https://pypi.org/project/example-sdk/) rather than an installable index URL
+- 'registry points at a project page (e.g. https://pypi.org/project/example-sdk/) rather than an installable index
+  URL. Where the purl type is pkg:generic the repository URL IS the installable channel, so a repository is a
+  correct registry for that wheel and this clause does not fire on it'
 remediation:
 - Declare both fields in the Miri build configuration, e.g. [tool.miri.lifecycle] distribution = "open-source", registry
   = "https://pypi.org/simple/"

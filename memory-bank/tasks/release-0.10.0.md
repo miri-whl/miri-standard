@@ -1,6 +1,10 @@
 # Task: Release 0.10.0
 
-_Status: planned — 2026-12-21._
+_Status: built, awaiting merge and tag — 2026-12-22._
+
+All of the scope below is written and `make check` is green. What remains is procedural: merge
+`feat/artifact-kind`, tag 0.10.0, and answer and close issues 30, 31, 32, 35, 36 and 37. Issue 33 (`MIRI-MCP`)
+stayed out of scope and is 0.11.0. Archive this file once the tag is pushed.
 
 ## Goal
 

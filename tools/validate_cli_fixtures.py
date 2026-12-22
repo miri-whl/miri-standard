@@ -291,7 +291,7 @@ def main():
     import yaml as _yaml
     gdir = FIX / "expected"
     goldens = sorted(gdir.glob("C*.json"))
-    check("CLI goldens present, one per attack", len(goldens) == 11, f"{len(goldens)} found")
+    check("CLI goldens present, one per attack", len(goldens) == 12, f"{len(goldens)} found")
     known = {f.stem for f in checks_dir("cli").glob("MIRI-CLI-*.yaml")}
     covered = set()
     for g in goldens:
@@ -313,9 +313,9 @@ def main():
         check(f"golden {g.stem}: pairs an attack arm against a control arm", paired,
               "" if paired else "both arms are the same — the case cannot discriminate")
         covered.add(g.stem.split("-")[0])
-    check("every attack C1-C11 has a golden",
-          covered == {f"C{i}" for i in range(1, 12)},
-          f"missing {sorted({f'C{i}' for i in range(1,12)} - covered)}")
+    check("every attack C1-C12 has a golden",
+          covered == {f"C{i}" for i in range(1, 13)},
+          f"missing {sorted({f'C{i}' for i in range(1,13)} - covered)}")
 
     print()
     if failures:

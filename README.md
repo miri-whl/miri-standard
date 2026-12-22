@@ -107,7 +107,8 @@ commit.
   adoption on-ramp.
 - A **security-considerations / threat model** for the metadata agents consume (metadata is untrusted data, never
   instructions) in the [lifecycle and security spec](standards/python/lifecycle-security-metadata.md).
-- A CLI `--describe` introspection schema ([`cli-describe-v1`](schemas/cli-describe-v1.json)) backing the CLI checks.
+- An artifact introspection schema ([`describe-v2`](schemas/describe-v2.json)) backing the CLI checks, served by
+  a command line from `--describe` and by an MCP server from the reserved `miri_describe` tool.
 - A [published site](https://miri-whl.github.io/) generated from the check definitions.
 
 ### In progress and planned

@@ -26,7 +26,8 @@ packaging ecosystem and how the Miri Standard extends it to enable enhanced agen
 - **[Lifecycle and Security Metadata](lifecycle-security-metadata.md)** - Package identity (purl), advisory sources,
   update checks, and deprecation state for open source and private packages
 - **[Linter Checklist](linter-checklist.md)** - The 43 active checks (`MIRI-PY-001`…`MIRI-PY-045`, two withdrawn) with
-  standards references and scoring weights summing to 100
+  standards references and scoring weights summing to 100. Five of them judge the import API, so a wheel that
+  declares `artifact_kind: "tool"` excludes them rather than failing them
 - **[Check Definitions](checks/)** - One YAML file per check: canonical severity, violation unit, example,
   fix, and references — the machine-readable source of truth for linters
 - **[Production Map](production-map.md)** *(Draft)* - The dependency order among the metadata documents: what an

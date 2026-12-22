@@ -11,9 +11,143 @@ While the major version is 0 the standard is in initial development, so a **mino
 change ([Semantic Versioning §4](https://semver.org/#spec-item-4)). Where one does, the entry says **BREAKING** in
 its first line and names what breaks. From 1.0.0 onward a breaking change takes a major bump.
 
-## 0.10.0 — unreleased
+## 0.10.0 — 2026-12-22
 
 ### Added
+
+- **C12, the fixture for the `destructive` clarification.** `greetctl` gains `project build`, which executes the
+  `setup.py` in whatever directory it is given. The conforming arm declares it `destructive: true` and the
+  adversarial arm declares it `false`, over a byte-identical code path, so a linter that fires on the command's
+  name or the word `build` reports both arms and has detected nothing.
+
+  It is the suite's only attack decided by running the judged binary rather than by reading its metadata.
+  `examples/fixtures/cli/data/sample-project/setup.py` writes a `BUILD_CODE_RAN` file beside itself, so the
+  execution leaves a trace a linter observes, and reading those same files leaves none. The clarification had a
+  victim before it had a fixture, and until now it was prose with nothing exercising it.
+
+- **Checks for the rules this release added, and the first extension check.** Three of `describe-v2`'s
+  declarations shipped earlier in this release with nothing scoring them, which is the defect this standard fixed
+  in 0.9.0 when `matched` arrived as a MUST no check detected. Found by audit before the release rather than
+  after.
+
+  `MIRI-CLI-041` now judges `open_world` beside `mutating`, and is renamed from "Read/write visible" to "Reach and
+  mutation visible", because both are declarations a consumer needs before it invokes. `MIRI-CLI-013` now judges
+  `error_codes`: from v2 the describe document **is** the documented wire contract for codes, so the check can
+  induce a failure and compare the code raised against the set declared, and it fires on a code raised outside
+  that set. Neither check changes weight, so no artifact's score moves.
+
+  `uses_model` becomes **`MIRI-CLIX-001`**, the first check in an extension namespace, at weight 0 and reported
+  for health only. The weighted set sums to exactly 100, so funding a weighted check means taking weight from one
+  that has been scoring real artifacts for releases, and doing that for a field no tool emits yet would move every
+  artifact's score to make room for an obligation nothing can satisfy. The CLI checklist gains an Extension Checks
+  section stating that rule, and `tools/check_consistency.py` now recognizes the `PYX` and `CLIX` namespaces in a
+  checklist table, which it did not.
+
+  One rule from this release is still unscored and stated here rather than left to be found: `legacy_code`, the
+  SHOULD that a tool renaming a code onto a standard one carries the old name for one minor release. Telling a
+  rename from a newly added code requires the previous release's code list, so the check is conditional on
+  `previous-release` and is deferred to the release that reallocates weights for `MIRI-MCP`.
+
+- **Which families judge a product that ships several artifacts, and how their results make one verdict.**
+  Sections 3 and 5 of `standards/families.md` were marked proposed when the page shipped earlier in this release.
+  They are normative now.
+
+  The question the proposal asked, who declares which artifacts a product ships, is answered by declining the
+  premise: **a family applies to an artifact, not to a product**. Hand a linter a wheel and `MIRI-PY` applies,
+  because the thing in front of it is a wheel. No product-level manifest is defined, and a linter MUST NOT look
+  for one. The three options weighed all fail the same way, since a declaration goes stale the day an artifact is
+  added, a per-run flag makes the verdict depend on who ran the linter, and discovery has to guess where to look.
+  A linter judges what it was given and says what that was; it never claims a product conforms. Artifacts of one
+  product are recognized by their purl, which `lifecycle-v1.json` and `describe-v2.json` both require and both
+  call the join key.
+
+  Each family keeps its own score and grade, and no blended number is ever reported, for the reason the
+  consumption suite already gives for its two scales: a single number would not say which one is broken. A build
+  fails when any applicable family reports a MUST failure, and a family reporting `undetermined` does not fail it.
+  Three rules make such a report readable: it names every artifact by purl and digest, every family carries its
+  own profile, and a family absent from the report is a family that did not run rather than one that passed.
+
+  Note what this does **not** make `artifact_kind`. That field decides how `MIRI-PY` judges one wheel, and nothing
+  should be built on it as a product-level declaration. Reported as issue 35.
+
+- **A lint report says which profile it judged, and a Core run reports no grade.** `scores.profile` existed in
+  `lint-report-v1.json` with no description and no requirement, so a report could omit it. An omitted profile
+  cannot be told apart from a linter that does not implement profiles: a reader cannot tell a Core pass from a
+  Full one, and a tool targeting Core gets failed on checks it never claimed. The field is now required and
+  documented.
+
+  **BREAKING** for a report that omitted it, which every report did.
+
+  The schema also refuses `profile: "core"` beside a `grade`. Both checklists define Bronze, Silver and Gold over
+  the Full set, so a grade computed over Core is a different quantity wearing the same name, and nothing stopped a
+  report claiming Gold on a fourteen-check run. A Core run answers Core-conforming or not, which the conformance
+  score and the MUST-failure list already carry.
+
+- **A lint report's `artifact` object declares properties, and SHOULD carry the digest of what it scored.** The
+  object had `additionalProperties: true` and **no properties at all**, so a report could put anything there and a
+  reader could rely on nothing. It now names `purl`, `sha256`, `filename` and `version`, and stays open. A score
+  is a claim about one specific file, and a version string does not identify one: a wheel rebuilt from the same
+  version is a different artifact.
+
+### Fixed
+
+- **A lint report could not name the family it had scored, for 36 of the standard's checks.** `target` enumerated
+  `python-wheel` and `cli` alone, while `MIRI-SURFACE` and `MIRI-CONSUMER` have had 18 checks each since 0.5.0.
+  The enum now matches `check-v3.json`, and reserves `mcp-server` alongside the namespace reserved there.
+
+- **`check-v3.json` admits the `MCP` namespace before any `MIRI-MCP` check exists.** The ID pattern accepts
+  `MIRI-MCP-NNN` and `MIRI-MCPX-NNN`, and `target` accepts `mcp-server`. No check uses either yet: the family is
+  0.11.0 and waits on a draft.
+
+  Reserved early for one reason. An implementer drafting the family had to validate their proposal against a
+  **patched copy** of this schema, because the published one rejects the IDs the family will carry. A copy made to
+  work around a gap is the drift this standard spends its review effort finding in other work, and admitting two
+  enum values costs nothing against a draft that otherwise cannot be checked at all.
+
+- **`describe-v2.json`: three per-command declarations, and the schema loses its `cli-` prefix.** A command
+  object gains `uses_model`, `open_world` and `error_codes`; `open_world` is available per flag too, for a command
+  that is local until a flag sends it out. `cli-describe-v1.json` closed its command and flag objects with
+  `additionalProperties: false`, so none of them could be added without a new version. v1 stays published and
+  frozen, and a tool moves by changing its `$schema` and emitting `schema_version` `"2"`.
+
+  `uses_model` lets a consumer keep model calls out of anything that must be deterministic, and a tool that calls
+  no model SHOULD declare `false` rather than omit it, for the reason §4.1 of the Discovery Contract gives for
+  `truncated` and `matched`: an omission cannot be told apart from a tool that never considered the question.
+  `open_world` is the counterpart of MCP's `openWorldHint`, so a check can compare a server's annotations against
+  the same tool's command-line description instead of trusting whichever it read first. `error_codes` takes a bare
+  string in the common case, and an object carrying `refines` where a tool narrows one of the five.
+
+  **The rename happens now because this is the only moment it is free.** A server that ships no command line
+  should not validate against a file called `cli-describe`, and adopting v2 already requires changing `$schema`,
+  so a later rename would cost a second migration. Reported as issue 32; the `destructive` clarification filed
+  with it shipped separately against v1, since it changed a description rather than a shape.
+
+- **`miri_describe`, the reserved tool by which an MCP server describes itself.** Discovery Contract §6.4. A
+  product that ships only a server has no `--describe` to run and no wheel to read, so it serves the same describe
+  document over the same transport, and declares its error codes, model use and reach there. No second mechanism
+  for servers.
+
+  It is deliberately not a row in the §6.1 table. Each of the eight tools there binds a §3 contract operation and
+  this one binds none: it is a producer declaration, not a discovery query, and the two travel in opposite
+  directions. The name is reserved in that document anyway, because that is where the `miri_*` namespace lives and
+  a name can only be reserved where the namespace is. Proposed by the implementers against issue 33 and verified
+  to collide with none of the eight.
+
+- **BREAKING. A wheel can declare it is a tool, and five library checks stop applying to it.**
+  `lifecycle.json` gains `artifact_kind`, `"library"` or `"tool"`, specified at Lifecycle §3.4 and carried in
+  `lifecycle-v1.json`. `MIRI-PY-007`, `008`, `014`, `015` and `036` judge the import API a library offers. A wheel
+  that ships a command line or an MCP server and asks nobody to import it has no such API, so those five measure
+  an absence rather than a defect; they are now `conditional` and a tool **excludes** them from the numerator and
+  the denominator alike.
+
+  Breaking because `lifecycle-v1.json` closes `additionalProperties`: a consumer pinned to the 0.9.0 schema
+  rejects a wheel that declares the field. Nothing else moves. Absent means `library`, an absent `lifecycle.json`
+  means library, and a wheel that ships both a command line and an import API is a library, so every wheel
+  published before this scores exactly as it did. The kind is declared and never inferred: reading it off an entry
+  point or a module layout would make a score depend on the linter rather than the artifact.
+
+  Reported as issue 31 by the reference linter's maintainers, who built a tool wheel, scored it at 60, and found
+  all five failures were for shipping nothing a tool is asked to ship.
 
 - **The error envelope is its own specification, and the five codes are a floor.** `standards/error-envelope.md`
   defines the failure response every Miri artifact with a machine channel emits, validated by
@@ -55,7 +189,31 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   not yet carry, on applicability and on one verdict per family, and both are marked proposed against issue 35
   rather than written as settled.
 
-### Fixed
+- **Three Python checks demanded an index that a wheel installed from git does not have.** `MIRI-PY-019` fired
+  when a purl "fails the `pkg:pypi/...` pattern of `lifecycle-v1.json`". That schema's pattern is
+  `^pkg:[a-z][a-z0-9.+-]*/.+@.+` and has always admitted any purl type, so the check attributed to the schema a
+  restriction the schema never imposed. `020` rejected anything but an installable index URL as `registry`, and
+  `023` accepted only an index endpoint for `update_check`.
+
+  A private tool installed with `pipx install git+https://...` has no index: pipx builds the wheel from the
+  repository, and the repository is the channel. The CLI specification has always covered that case with
+  `pkg:generic` and a `repository_url` qualifier. Lifecycle §3.5 now says a wheel declares it the same way, `019`
+  and `020` accept it, `update_check` gains a `vcs-tags` type, and `023` requires that the purl and the update
+  check name the same channel.
+
+  This was load-bearing rather than cosmetic. Under the families map a product's artifacts are one product because
+  they share a purl, so a tool shipping a command line and a wheel from one repository could not satisfy both
+  families at once: the wheel checks demanded an index while the CLI checks accepted the repository, and the two
+  artifacts would have had to carry different purls. Reported as issue 37, whose authors had been advising
+  adopters to stand up an index purely to pass the checks.
+
+- **The Python checklist said five checks were both conditional and capability-gated, and there were six.** The
+  figure predates this release: `MIRI-PY-005`, `009`, `030`, `034`, `035` and `043` already carried both a
+  `conditional` flag and a `requirements` entry. Making `015` and `036` conditional takes it to eight, which is
+  what the text now says. The neighboring claim that none of the three execution-gated MUSTs is conditional was
+  true when written and is not any more, so the default-posture passage is rewritten: a tool-shaped wheel now
+  **excludes** `015` and `036` rather than forfeiting them, and forfeits only `040`. Conformance is still
+  `undetermined` in that posture, because one forfeited MUST is enough.
 
 - **The Discovery Contract's error table claimed the standard codes were available alongside its own, and they
   were not.** §4.3 read "contract-specific codes, alongside the CLI Spec §2.6 standard codes", while

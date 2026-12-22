@@ -8,7 +8,7 @@ added_in: 0.1-draft
 level: MUST
 category: Agent Metadata Core
 weight: 4
-conditional: false
+conditional: true
 severity:
   default: MEDIUM
   violation_unit: usage-patterns.json failing schema validation (counted per file — 0 or 1 — so counts are comparable across validators)
@@ -22,6 +22,12 @@ rationale: 'Usage patterns exist so agents insert vetted idioms instead of re-de
   all reference patterns by id, so an entry with no stable id — or no code body — breaks cross-referencing for every file
   that points at it, not just this one.'
 fires_when:
+- 'APPLICABILITY. This check applies only to a library. A wheel is a library when its `lifecycle.json` declares
+  `artifact_kind: "library"`, declares no `artifact_kind`, or is absent altogether. A wheel declaring
+  `artifact_kind: "tool"` EXCLUDES this check from the numerator and the denominator alike, and the linter MUST
+  report the exclusion and its reason. The predicate is read from the declaration only: a linter MUST NOT infer
+  the kind from an entry point, a module layout, or a name, because an inferred kind makes the score depend on
+  the linter. A wheel that ships both a command line and an import API is a library'
 - '`agent-metadata/usage-patterns.json` is absent'
 - The top level lacks version, generated_at, or patterns
 - A pattern entry lacks any of id, name, description, complexity, category, or code

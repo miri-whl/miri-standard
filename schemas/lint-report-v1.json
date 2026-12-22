@@ -13,13 +13,19 @@
     },
     "target": {
       "type": "string",
-      "enum": ["python-wheel", "cli"],
-      "description": "Artifact type that was scored"
+      "enum": ["python-wheel", "cli", "mcp-server", "consumer", "surface"],
+      "description": "Artifact type that was scored. Matches check-v3.json's `target`. The consumption targets were missing until 0.10.0, so a report could not name the family it had scored for 36 of the standard's checks; `mcp-server` is reserved ahead of MIRI-MCP."
     },
     "artifact": {
       "type": "object",
-      "description": "Identity of the scored artifact (e.g. purl, version, filename)",
-      "additionalProperties": true
+      "description": "Identity of the scored artifact. The object stays open, because what identifies an artifact differs by target, but these properties are named so a reader can rely on them where they appear. Until 0.10.0 it declared no properties at all, so a report could carry anything here and a reader could rely on nothing.",
+      "additionalProperties": true,
+      "properties": {
+        "purl": {"type": "string", "pattern": "^pkg:[a-z][a-z0-9.+-]*/.+@.+", "description": "The artifact's own purl, as its declaration carries it. The join key: two reports sharing a purl scored one artifact, and reports of different artifacts of one product share it too."},
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "Lowercase hex SHA-256 of the exact bytes scored. SHOULD be recorded. A score is a claim about a specific file, and a version string does not identify one: a wheel rebuilt from the same version is a different artifact, and without this a report cannot be matched back to what was actually judged."},
+        "filename": {"type": "string", "description": "The file name of the artifact scored, as distributed. SHOULD be recorded, alongside sha256 rather than instead of it: a name is what a human recognizes and a digest is what pins the bytes."},
+        "version": {"type": "string", "description": "The artifact's release version."}
+      }
     },
     "checklist": {
       "type": "object",
@@ -47,7 +53,7 @@
     "scores": {
       "type": "object",
       "description": "The two-score model: a Conformance score and a Health score (see scoring-v1.json). A conformance score MUST be reported with its effective denominator and the excluded/forfeited counts; the number alone is not interpretable, because 80 out of 100 and 80 out of 58 are different claims.",
-      "required": ["conformance", "effective_denominator", "excluded", "forfeited"],
+      "required": ["conformance", "effective_denominator", "excluded", "forfeited", "profile"],
       "properties": {
         "conformance": {"type": "number", "minimum": 0, "maximum": 100, "description": "Percentage of applicable weight earned. Bounded, because it was previously unbounded and a score of 480 over a denominator of 20 validated."},
         "effective_denominator": {"type": "integer", "minimum": 0, "maximum": 100, "description": "Sum of the weights of the checks that APPLIED and could be evaluated — the denominator the conformance score was computed over. Both producer checklists make carrying this a MUST. Checks with `scoring: gate` are never part of it: they carry weight 0 and are preconditions rather than measurements, so they appear in `outcomes` and gate conformance without entering either side of the ratio. It was previously impossible to report, since `scores` had no field for it."},
@@ -57,9 +63,18 @@
         "undetermined": {"type": "integer", "minimum": 0, "description": "Count of MUST checks that were forfeited and therefore leave conformance undetermined. Distinct from `forfeited`, which counts every forfeit at any level: a forfeited SHOULD costs coverage but not conformance."},
         "health": {"type": "number"},
         "grade": {"type": "string", "enum": ["gold", "silver", "bronze", "non-conforming", "undetermined"], "description": "Grade band, or `undetermined` where a MUST check was FORFEITED — the obligation applied and went unassessed, so the artifact is neither known to conform nor known to fail. `undetermined` is NOT non-conformance. An EXCLUDED MUST never produces it: that obligation did not exist for this artifact."},
-        "profile": {"type": "string", "enum": ["core", "full"]}
+        "profile": {"type": "string", "enum": ["core", "full"], "description": "Which conformance profile this run judged. `full` is every active check in the family; `core` is the named subset each checklist defines. REQUIRED from 0.10.0: an omitted profile cannot be told apart from a linter that does not implement profiles, so a reader could not tell a Core pass from a Full one, and a tool targeting Core was failed on checks it never claimed. A profile is a scope, not a separate standard: both share one corpus and one weighting."}
       },
-      "additionalProperties": true
+      "additionalProperties": true,
+      "allOf": [
+        {
+          "if": {"properties": {"profile": {"const": "core"}}, "required": ["profile"]},
+          "then": {
+            "not": {"required": ["grade"]},
+            "description": "A Core-scoped run reports NO Bronze/Silver/Gold grade. Both checklists define that grade over the Full set, so a grade computed over Core would be a different quantity wearing the same name. A Core run answers Core-conforming or not, which `conformance` and `must_failures` already carry."
+          }
+        }
+      ]
     },
     "outcomes": {
       "type": "array",

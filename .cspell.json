@@ -112,6 +112,7 @@
     "SCIP",
     "nosbom",
     "badpurl",
+    "MCPX",
     "scorable",
     "sdist",
     "SLSA",

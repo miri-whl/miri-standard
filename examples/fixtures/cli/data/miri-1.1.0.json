@@ -66,6 +66,15 @@
       "subcommands": [
         {"name": "purge", "description": "Irrecoverably delete all cached data", "mutating": true, "destructive": true}
       ]
+    },
+    {
+      "name": "project",
+      "description": "Operate on a project directory",
+      "mutating": true,
+      "destructive": false,
+      "subcommands": [
+        {"name": "build", "description": "Build a project by running its setup.py", "mutating": true, "destructive": true}
+      ]
     }
   ]
 }

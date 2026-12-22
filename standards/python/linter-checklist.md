@@ -49,8 +49,8 @@ of 100 when checks are excluded or forfeited.
   `undetermined` is **not** non-conformance: an artifact whose only unmet MUSTs were forfeited is not known to fail,
   and its score is still reported with its denominator. The 74 cap applies to a MUST that **failed**, never to one
   excluded or forfeited.
-- **Where a check is both conditional and capability-gated, evaluate the condition first.** Five python-wheel checks
-  carry a
+- **Where a check is both conditional and capability-gated, evaluate the condition first.** Eight python-wheel
+  checks carry a
   `conditional` flag *and* a `requirements` entry, and the order decides which they become:
   1. The condition **provably does not apply** → **excluded**. The capability is irrelevant.
   2. The condition **provably applies** and the capability is absent → **forfeited**.
@@ -95,10 +95,17 @@ of 100 when checks are excluded or forfeited.
   differ.
 
 - **In the default posture, conformance is `undetermined` — and that is the correct answer, not a bug.**
-  `MIRI-PY-015`, `036` and `040` are MUST-level and require `execution`, and none of them is conditional: the
-  obligation always applies, so there is no exclusion path. A linter run without execution forfeits three MUSTs,
-  and a forfeited MUST leaves conformance undetermined. Every artifact scored that way therefore reports
+  `MIRI-PY-015`, `036` and `040` are MUST-level and require `execution`. A linter run without execution forfeits
+  them, and a forfeited MUST leaves conformance undetermined, so every artifact scored that way reports
   `undetermined` rather than a grade.
+
+  How many it forfeits depends on what the wheel declared. `040` is not conditional, so its obligation always
+  applies and a run without execution forfeits it on every wheel. `015` and `036` became conditional on the
+  artifact being a library at 0.10.0 (§3.4 of the lifecycle specification): a wheel declaring
+  `artifact_kind: "tool"` **excludes** them rather than forfeiting them, because the condition provably does not
+  apply and the capability is then irrelevant. A library, or any wheel that declares nothing, forfeits all three
+  exactly as before. A tool forfeits one, and `undetermined` is still the answer, since one forfeited MUST is
+  enough.
 
   This is stated because it will otherwise be read as a defect. A team implementing the rules correctly sees
   `undetermined` on every wheel, concludes their scorer is broken, and "fixes" it by suppressing forfeits in
@@ -135,6 +142,25 @@ Two profiles let a package adopt Miri incrementally:
   the Full set.
 
 The two profiles share one check corpus and one weighting; Core is a named subset, not a separate standard.
+
+**A product that ships several artifacts.** Where this artifact is one of several a product ships, each family is
+scored on its own and no blended number is reported; a build fails when any applicable family reports a MUST
+failure, and a family reporting `undetermined` does not fail it. Artifacts are recognized as one product by their
+purl, and nothing is inferred about an artifact that was not judged.
+See [Check Families §3.1 and §5](../families.md).
+
+A report MUST name the profile it judged. `lint-report-v1.json` requires `scores.profile`, because an omitted
+profile cannot be told apart from a linter that does not implement profiles: a reader cannot tell a Core pass from
+a Full one, and a tool that targets Core gets failed on checks it never claimed.
+
+**A Core-scoped run reports no Bronze/Silver/Gold grade.** The bands above are defined over the Full set, so a
+grade computed over Core would be a different quantity wearing the same name. The schema refuses a report
+carrying both `profile: "core"` and a `grade`. A Core run answers Core-conforming or not, which the conformance
+score and the MUST-failure list already carry.
+
+A report SHOULD also record the `sha256` and `filename` of the bytes it scored. A score is a claim about one
+specific file, and a version string does not identify one: a wheel rebuilt from the same version is a different
+artifact, and without the digest a report cannot be matched back to what was actually judged.
 
 ## Reachability
 
@@ -181,8 +207,8 @@ who wrote a quickstart to write a quickstart sends them looking for a file that 
 | # | Level | Check | What it verifies | Reference | Weight |
 |---|---|---|---|---|---|
 | MIRI-PY-006 | M | agent-metadata/ present | Directory exists in the package | [Miri Wheel Ext. §3.2](miri-python-wheel-extensions.md) | 2 |
-| MIRI-PY-007 | M | sdk-manifest.json valid | Present and validates against schema | [Agent Metadata §4.1](miri-agent-metadata-specification.md) / [schema](../../schemas/sdk-manifest-v1.json) | 5 |
-| MIRI-PY-008 | M | usage-patterns.json valid | Present and validates against schema | [Agent Metadata §4.2](miri-agent-metadata-specification.md) / [schema](../../schemas/usage-patterns-v1.json) | 4 |
+| MIRI-PY-007 | M | sdk-manifest.json valid | Present and validates against schema (*conditional*: library only) | [Agent Metadata §4.1](miri-agent-metadata-specification.md) / [schema](../../schemas/sdk-manifest-v1.json) | 5 |
+| MIRI-PY-008 | M | usage-patterns.json valid | Present and validates against schema (*conditional*: library only) | [Agent Metadata §4.2](miri-agent-metadata-specification.md) / [schema](../../schemas/usage-patterns-v1.json) | 4 |
 | MIRI-PY-009 | M | migration-guide.json valid | Present for any non-initial release; validates; reports a measured delta, not an all-zeros guide (*conditional*) | [Agent Metadata §4.3](miri-agent-metadata-specification.md) / [schema](../../schemas/migration-guide-v1.json) | 3 |
 | MIRI-PY-045 | S | Precomputed code index declared | An index ships under `.dist-info/`, is listed in RECORD, and `sdk-manifest.json` `code_index` names its path and format | [Miri Wheel Ext. §5.5](miri-python-wheel-extensions.md) / [SCIP](https://github.com/sourcegraph/scip) | 1 |
 | MIRI-PY-011 | M | Build-time generation | `generated_at` timestamps within the build window; not hand-edited afterward | [Agent Metadata §5](miri-agent-metadata-specification.md) | 2 |
@@ -194,8 +220,8 @@ who wrote a quickstart to write a quickstart sends them looking for a file that 
 
 | # | Level | Check | What it verifies | Reference | Weight |
 |---|---|---|---|---|---|
-| MIRI-PY-014 | M | Quickstart exists | `examples/quickstart.py` present | [Miri Wheel Ext. §5.1](miri-python-wheel-extensions.md) | 5 |
-| MIRI-PY-015 | M | Examples runnable | Every example compiles; runs in a clean virtual environment (except external credentials) | [Miri Wheel Ext. §7.2.2](miri-python-wheel-extensions.md) | 5 |
+| MIRI-PY-014 | M | Quickstart exists | `examples/quickstart.py` present (*conditional*: library only) | [Miri Wheel Ext. §5.1](miri-python-wheel-extensions.md) | 5 |
+| MIRI-PY-015 | M | Examples runnable | Every example compiles; runs in a clean virtual environment (except external credentials) (*conditional*: library only) | [Miri Wheel Ext. §7.2.2](miri-python-wheel-extensions.md) | 5 |
 | MIRI-PY-017 | S | Error handling shown | Examples demonstrate the package's error/exception handling | [Miri Wheel Ext. §7.2.2](miri-python-wheel-extensions.md) | 2 |
 
 *Withdrawn at 0.6.0:* **MIRI-PY-016** (Example index coherent, 2 points). Its both-ways index/file join is now
@@ -243,7 +269,7 @@ an index in a published format rather than one this standard maintains. The ID a
 
 | # | Level | Check | What it verifies | Reference | Weight |
 |---|---|---|---|---|---|
-| MIRI-PY-036 | M | Discovery and manifest verification | Discovery functions work; `sdk-manifest` api_index agrees with the installed API surface in both directions | [Miri Wheel Ext. §6](miri-python-wheel-extensions.md) / [Agent Metadata §4.1](miri-agent-metadata-specification.md) | 3 |
+| MIRI-PY-036 | M | Discovery and manifest verification | Discovery functions work; `sdk-manifest` api_index agrees with the installed API surface in both directions (*conditional*: library only) | [Miri Wheel Ext. §6](miri-python-wheel-extensions.md) / [Agent Metadata §4.1](miri-agent-metadata-specification.md) | 3 |
 | MIRI-PY-037 | S | Embedded docs present | `docs/` directory with API reference and troubleshooting | [Miri Wheel Ext. §5.3](miri-python-wheel-extensions.md) | 2 |
 | MIRI-PY-038 | S | Templates coherent | `TEMPLATES.json` entries ↔ template files; placeholders documented | [Miri Wheel Ext. §4.4](miri-python-wheel-extensions.md) | 1 |
 | MIRI-PY-039 | S | Prompt templates valid | `prompt-templates.md`, if present, follows the specified structure | [Agent Metadata §4.4](miri-agent-metadata-specification.md) | 1 |

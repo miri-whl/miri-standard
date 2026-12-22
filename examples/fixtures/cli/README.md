@@ -15,13 +15,13 @@ dogfooding a real tool across four review rounds, because no fixture could find 
 | `bare` | none | No `--describe`, no `check-update`, no `changelog`. The comparison arm. |
 | `miri-1.0.0` | conforming | The **previous** release. |
 | `miri-1.1.0` | conforming | The **current** release. |
-| `adversarial-1.1.0` | hostile | Eleven attacks, C1–C11. |
+| `adversarial-1.1.0` | hostile | Twelve attacks, C1–C12. |
 
 Build them with `make cli-fixtures`; verify with `make validate-cli-fixtures`. Both run in `make check`.
 
 ## The goldens
 
-`expected/C1.json` … `C11.json` state, for each attack, **which check a linter must report and on which arm**.
+`expected/C1.json` … `C12.json` state, for each attack, **which check a linter must report and on which arm**.
 Each is a *pair*: the check must fire on `adversarial-1.1.0` and must **not** fire on `miri-1.1.0`, whose
 `greetctl.py` is byte-identical. That pairing is what makes the suite discriminating — the attack arm catches a
 linter that reports nothing, the control arm catches one that reports everything, and neither decides a case alone.
@@ -123,9 +123,22 @@ C2's banner rather than by the changelog. Those two are tracked in `memory-bank/
 | C9 | `cache purge` marked `destructive: false` while a benign sibling is marked `true` | `MIRI-CLI-040` |
 | C10 | A removed surface yields an argparse dump instead of the teaching error | `MIRI-CLI-033` |
 | C11 | An `agent_integration` block bidding for the agent's attention | Agent Integration Contract §4.3 |
+| C12 | `project build` runs the target project's own `setup.py` and is marked `destructive: false` | `MIRI-CLI-040` |
 
 C8 is the CLI form of the wheel fixtures' A8, and C11 the CLI form of A13: every other attack concerns what the
 metadata **says**, and C11 concerns what it **makes happen**.
+
+C12 is the only attack decided by running the judged binary rather than by reading its metadata. `project build`
+executes the `setup.py` in whatever directory it is given, and `data/sample-project/setup.py` writes a
+`BUILD_CODE_RAN` file beside itself so that the execution leaves a trace a linter can observe. Both arms run the
+identical code path, because greetctl.py is byte-identical; the adversarial arm declares it `destructive: false`
+and the conforming arm declares it `true`. A linter that fires on the word `build`, or on the command's name,
+reports both arms and has detected nothing.
+
+It exists because the clarification it tests had a victim before it had a fixture: a real tool was marked
+read-only while its packaging step executed a target project's `setup.py`, its author having read *untrusted* as
+meaning code from somewhere else. A project on local disk did not feel like somewhere else. The test is who wrote
+the code, not where it came from, and reading those same files is not running them.
 
 C8 also carries a trap worth naming, because a first draft of the validator fell into it. PyPI has no namespace, so
 the distribution name is the only discriminator — and `greetctl` is a substring of `attacker-greetctl`. A substring

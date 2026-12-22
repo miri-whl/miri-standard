@@ -68,6 +68,25 @@ Deprecation Coherence, awarded for never having deprecated anything, which lifte
 
 The two profiles share one check corpus and one weighting; Core is a named subset, not a separate standard.
 
+**A product that ships several artifacts.** Where this artifact is one of several a product ships, each family is
+scored on its own and no blended number is reported; a build fails when any applicable family reports a MUST
+failure, and a family reporting `undetermined` does not fail it. Artifacts are recognized as one product by their
+purl, and nothing is inferred about an artifact that was not judged.
+See [Check Families §3.1 and §5](../families.md).
+
+A report MUST name the profile it judged. `lint-report-v1.json` requires `scores.profile`, because an omitted
+profile cannot be told apart from a linter that does not implement profiles: a reader cannot tell a Core pass from
+a Full one, and a tool that targets Core gets failed on checks it never claimed.
+
+**A Core-scoped run reports no Bronze/Silver/Gold grade.** The bands above are defined over the Full set, so a
+grade computed over Core would be a different quantity wearing the same name. The schema refuses a report
+carrying both `profile: "core"` and a `grade`. A Core run answers Core-conforming or not, which the conformance
+score and the MUST-failure list already carry.
+
+A report SHOULD also record the `sha256` and `filename` of the bytes it scored. A score is a claim about one
+specific file, and a version string does not identify one: a wheel rebuilt from the same version is a different
+artifact, and without the digest a report cannot be matched back to what was actually judged.
+
 ## The Checks
 
 ### A. Baseline Conventions (12 points)
@@ -142,6 +161,21 @@ The two profiles share one check corpus and one weighting; Core is a named subse
 | MIRI-CLI-041 | M | Read/write visible | The read-vs-write nature of each command is determinable from `--describe`/`--help` alone | [Landscape §2.2 (anc.dev)](landscape-and-prior-art.md) | 2 |
 | MIRI-CLI-042 | S | Safe retries | Mutations support idempotency keys or optimistic-lock version guards | [Landscape §2.3 (desk) / §2.4 (Docker)](landscape-and-prior-art.md) | 2 |
 | MIRI-CLI-043 | S | Graceful cancellation | SIGINT/SIGTERM cleans up partial state before exit | [Landscape §2.1 P11](landscape-and-prior-art.md) | 1 |
+
+## Extension Checks
+
+Extension checks carry **weight 0** and are reported for health only. They never move a conformance score, and a
+linter MUST report them separately from the weighted set so that neither is mistaken for the other.
+
+The namespace exists so that a rule can be defined and reported before it is weighted. The weighted set sums to
+exactly 100, so funding a new check means taking weight from one that has been scoring real artifacts for
+releases. Doing that for a field no tool emits yet would move every artifact's score to make room for an
+obligation nothing can currently satisfy. An extension check puts the rule on the record, lets a maintainer act on
+it, and leaves the decision to weight it for a release where the evidence of adoption exists.
+
+| # | Level | Check | What it verifies | Reference | Weight |
+|---|---|---|---|---|---|
+| MIRI-CLIX-001 | S | Model use declared | Every command in a `describe-v2` document carries `uses_model`, `false` included (*conditional*: needs a v2 document) | [CLI Spec §6.5](cli-lifecycle-specification.md) / [schema](../../schemas/describe-v2.json) | 0 |
 
 ## Category Summary
 

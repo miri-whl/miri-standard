@@ -1,7 +1,7 @@
 # Miri Standard: Check Families
 
-*Specification Version: 0.1-draft*  
-*Status: Draft. Sections 3, 4 and 5 describe behavior that is proposed and not yet normative.*  
+*Specification Version: 0.2-draft*  
+*Status: Draft. Sections 3 and 5 became normative at 0.10.0. Section 2's `MIRI-MCP` entry remains proposed.*  
 *Created: 2026*
 
 The Miri Standard groups its checks into **families**. A family judges one kind of thing a project ships. The
@@ -23,7 +23,7 @@ does not yet carry. Each is marked where it appears, and section 8 lists the ope
 5. [One verdict for a product that ships several artifacts](#5-one-verdict-for-a-product-that-ships-several-artifacts)
 6. [When each family runs](#6-when-each-family-runs)
 7. [Languages and implementations](#7-languages-and-implementations)
-8. [Open proposals](#8-open-proposals)
+8. [Proposals, settled and open](#8-proposals-settled-and-open)
 
 ## 1. The families at a glance
 
@@ -110,8 +110,6 @@ See [Consumer Conformance](consumption/consumer-conformance.md).
 
 ## 3. Which families apply to a project
 
-*Proposed in 35. The rule below is how the standard intends applicability to work; it is not yet normative.*
-
 One rule covers every project. Look at what it ships, and run the family for each thing:
 
 | If the project ships | Run | As |
@@ -125,11 +123,33 @@ One rule covers every project. Look at what it ships, and run the family for eac
 
 A family never runs because another one did.
 
-**The open question is who decides.** A linter can be told which artifacts a product ships, it can be passed a flag
-per run, or it can look for them. Each has a cost: a declaration can be missing or wrong, a flag makes the result
-depend on who ran it, and discovery has to know where to look. The standard's position elsewhere is that an
-artifact declares and a consumer computes, which argues for a declaration, and would make proposal 31's
-`artifact_kind` and this declaration one mechanism rather than two. Proposal 35 asks for the ruling.
+### 3.1 Who decides: nobody declares a product's artifact list
+
+The question "which families apply to this product" is posed one level too high. **A family applies to an
+artifact, not to a product.** Hand a linter a wheel and `MIRI-PY` applies, because the thing in front of it is a
+wheel. Hand it a command-line program and `MIRI-CLI` applies. Nothing has to be declared or discovered to decide
+that, because the artifact's own kind decides it.
+
+So there is no product-level manifest listing what a product ships, and a linter MUST NOT go looking for one. The
+three options that were weighed all fail in the same way: a declaration can be stale the day an artifact is added,
+a per-run flag makes the verdict depend on who ran the linter, and discovery has to guess where to look and is
+wrong in private distribution. All three try to answer a question the artifacts already answer one at a time.
+
+**A linter judges the artifacts it was given, and says which those were.** It never claims a product conforms; it
+reports that these artifacts were judged and how each scored. A report covering a wheel alone is a true report
+about a wheel, even where the product also ships a server, and it is not a claim about the server. This is the
+rule the standard applies to advisories: declare what you looked at, and leave the verdict to whoever is counting.
+
+**Artifacts of one product are recognized by their purl.** `lifecycle-v1.json` and `describe-v2.json` both require
+`identity.purl` and both describe it as the join key. A wheel and a command line built from one distribution carry
+the same purl, so a linter handed both knows they are one product without being told. Two artifacts distributed
+through different channels carry different purls and are not joined; no mechanism is defined for that case,
+because none exists to serve yet.
+
+One consequence worth stating. `artifact_kind` ([Lifecycle §3.4](python/lifecycle-security-metadata.md)) decides
+how `MIRI-PY` judges a wheel, library or tool. It is **not** the product-level declaration, and nothing should be
+built on it as though it were: it answers a question about one wheel, and the product-level question is answered
+by the purl.
 
 ## 4. Four kinds of project
 
@@ -175,18 +195,30 @@ take `MIRI-MCP` level 2. A read-only discovery server takes level 1 and all of `
 
 ## 5. One verdict for a product that ships several artifacts
 
-*Proposed in 35. Not yet normative.*
-
-A product of the last kind is judged by up to four families. The proposal is that **each family keeps its own score
-and grade, and no blended number is ever reported**. The consumption profiles already argue this way for their own
+A product of the last kind is judged by up to four families. **Each family keeps its own score and grade, and no
+blended number is ever reported.** The consumption profiles already argue this way for their own
 two scales: a single score "would not say which one is broken"
 ([Consumption README](consumption/README.md)). When a wheel reaches Gold beside a server with a broken gate, the
 report shows both, and the maintainer knows which artifact to fix.
 
-From separate grades, a gate follows. The proposal is that **a build fails when any applicable family reports a
-MUST failure**. A family that reports `undetermined`, because a MUST could not be assessed in that run, does not
-fail the gate: the [CLI Linter Checklist](cli/linter-checklist.md) already states that `undetermined` is not
-non-conformance. The grade is still printed, so that nobody reads it as a pass.
+From separate grades, a gate follows. **A build fails when any applicable family reports a MUST failure.** A
+family that reports `undetermined`, because a MUST could not be assessed in that run, does not fail the gate: the
+[CLI Linter Checklist](cli/linter-checklist.md) already states that `undetermined` is not non-conformance. The
+grade is still printed, so that nobody reads it as a pass.
+
+Three further rules make a multi-artifact report readable:
+
+1. **The report names every artifact it judged**, by purl and by the digest of the bytes
+   ([`lint-report-v1.json`](../schemas/lint-report-v1.json) `artifact`). A reader can then tell a product scored
+   whole from a product scored in part, which a blended number would have hidden and a list of grades alone does
+   not say.
+2. **Every family in the report carries its own profile.** A Core run of one family beside a Full run of another
+   is legitimate and common, since the profiles are adoption on-ramps rather than a product-wide setting. A report
+   that omitted them would show two grades meaning different things.
+3. **Nothing is inferred about an artifact that was not judged.** A family absent from the report is a family that
+   did not run, never a family that passed. A gate reading the report MUST treat an absent family as unknown and
+   decide for itself whether to require it, because only the person configuring the gate knows what the product
+   ships.
 
 ## 6. When each family runs
 
@@ -219,22 +251,27 @@ implementation would add nothing a Rust or Go product needs while drifting from 
 experience is that implementations drift from the specification when nothing holds them together: the error codes
 of one implementation have already diverged from the table in the CLI specification (proposal 30).
 
-## 8. Open proposals
+## 8. Proposals, settled and open
 
-The standard owns the families: the IDs, definitions, levels and conditions. Six proposals are open, filed by the
-maintainers of the reference linter after an audit of how fairly it can judge other projects.
+The standard owns the families: the IDs, definitions, levels and conditions. Seven proposals were filed by the
+maintainers of the reference linter after an audit of how fairly it can judge other projects. Five are settled in
+0.10.0 and two remain open.
 
-| Proposal | What it would settle |
-|---|---|
-| [30](https://github.com/miri-whl/miri-standard/issues/30) | The five error codes are a floor, and how a tool adds documented codes of its own |
-| [31](https://github.com/miri-whl/miri-standard/issues/31) | A declared `artifact_kind`, and five `MIRI-PY` checks conditional on a library |
-| [32](https://github.com/miri-whl/miri-standard/issues/32) | `cli-describe-v2`, with `uses_model`, `open_world` and `error_codes` |
-| [33](https://github.com/miri-whl/miri-standard/issues/33) | `MIRI-MCP`, a family for any MCP server |
-| [34](https://github.com/miri-whl/miri-standard/issues/34) | The umbrella: the order the five are needed in |
-| [35](https://github.com/miri-whl/miri-standard/issues/35) | Which families apply to a product, one grade per family, and the gate |
+| Proposal | What it settled, or still would | Status |
+|---|---|---|
+| [30](https://github.com/miri-whl/miri-standard/issues/30) | The five error codes are a floor, and how a tool adds documented codes of its own | Settled in 0.10.0 |
+| [31](https://github.com/miri-whl/miri-standard/issues/31) | A declared `artifact_kind`, and five `MIRI-PY` checks conditional on a library | Settled in 0.10.0 |
+| [32](https://github.com/miri-whl/miri-standard/issues/32) | `describe-v2`, with `uses_model`, `open_world` and `error_codes` | Settled in 0.10.0 |
+| [35](https://github.com/miri-whl/miri-standard/issues/35) | Which families apply to a product, one grade per family, and the gate | Settled in 0.10.0, as §3.1 and §5 above |
+| [37](https://github.com/miri-whl/miri-standard/issues/37) | A wheel no index distributes can still carry a truthful purl | Settled in 0.10.0 |
+| [33](https://github.com/miri-whl/miri-standard/issues/33) | `MIRI-MCP`, a family for any MCP server | Open, planned for 0.11.0 |
+| [34](https://github.com/miri-whl/miri-standard/issues/34) | The umbrella: the order the proposals are needed in | Open until 33 lands |
 
-Two smaller points travel with them. A lint report SHOULD record the SHA-256 and filename of the artifact it
-judged, so that two reports can be tied to the same bytes; `lint-report-v1`'s `artifact` object is open and
-declares no properties at all today. And the error code table lives in the CLI specification, where a server that
-ships no command line would still be bound by it; proposal 33 asks whether to cite it from there or to move it to
-a section both families can share.
+Two smaller points travelled with them and are also settled. A lint report now names the profile it judged and
+SHOULD record the SHA-256 and filename of the bytes, so that two reports can be tied to the same artifact. And the
+error code table has moved out of the CLI specification, where a server shipping no command line would still have
+been bound by a document about command lines, into [The Error Envelope](error-envelope.md), which both families
+cite.
+
+`MIRI-MCP` is what remains. Its eleven checks need definitions and weights before the family can be scored, and
+until they exist the row for it in §1 says proposed rather than a count that could be mistaken for a corpus.
