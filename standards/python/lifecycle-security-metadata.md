@@ -1,6 +1,6 @@
 # Miri Standard: Package Lifecycle and Security Metadata (Python)
 
-*Specification Version: 0.2-draft*
+*Specification Version: 0.3-draft*
 *Status: Draft*
 *Created: 2026*
 
@@ -83,6 +83,7 @@ Miri-specific configuration, never hand-maintained per release.
   "$schema": "https://miri-whl.github.io/schemas/lifecycle-v1.json",
   "miri_lifecycle_version": "0.1",
   "generated_at": "2026-08-18T12:00:00Z",
+  "artifact_kind": "library",
 
   "identity": {
     "purl": "pkg:pypi/example-package@2.1.0",
@@ -121,9 +122,10 @@ Miri-specific configuration, never hand-maintained per release.
 
 | Field | Required | Meaning |
 |---|---|---|
+| `artifact_kind` | No | `"library"` (the default) or `"tool"`. Decides whether the five library checks apply (§3.4). Absent means `library`. |
 | `identity.purl` | Yes | Package URL including version. The join key for all advisory lookups. |
 | `identity.distribution` | Yes | `"open-source"` or `"private"`. Signals which defaults in §4/§5 apply. |
-| `identity.registry` | Yes | The index this artifact is published to. An agent finding a mismatch with the installed origin should treat the package as untrusted (dependency-confusion signal). |
+| `identity.registry` | Yes | The channel this artifact is published through: an index, or for a `pkg:generic` purl the repository the wheel is built from (§3.5). An agent finding a mismatch with the installed origin should treat the package as untrusted (dependency-confusion signal). |
 | `advisory_sources[]` | Yes | Ordered list of OSV-compatible query endpoints authoritative for this package. At least one entry. |
 | `advisory_sources[].type` | Yes | `"osv"` (public OSV.dev), `"osv-internal"` (private endpoint serving OSV-schema records), or `"osv-local"` (path/URL to an offline OSV database archive). |
 | `update_check` | Yes | Where to learn the latest published version. `type`: `"pypi-json"` or `"pep700-index"` for private indexes supporting PEP 691/700. |
@@ -184,6 +186,68 @@ Emerging prior art:
 Consumers therefore handle EOL at three levels, each with its own mechanism: the **package itself** via `support` (read
 locally, no network); **direct dependencies** via their own `lifecycle.json`/`support` blocks; **bundled components**
 via the SBOM-purl join against external EoL sources (above).
+
+### 3.4 Artifact Kind
+
+The `MIRI-PY` family was written for a library: a wheel whose point is an API another program imports. Five of its
+checks judge that API and the material that teaches an agent to call it. A wheel that ships a command-line program
+or an MCP server and asks nobody to import it has no such API, so those five measure an absence rather than a
+defect.
+
+`artifact_kind` says which it is. The value is `"library"` or `"tool"`, and **absent means `library`**, as does an
+absent `lifecycle.json`. Every wheel published before this field existed therefore scores exactly as it did.
+
+| Value | What it means | What follows |
+|---|---|---|
+| `library` | Code another program imports and calls | All `MIRI-PY` checks apply |
+| `tool` | A program people and agents drive, with no import API it asks anyone to use | `MIRI-PY-007`, `008`, `014`, `015` and `036` are **excluded** |
+
+Four rules govern it:
+
+1. **A tool's five checks are excluded, not passed.** An excluded check leaves the numerator and the denominator
+   alike, so a tool is scored out of the weight that applies to it. Scoring them as passed would let a wheel earn
+   weight for shipping nothing, which is the rule the checklist states as not-applicable-is-not-a-pass. A linter
+   MUST report which checks it excluded and why.
+2. **A wheel that ships both is a library.** The import API is a surface it offers, and those five checks judge
+   that surface. The command line does not excuse it.
+3. **The kind is declared, never inferred.** A linter MUST NOT read it off an entry point, a module layout, or a
+   name. An inferred kind makes a score depend on the linter rather than the artifact, and two conformant linters
+   must reach the same verdict on the same wheel.
+4. **Declaring `tool` exempts a wheel from nothing else.** The remaining `MIRI-PY` checks still apply, and the tool's
+   command line is judged by `MIRI-CLI` in its own right. A product that ships a wheel and a command line is one
+   product in two families, joined by its purl; see [Check Families](../families.md).
+
+A tool's own declaration document is the describe document rather than `lifecycle.json` where the artifact has no
+wheel at all. The field name and its values are the same in both, so a product declares its kind once per artifact
+and in one vocabulary.
+
+### 3.5 Wheels No Index Distributes
+
+A purl states the **actual distribution channel**, which for most wheels is a Python index and so `pkg:pypi`. A
+private tool that people install with `pipx install git+https://...` has no index: pipx builds the wheel from the
+repository, and the repository is the channel. The CLI specification has always allowed for this, using
+`pkg:generic/<org>/<name>@<version>?repository_url=<repo URL>` for direct distribution (§3.1 of that document and
+§8.1 for the private case).
+
+A wheel distributed that way declares the same thing:
+
+| Field | Index-distributed | Repository-distributed |
+|---|---|---|
+| `identity.purl` | `pkg:pypi/<name>@<version>` | `pkg:generic/<org>/<name>@<version>?repository_url=<repo URL>` |
+| `identity.registry` | The index URL | The repository URL |
+| `update_check.type` | `pypi-json` or `pep700-index` | `vcs-tags` |
+
+Two rules follow. A `pkg:generic` purl MUST carry a `repository_url` qualifier, because without it the purl names
+no channel and the advisory join it exists for has nothing to join against. And the purl and the update check MUST
+name the same channel: declaring `vcs-tags` beside a `pkg:pypi` purl tells a consumer to learn the latest version
+from somewhere the artifact does not come from.
+
+This matters beyond tidiness. Under [Check Families](../families.md) a product's artifacts are one product because
+they share a purl. A tool that ships a command line and a wheel from one repository could not satisfy both
+families at once while the wheel checks demanded an index and the CLI checks accepted the repository: the two
+artifacts would have had to carry different purls, and nothing could tell they were one product. The restriction
+was never in `lifecycle-v1.json`, whose purl pattern has always admitted any type; it lived in the check text
+alone, which attributed it to the schema. Reported as issue 37.
 
 ## 4. Open Source Packages
 

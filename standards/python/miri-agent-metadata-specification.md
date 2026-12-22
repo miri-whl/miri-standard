@@ -504,6 +504,12 @@ source defaults (PyPI + public OSV), the private/internal package requirements (
 OSV-schema advisory sources), and the relationship to PEP 770 SBOMs. Like all files in this directory, it MUST be
 generated at build time.
 
+It also carries `artifact_kind`, which says whether this wheel is a `library` or a `tool`
+([Lifecycle §3.4](lifecycle-security-metadata.md)). The field decides whether five checks in this specification's
+family apply: a wheel that ships a command line or an MCP server and asks nobody to import it has no API for
+`MIRI-PY-007`, `008`, `014`, `015` and `036` to judge, so those are excluded rather than failed. Absent means
+`library`, so a wheel that declares nothing is judged exactly as it was before the field existed.
+
 ### 4.7 changelog.json (Version-Dependent)
 
 **Purpose**: Machine-readable release history, so that "what was fixed" has a home a consumer's tooling can read.

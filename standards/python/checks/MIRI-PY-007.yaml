@@ -8,7 +8,7 @@ added_in: 0.1-draft
 level: MUST
 category: Agent Metadata Core
 weight: 5
-conditional: false
+conditional: true
 conformance_tier: T1
 tiers:
   T0:
@@ -32,6 +32,12 @@ rationale: 'Agent Metadata §4.1 defines sdk-manifest.json as the agent''s subst
   code, and the defect reproduces at machine speed across every consumer of the package instead of surfacing in one developer''s
   editor. Schema validation at build time is the cheapest point to stop that class of error.'
 fires_when:
+- 'APPLICABILITY. This check applies only to a library. A wheel is a library when its `lifecycle.json` declares
+  `artifact_kind: "library"`, declares no `artifact_kind`, or is absent altogether. A wheel declaring
+  `artifact_kind: "tool"` EXCLUDES this check from the numerator and the denominator alike, and the linter MUST
+  report the exclusion and its reason. The predicate is read from the declaration only: a linter MUST NOT infer
+  the kind from an entry point, a module layout, or a name, because an inferred kind makes the score depend on
+  the linter. A wheel that ships both a command line and an import API is a library'
 - '`agent-metadata/sdk-manifest.json` is absent from the wheel'
 - The document fails validation against sdk-manifest-v1.json (any of sdk_version, generated_at, miri_version, quick_reference,
   api_index missing)

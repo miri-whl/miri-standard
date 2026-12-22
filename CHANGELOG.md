@@ -15,6 +15,22 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **BREAKING. A wheel can declare it is a tool, and five library checks stop applying to it.**
+  `lifecycle.json` gains `artifact_kind`, `"library"` or `"tool"`, specified at Lifecycle §3.4 and carried in
+  `lifecycle-v1.json`. `MIRI-PY-007`, `008`, `014`, `015` and `036` judge the import API a library offers. A wheel
+  that ships a command line or an MCP server and asks nobody to import it has no such API, so those five measure
+  an absence rather than a defect; they are now `conditional` and a tool **excludes** them from the numerator and
+  the denominator alike.
+
+  Breaking because `lifecycle-v1.json` closes `additionalProperties`: a consumer pinned to the 0.9.0 schema
+  rejects a wheel that declares the field. Nothing else moves. Absent means `library`, an absent `lifecycle.json`
+  means library, and a wheel that ships both a command line and an import API is a library, so every wheel
+  published before this scores exactly as it did. The kind is declared and never inferred: reading it off an entry
+  point or a module layout would make a score depend on the linter rather than the artifact.
+
+  Reported as issue 31 by the reference linter's maintainers, who built a tool wheel, scored it at 60, and found
+  all five failures were for shipping nothing a tool is asked to ship.
+
 - **The error envelope is its own specification, and the five codes are a floor.** `standards/error-envelope.md`
   defines the failure response every Miri artifact with a machine channel emits, validated by
   `schemas/error-envelope-v1.json`. The envelope had lived in the CLI specification since 0.1, and the Discovery
@@ -56,6 +72,32 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   rather than written as settled.
 
 ### Fixed
+
+- **Three Python checks demanded an index that a wheel installed from git does not have.** `MIRI-PY-019` fired
+  when a purl "fails the `pkg:pypi/...` pattern of `lifecycle-v1.json`". That schema's pattern is
+  `^pkg:[a-z][a-z0-9.+-]*/.+@.+` and has always admitted any purl type, so the check attributed to the schema a
+  restriction the schema never imposed. `020` rejected anything but an installable index URL as `registry`, and
+  `023` accepted only an index endpoint for `update_check`.
+
+  A private tool installed with `pipx install git+https://...` has no index: pipx builds the wheel from the
+  repository, and the repository is the channel. The CLI specification has always covered that case with
+  `pkg:generic` and a `repository_url` qualifier. Lifecycle §3.5 now says a wheel declares it the same way, `019`
+  and `020` accept it, `update_check` gains a `vcs-tags` type, and `023` requires that the purl and the update
+  check name the same channel.
+
+  This was load-bearing rather than cosmetic. Under the families map a product's artifacts are one product because
+  they share a purl, so a tool shipping a command line and a wheel from one repository could not satisfy both
+  families at once: the wheel checks demanded an index while the CLI checks accepted the repository, and the two
+  artifacts would have had to carry different purls. Reported as issue 37, whose authors had been advising
+  adopters to stand up an index purely to pass the checks.
+
+- **The Python checklist said five checks were both conditional and capability-gated, and there were six.** The
+  figure predates this release: `MIRI-PY-005`, `009`, `030`, `034`, `035` and `043` already carried both a
+  `conditional` flag and a `requirements` entry. Making `015` and `036` conditional takes it to eight, which is
+  what the text now says. The neighboring claim that none of the three execution-gated MUSTs is conditional was
+  true when written and is not any more, so the default-posture passage is rewritten: a tool-shaped wheel now
+  **excludes** `015` and `036` rather than forfeiting them, and forfeits only `040`. Conformance is still
+  `undetermined` in that posture, because one forfeited MUST is enough.
 
 - **The Discovery Contract's error table claimed the standard codes were available alongside its own, and they
   were not.** §4.3 read "contract-specific codes, alongside the CLI Spec §2.6 standard codes", while

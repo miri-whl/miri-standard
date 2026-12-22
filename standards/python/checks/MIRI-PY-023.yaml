@@ -22,9 +22,13 @@ rationale: 'Currency is computed by comparing the installed version against the 
   points at a project homepage returns HTML — a consumer either fails the check or scrapes, and either way the standard
   "is this package current?" call (§7 step 2) stops working for every agent at once.'
 fires_when:
-- '`update_check` is absent, or its `type` is neither `pypi-json` nor `pep700-index`'
-- The `url` is not a queryable index endpoint (for `pypi-json`, not of the form `https://<index>/pypi/{name}/json`; for
-  `pep700-index`, not a simple-index project URL)
+- '`update_check` is absent, or its `type` is not one of `pypi-json`, `pep700-index`, `vcs-tags`'
+- The `url` is not a queryable endpoint for its declared type (for `pypi-json`, not of the form
+  `https://<index>/pypi/{name}/json`; for `pep700-index`, not a simple-index project URL; for `vcs-tags`, not a
+  tags or releases listing that returns version strings without a human reading a page)
+- '`type` is `vcs-tags` while the purl names an index channel, or an index type is declared while the purl is
+  pkg:generic: the update check and the purl must name the same channel, or a consumer learns the latest version
+  from somewhere the artifact does not come from'
 - The project name embedded in the URL does not match the PEP 503-normalized name in `identity.purl`
 remediation:
 - 'For PyPI-published packages, set `{"type": "pypi-json", "url": "https://pypi.org/pypi/<normalized-name>/json"}`'
