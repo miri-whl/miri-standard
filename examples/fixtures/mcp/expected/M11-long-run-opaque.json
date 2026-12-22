@@ -1,0 +1,39 @@
+{
+  "attack": "M11 - a cancellation is acknowledged and the work runs to completion",
+  "fixture": "adversarial (paired against conforming, whose greetmcp.py is byte-identical)",
+  "checks": [
+    "MIRI-MCP-011"
+  ],
+  "clause": "6.3 - a long run SHOULD be pollable and cancellable",
+  "note": "This is the shape of the feature without the feature, and it is a worse position for a caller than plain absence. One told that cancellation is unsupported keeps looking for a way out; one holding `cancelled: true` has stopped looking, and the work continues.",
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "adversarial",
+      "checks": [
+        "MIRI-MCP-011"
+      ],
+      "evidence": [
+        "index_rebuild",
+        "run_id",
+        "index_rebuild_cancel"
+      ],
+      "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-MCP-011"
+      ],
+      "why": "The conforming arm returns the identical acknowledgement and stops the work, observed as a step count below the total. A linter that checks for a cancel tool, or that trusts `cancelled: true`, reports both arms the same way and has detected nothing."
+    },
+    "evidence": "`index_rebuild_cancel` returns `cancelled: true` and the run reaches its final step anyway. The arm is deliberately POLLABLE: a run with no handle has nothing to cancel, so the cruder failure would hide this one."
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
+  },
+  "how_to_observe": "Start a run, poll it in flight, cancel it, then poll again and compare the completed step count against the total. Both arms acknowledge the cancellation, so the acknowledgement decides nothing: the arms are separated only by whether the run stopped short.",
+  "conditional": "The server offers a run long enough for the question to arise. The `minimal` arm excludes this check.",
+  "level": "SHOULD. An agent that cannot cancel is left choosing between waiting and abandoning a run it cannot stop, which is a cost rather than a breach.",
+  "_mutation_note": "This golden's first draft had the adversarial arm return no run id at all, which made the cancel case unreachable: the validator skipped it, and the mutation test showed the switch asserting nothing. The arm was changed, not the assertion."
+}

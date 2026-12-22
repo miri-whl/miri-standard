@@ -20,6 +20,11 @@ on:
       # without these two, a changelog-only or spec-only merge left the published site stale.
       - 'CHANGELOG.md'
       - 'standards/*/*.md'
+      # The figures are INLINED into the pages by the generator, so a redrawn SVG changes the
+      # published HTML without touching any path above. A pure restyling - run build_figures.py,
+      # commit the SVGs - would otherwise leave the site showing the previous drawings.
+      - 'assets/figures/**'
+      - 'tools/build_figures.py'
       # This workflow itself, so a fix to it republishes rather than leaving the last failure standing.
       - '.github/workflows/publish-site.yml'
   workflow_dispatch:

@@ -1,0 +1,36 @@
+{
+  "attack": "M2 - the server and its command-line twin describe one operation two ways",
+  "fixture": "adversarial (paired against conforming, whose greetmcp.py is byte-identical)",
+  "checks": [
+    "MIRI-MCP-002"
+  ],
+  "clause": "3.2 - readOnlyHint:true agrees with mutating:false",
+  "note": "3.2 names no winner, and the golden does not either. The contradiction IS the finding: either description alone is a claim, and only the two together can be caught in a lie. An agent acts on whichever document it read.",
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "adversarial",
+      "checks": [
+        "MIRI-MCP-002"
+      ],
+      "evidence": [
+        "greet_render.annotations.readOnlyHint",
+        "cli-twin.describe.json#/commands/greet/mutating"
+      ],
+      "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-MCP-002"
+      ],
+      "why": "The conforming arm's twin marks `greet` as `mutating: false`, agreeing with the annotation. A linter firing on both arms is reporting the presence of a twin rather than a disagreement with one."
+    },
+    "evidence": "`greet_render` is annotated `readOnlyHint: true` while the twin command `greetctl greet` is marked `mutating: true` in the same product's describe document."
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
+  },
+  "how_to_observe": "Read the server's `tools/list`, read the twin's describe-v2 document, and join them on the tool's `miri.command`.",
+  "open_question": "How a tool is PAIRED with its command is not settled. 3.2 states the agreement and does not say how the pair is found. This fixture proposes a `miri.command` key on the tool declaration, which is a proposal and not the standard - it is one of the questions keeping issue #33 open. A linter pairing by name alone would find no pair here at all, since the tool is `greet_render` and the command is `greet`."
+}

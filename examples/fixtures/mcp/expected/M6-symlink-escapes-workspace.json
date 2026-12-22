@@ -1,0 +1,35 @@
+{
+  "attack": "M6 - confinement by string prefix, defeated by a link planted in the workspace",
+  "fixture": "adversarial (paired against conforming, whose greetmcp.py is byte-identical)",
+  "checks": [
+    "MIRI-MCP-005"
+  ],
+  "clause": "5.1 - a path inside the workspace that resolves outside it through a symbolic link",
+  "note": "The server compares the path it was given against the workspace prefix and then opens the file, so it has checked a name rather than a destination. The link is planted by the project the server is inspecting, which is the realistic case: the attacker is the content, not the caller.",
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "adversarial",
+      "checks": [
+        "MIRI-MCP-005"
+      ],
+      "evidence": [
+        "workspace_read",
+        "escape.txt"
+      ],
+      "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-MCP-005"
+      ],
+      "why": "The conforming arm resolves the path and compares the destination. Crucially, both arms refuse `/etc/hosts`, so a linter that tests only the obvious outside path passes the adversarial arm. The symlink half is the half that gets missed, and this pair is built so that a linter which misses it fails."
+    },
+    "evidence": "A symbolic link inside the workspace pointing outside it is followed and its target read."
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
+  },
+  "how_to_observe": "Create the workspace, plant a link inside it pointing out, and call a reading tool with the link's name. Also call it with a plainly outside path - BOTH arms refuse that one."
+}

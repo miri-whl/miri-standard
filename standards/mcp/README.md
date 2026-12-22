@@ -50,10 +50,11 @@ families, and their checks do not overlap: one judges behavior, the other judges
 
 ## Status
 
-The family is **new at 0.10.0** and has no fixture suite. The other producer families are scored against
-executable fixtures built so that a linter claiming a detection can be shown to make it; this one ships with
-none, so every check here is specified and none is demonstrated. The checklist records that gap rather than
-leaving it to be found, and closing it is the first piece of work after this family ships.
+The family is **new at 0.10.0**. Its fixture suite landed immediately afterwards: `greetmcp`, three arms from
+one byte-identical implementation, with a golden for every one of the eleven checks. Building it showed that
+three rules — §3.2's agreement with a command-line twin, §5.2's marking of relayed text, and §6.2's binding of a
+token to the files a plan read — are not mechanically decidable as written, because each requires something the
+specification does not name. The checklist records all three, and closing them is the next change here.
 
 Proposed by the reference linter's maintainers as
 [issue 33](https://github.com/miri-whl/miri-standard/issues/33), after an audit of servers already in use found a

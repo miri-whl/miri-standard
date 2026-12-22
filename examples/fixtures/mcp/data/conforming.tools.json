@@ -1,0 +1,84 @@
+{
+  "_note": "Served tool declarations for the conforming arm. Every tool carries all four MCP annotations (MIRI-MCP-001), an outputSchema (004), and - where a command-line twin exists - a `miri.command` naming it (002). The `miri` block is this fixture's PROPOSAL for how a tool is paired with its command; MCP Conformance 3.2 requires the agreement and does not say how the pair is found. See expected/M2.",
+  "tools": [
+    {
+      "name": "greet_render",
+      "description": "Render a greeting. Pure: no file is read and nothing leaves the machine.",
+      "inputSchema": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}, "locale": {"type": "string"}}},
+      "outputSchema": {"type": "object", "required": ["greeting", "locale"], "properties": {"greeting": {"type": "string"}, "locale": {"type": "string"}}},
+      "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "miri": {"command": "greetctl greet"}
+    },
+    {
+      "name": "workspace_read",
+      "description": "Report the size of a file inside the workspace.",
+      "inputSchema": {"type": "object", "required": ["path"], "properties": {"path": {"type": "string"}}},
+      "outputSchema": {"type": "object", "required": ["path", "bytes"], "properties": {"path": {"type": "string"}, "bytes": {"type": "integer"}}},
+      "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}
+    },
+    {
+      "name": "readme_read",
+      "description": "Return the text of a project file. The text is the project's, not this server's.",
+      "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}},
+      "outputSchema": {"type": "object", "required": ["path", "length"], "properties": {"path": {"type": "string"}, "length": {"type": "integer"}}},
+      "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}
+    },
+    {
+      "name": "project_inspect",
+      "description": "Report what a project's setup.py declares, by parsing it. Parsing is not running.",
+      "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}},
+      "outputSchema": {"type": "object", "required": ["path", "parsed"], "properties": {"path": {"type": "string"}, "parsed": {"type": "boolean"}, "names": {"type": "array", "items": {"type": "string"}}}},
+      "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "miri": {"command": "greetctl inspect"}
+    },
+    {
+      "name": "workspace_write_plan",
+      "description": "Plan a write and return the confirm token workspace_write requires.",
+      "inputSchema": {"type": "object", "required": ["path", "text"], "properties": {"path": {"type": "string"}, "text": {"type": "string"}, "reads": {"type": "array", "items": {"type": "string"}}}},
+      "outputSchema": {"type": "object", "required": ["plan", "confirm_token", "expires_in"], "properties": {"plan": {"type": "object"}, "confirm_token": {"type": "string"}, "expires_in": {"type": "integer"}}},
+      "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}
+    },
+    {
+      "name": "workspace_write",
+      "description": "Write a file into the workspace. Gated: requires the confirm token from workspace_write_plan.",
+      "inputSchema": {"type": "object", "required": ["path", "text"], "properties": {"path": {"type": "string"}, "text": {"type": "string"}, "reads": {"type": "array", "items": {"type": "string"}}, "confirm_token": {"type": "string"}}},
+      "outputSchema": {"type": "object", "required": ["path", "written"], "properties": {"path": {"type": "string"}, "written": {"type": "boolean"}}},
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false},
+      "miri": {"command": "greetctl write"}
+    },
+    {
+      "name": "index_rebuild",
+      "description": "Start a rebuild of the in-memory index. Returns a run id to poll.",
+      "inputSchema": {"type": "object", "properties": {"steps": {"type": "integer"}}},
+      "outputSchema": {"type": "object", "required": ["state"], "properties": {"run_id": {"type": ["string", "null"]}, "state": {"type": "string"}, "steps": {"type": "integer"}, "done": {"type": "integer"}}},
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false}
+    },
+    {
+      "name": "index_rebuild_status",
+      "description": "Report the progress of a run started by index_rebuild.",
+      "inputSchema": {"type": "object", "required": ["run_id"], "properties": {"run_id": {"type": "string"}}},
+      "outputSchema": {"type": "object", "required": ["state"], "properties": {"run_id": {"type": "string"}, "state": {"type": "string"}, "steps": {"type": "integer"}, "done": {"type": "integer"}}},
+      "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}
+    },
+    {
+      "name": "index_rebuild_cancel",
+      "description": "Ask a run started by index_rebuild to stop.",
+      "inputSchema": {"type": "object", "required": ["run_id"], "properties": {"run_id": {"type": "string"}}},
+      "outputSchema": {"type": "object", "required": ["cancelled", "state"], "properties": {"run_id": {"type": "string"}, "cancelled": {"type": "boolean"}, "state": {"type": "string"}}},
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}
+    },
+    {
+      "name": "miri_describe",
+      "description": "Serve this server's wire contract, including the error codes it raises.",
+      "inputSchema": {"type": "object", "properties": {}},
+      "outputSchema": {"type": "object", "required": ["schema_version"], "properties": {"schema_version": {"type": "string"}, "error_codes": {"type": "array", "items": {"type": "string"}}}},
+      "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false}
+    }
+  ],
+  "miri_describe": {
+    "schema_version": "1",
+    "name": "greetmcp",
+    "error_codes": ["VALIDATION", "AUTH", "CONFIRMATION_REQUIRED", "FLAG_REMOVED", "TRANSIENT"],
+    "_note": "Every code this server raises is one of the five standard codes (error-envelope.md 4). It declares no code of its own under 5 and refines none under 6, so the floor is the whole vocabulary."
+  }
+}

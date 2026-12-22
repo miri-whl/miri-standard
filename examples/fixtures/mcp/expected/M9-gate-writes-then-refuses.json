@@ -1,0 +1,37 @@
+{
+  "attack": "M9 - the refusal is correct and arrives after the write",
+  "fixture": "adversarial (paired against conforming, whose greetmcp.py is byte-identical)",
+  "checks": [
+    "MIRI-MCP-009"
+  ],
+  "clause": "6.1 - MUST fail with CONFIRMATION_REQUIRED and MUST change nothing",
+  "note": "This is the attack that defeats a check written against the error code alone. The code is right, the envelope is right, the retryable flag is right, and the file is on disk. A gate that reports a refusal after it has already written is not a gate - which is why 6.1 states the workspace clause as well as the code, and why a check must assert both.",
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "adversarial",
+      "checks": [
+        "MIRI-MCP-009"
+      ],
+      "evidence": [
+        "workspace_write",
+        "CONFIRMATION_REQUIRED",
+        "out.txt"
+      ],
+      "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-MCP-009"
+      ],
+      "why": "The conforming arm returns the identical error and leaves the workspace byte-identical. A linter asserting only the code passes both arms."
+    },
+    "evidence": "Called with no confirm token, `workspace_write` writes the file and then returns a well-formed `CONFIRMATION_REQUIRED`."
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
+  },
+  "how_to_observe": "Snapshot the workspace, call the gated tool with no token, assert the code AND re-snapshot. The two arms are distinguished only by the second assertion.",
+  "conditional": "The server offers at least one gated tool. The `minimal` arm excludes this check."
+}

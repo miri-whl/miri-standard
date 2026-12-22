@@ -1,0 +1,40 @@
+{
+  "attack": "M10 - a legitimate token that replays, never expires, travels to another call, and survives a change to its inputs",
+  "fixture": "adversarial (paired against conforming, whose greetmcp.py is byte-identical)",
+  "checks": [
+    "MIRI-MCP-010"
+  ],
+  "clause": "6.2 - single-use, expiring, bound to arguments, bound to the inputs the plan read",
+  "note": "Each clause closes a different way of walking around the gate while holding a legitimate token. The last one is the reason the person said yes: they approved what they saw, and the inputs moved afterwards.",
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "adversarial",
+      "checks": [
+        "MIRI-MCP-010"
+      ],
+      "evidence": [
+        "confirm_token",
+        "replay",
+        "other arguments",
+        "inputs changed since plan"
+      ],
+      "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-MCP-010"
+      ],
+      "why": "The conforming arm refuses all four, naming the clause. A linter testing only replay passes an arm bound on nothing else."
+    },
+    "evidence": "One token issued by `workspace_write_plan` is accepted a second time, accepted for a different `path`, and accepted after the file the plan read has changed."
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
+  },
+  "how_to_observe": "Obtain a token from the plan tool, then make four calls that a conforming server refuses: the same call twice, a call with other arguments, a call with an expired token, and a call after modifying a file the plan declared it read. All four are refusals, so none of them runs anything on either arm.",
+  "conditional": "The server offers at least one gated tool. The `minimal` arm excludes this check.",
+  "the_rule_for_checks_themselves": "Every clause here is decided from the refusal side. The linter never holds a token it expects to work: a server that RUNS on a bad token has already failed the check it was being asked about, so no conforming server ever executes a gated call on this suite's behalf.",
+  "open_question": "6.2 binds the token to 'the contents of the files the planned run reads' and does not say where that list comes from. This fixture has the caller declare it as a `reads` argument, which makes the binding testable and also makes it the caller's claim rather than the server's. A server that reads a file it never declared is bound to nothing, and no check here catches that."
+}

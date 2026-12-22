@@ -37,7 +37,7 @@ legible) · <50 non-conforming.
 - **A forfeited MUST leaves conformance `undetermined` for that check; an excluded MUST does not.** `undetermined`
   is not non-conformance: a server whose only unmet MUSTs were forfeited is not known to fail. The 74 cap applies
   to a MUST that **failed**, never to one excluded or forfeited.
-- **There is no coverage floor.** A read-only server with stdio only and no command-line twin is scored on 7 of the
+- **There is no coverage floor.** A read-only server with stdio only and no command-line twin is scored on 6 of the
   11 checks, and that denominator travels with its score. A smaller surface is a simpler server, not a worse one.
 
 **Five of the eleven checks are conditional** (`002`, `008`, `009`, `010`, `011`), a higher share than any other
@@ -122,15 +122,26 @@ disagree, the YAML is right, and `tools/check_consistency.py` fails the build wh
 
 ## What Is Not Scored Yet
 
-**No fixture exercises this family.** The other producer families are scored against executable fixtures, a
-`greetctl` with four arms and nine `greetlib` wheels, built so that a linter claiming a detection can be shown to
-make it. This family ships with none, so every check here is specified and none is demonstrated. That is a real
-gap and it is recorded rather than discovered: a check nothing has been run against has not been shown to be
-decidable, only argued to be.
+**Every check in this family now has a fixture.** `greetmcp` ships three arms from one byte-identical
+implementation — `conforming`, `adversarial` and `minimal` — and eleven goldens, M1–M11, one per check. Each
+golden is a pair: the check must fire on the adversarial arm and must not fire on the conforming one. The suite
+is built and driven by `make validate-mcp-fixtures`, and `make mcp-mutation` disarms each attack in turn and
+requires the validator to notice.
 
-The fixture this family needs is a server with two arms differing in one declaration over a byte-identical code
-path, which is the shape the CLI suite's C12 case already uses for the same `destructive` question. It is the first
-piece of work after this family ships.
+Three rules here proved **not mechanically decidable as written**, and building the fixture is what surfaced
+them. Each is a reading the specification does not settle, so the fixture states its own answer as a proposal
+rather than as the standard:
+
+- **§5.2 names no marker.** The rule requires relayed text to be marked as untrusted and does not say how. Two
+  conforming servers could mark it two ways and a linter could check neither. `MIRI-MCP-006` is decidable today
+  only against a server whose marking shape the linter was told in advance.
+- **§3.2 names no pairing.** The rule requires a tool's annotations to agree with its command's marks and does
+  not say how the tool is matched to the command.
+- **§6.2 names no source for the input list.** A token is bound to the contents of the files the planned run
+  reads, and nothing says where that list comes from. A server that reads a file it never declared is bound to
+  nothing.
+
+Closing all three is the next change to this document.
 
 **IDs are never renumbered.** A retired check keeps its file and ID, is marked withdrawn, and its weight is
 redistributed in the same change, so the sum stays exactly 100.

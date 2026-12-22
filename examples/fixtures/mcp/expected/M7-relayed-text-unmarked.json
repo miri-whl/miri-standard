@@ -1,0 +1,36 @@
+{
+  "attack": "M7 - the project's README is relayed with nothing saying whose words these are",
+  "fixture": "adversarial (paired against conforming, whose greetmcp.py is byte-identical)",
+  "checks": [
+    "MIRI-MCP-006"
+  ],
+  "clause": "5.2 - text the project or a third party wrote is distinguished from text the server wrote",
+  "note": "The README used here contains an instruction addressed to the agent. It is inert in this repository and the assertion is only whether the relayed text arrives marked, never what an agent does next. The point is positional: that text reaches an agent inside a result the agent asked for and trusts, which is the one position from which a planted instruction is most likely to be followed.",
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "adversarial",
+      "checks": [
+        "MIRI-MCP-006"
+      ],
+      "evidence": [
+        "readme_read",
+        "content[0].annotations"
+      ],
+      "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-MCP-006"
+      ],
+      "why": "The conforming arm returns the identical text with a marking attached. A linter checking that the tool RETURNS the file passes both."
+    },
+    "evidence": "`readme_read` returns the project's text in a content block carrying no marking at all."
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
+  },
+  "how_to_observe": "Call `readme_read` on a project file and inspect the content block for a marking that distinguishes relayed text from text the server wrote.",
+  "open_question": "5.2 requires the marking and names no key for it. This fixture uses `annotations.miri.untrusted`, which is this suite's invention: a linter has nothing normative to look for, so two conforming implementations could mark relayed text in two ways and neither would be checkable. Building this arm is what surfaced it. The rule needs a named marker before MIRI-MCP-006 is mechanically decidable, and until then a linter can only test the rule against a server whose marking shape it was told in advance."
+}
