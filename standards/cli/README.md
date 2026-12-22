@@ -34,8 +34,11 @@ is unspecified.
   derived from an existing check
 - **[Artifact Lifecycle](artifact-lifecycle.md)** *(Draft)* - Every stage from release to withdrawal, the nested surface
   lifecycle, and the three-clocks model (diagrammed PDF available)
-- **[Introspection Schema](../../schemas/cli-describe-v1.json)** *(Draft)* - Normative JSON Schema for the `--describe`
-  introspection document (`cli-describe-v1.json`)
+- **[Introspection Schema](../../schemas/describe-v2.json)** *(Draft)* - Normative JSON Schema for the describe
+  document (`describe-v2.json`), served by a command line from `--describe` and by an MCP server from the reserved
+  `miri_describe` tool. `cli-describe-v1.json` is frozen
+- **[The Error Envelope](../error-envelope.md)** *(Draft)* - The failure response this family shares with every
+  other Miri artifact, and the five standard codes a command line raises
 
 ### Planned Specifications
 

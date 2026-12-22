@@ -15,6 +15,35 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **`describe-v2.json`: three per-command declarations, and the schema loses its `cli-` prefix.** A command
+  object gains `uses_model`, `open_world` and `error_codes`; `open_world` is available per flag too, for a command
+  that is local until a flag sends it out. `cli-describe-v1.json` closed its command and flag objects with
+  `additionalProperties: false`, so none of them could be added without a new version. v1 stays published and
+  frozen, and a tool moves by changing its `$schema` and emitting `schema_version` `"2"`.
+
+  `uses_model` lets a consumer keep model calls out of anything that must be deterministic, and a tool that calls
+  no model SHOULD declare `false` rather than omit it, for the reason §4.1 of the Discovery Contract gives for
+  `truncated` and `matched`: an omission cannot be told apart from a tool that never considered the question.
+  `open_world` is the counterpart of MCP's `openWorldHint`, so a check can compare a server's annotations against
+  the same tool's command-line description instead of trusting whichever it read first. `error_codes` takes a bare
+  string in the common case, and an object carrying `refines` where a tool narrows one of the five.
+
+  **The rename happens now because this is the only moment it is free.** A server that ships no command line
+  should not validate against a file called `cli-describe`, and adopting v2 already requires changing `$schema`,
+  so a later rename would cost a second migration. Reported as issue 32; the `destructive` clarification filed
+  with it shipped separately against v1, since it changed a description rather than a shape.
+
+- **`miri_describe`, the reserved tool by which an MCP server describes itself.** Discovery Contract §6.4. A
+  product that ships only a server has no `--describe` to run and no wheel to read, so it serves the same describe
+  document over the same transport, and declares its error codes, model use and reach there. No second mechanism
+  for servers.
+
+  It is deliberately not a row in the §6.1 table. Each of the eight tools there binds a §3 contract operation and
+  this one binds none: it is a producer declaration, not a discovery query, and the two travel in opposite
+  directions. The name is reserved in that document anyway, because that is where the `miri_*` namespace lives and
+  a name can only be reserved where the namespace is. Proposed by the implementers against issue 33 and verified
+  to collide with none of the eight.
+
 - **BREAKING. A wheel can declare it is a tool, and five library checks stop applying to it.**
   `lifecycle.json` gains `artifact_kind`, `"library"` or `"tool"`, specified at Lifecycle §3.4 and carried in
   `lifecycle-v1.json`. `MIRI-PY-007`, `008`, `014`, `015` and `036` judge the import API a library offers. A wheel

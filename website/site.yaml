@@ -42,7 +42,7 @@ specs:
     lede: How every Miri artifact reports a failure, the five codes they share, and how a code set grows.
   - source: standards/consumption/discovery-contract.md
     title: Discovery Contract
-    status: 0.5.0-draft
+    status: 0.6.0-draft
     lede: How a package's metadata reaches an agent at the moment it decides what to call.
   - source: standards/consumption/consumption-map.md
     title: Consumption Map

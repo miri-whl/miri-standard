@@ -1,6 +1,6 @@
 # Miri Standard: Discovery Contract (Consumption)
 
-*Specification Version: 0.5.0-draft*
+*Specification Version: 0.6.0-draft*
 *Status: Draft*
 *Created: 2026*
 
@@ -1014,6 +1014,30 @@ rather than the contract. A client **detects** the contract version from that fi
 server-advertise-only: there is no request in which a client states what it supports, so this is detection, not
 negotiation. *(The reference server today
 advertises only `serverInfo.version`; adding the capability is a binding task.)*
+
+### 6.4 `miri_describe`: An Artifact Describing Itself
+
+The eight tools above answer questions **about installed packages**. A server also has to answer one about
+**itself**, because a product that ships only an MCP server has no `--describe` to run and no wheel to read, and a
+consumer deciding whether to trust it needs the same identity, support state and advisory sources every other
+Miri artifact declares.
+
+`miri_describe` is reserved for that. It takes no arguments, is read-only under §6.2, and returns the artifact's
+describe document, specified by the
+[CLI Lifecycle Specification](../cli/cli-lifecycle-specification.md) §3 to §6 and validated by
+[`describe-v2.json`](../../schemas/describe-v2.json). That document is where a server declares its `error_codes`,
+whether its operations call a model, and whether they reach outside the local machine, so no second mechanism is
+defined for a server.
+
+It is deliberately **not** a row in the §6.1 table. The eight there each bind a §3 contract operation, and
+`miri_describe` binds none: it is a producer declaration served over the same transport, not a discovery query. A
+surface MAY implement the eight without it, and a server MAY implement `miri_describe` without being a discovery
+surface at all. The name is reserved here, rather than in the document that defines its payload, because this is
+the document that owns the `miri_*` namespace and a name can only be reserved where the namespace is.
+
+Two artifacts of one product are recognized as one product by their `purl`, which `describe-v2.json` requires and
+describes as the join key. A command line and a server built from one distribution carry the same purl; see
+[Check Families](../families.md).
 
 ## 7. Project Declaration
 

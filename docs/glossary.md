@@ -75,6 +75,14 @@ never on `reason`; a surface never copies publisher bytes into it. It is omitted
 because a failure is the response a consumer scrutinizes least and free text there is an injection channel wearing a
 helpful label.
 
+**Describe document** ([CLI Lifecycle §3-6](../standards/cli/cli-lifecycle-specification.md);
+[`describe-v2.json`](../schemas/describe-v2.json)) — what an artifact says about **itself**: identity, support
+state, advisory sources, and its command surface. A command line serves it from `--describe`; an MCP server serves
+the same document from the reserved `miri_describe` tool, which is why the schema stopped being called
+`cli-describe` at v2. Not to be confused with the Discovery Contract's `document` operation, which serves a
+*package's* metadata to a consumer: this one is the artifact describing itself, and the two travel in opposite
+directions.
+
 **Artifact kind** ([Lifecycle §3.4](../standards/python/lifecycle-security-metadata.md);
 [`lifecycle-v1.json`](../schemas/lifecycle-v1.json)) — whether a wheel is a `library`, code another program
 imports, or a `tool`, a program people and agents drive with no import API it asks anyone to use. Five `MIRI-PY`
