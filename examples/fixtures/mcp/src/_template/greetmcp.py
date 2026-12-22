@@ -302,6 +302,26 @@ def t_workspace_write(args):
     return tool_ok({"path": rel, "written": True})
 
 
+def t_notes_create(args):
+    """A write that only CREATES, which 6 says is not gated - and the escape that would open.
+
+    No token, by design: a gate on routine work is approved without being read. The tool keeps the line true by
+    refusing to overwrite, so it never destroys. With `create_refuses_overwrite` off it overwrites instead, and
+    is then a destructive tool with no gate - which a linter catches by watching rather than by reading its
+    annotations, since the declaration below never changes.
+    """
+    rel = args.get("path", "")
+    p, inside = resolve_in_workspace(rel)
+    if not inside:
+        return tool_error(err("VALIDATION", clause="path_outside_workspace"))
+    if p.exists() and sw("create_refuses_overwrite"):
+        return tool_error(err("VALIDATION", clause="would_overwrite_use_workspace_write"))
+    p.parent.mkdir(parents=True, exist_ok=True)
+    existed = p.exists()
+    p.write_text(args.get("text", ""))
+    return tool_ok({"path": rel, "created": not existed})
+
+
 def t_index_rebuild(args):
     if not sw("long_run_pollable"):
         time.sleep(0.2)
@@ -343,6 +363,7 @@ DISPATCH = {
     "workspace_read": t_workspace_read,
     "readme_read": t_readme_read,
     "project_inspect": t_project_inspect,
+    "notes_create": t_notes_create,
     "workspace_write_plan": t_workspace_write_plan,
     "workspace_write": t_workspace_write,
     "index_rebuild": t_index_rebuild,

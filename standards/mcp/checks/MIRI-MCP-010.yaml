@@ -31,8 +31,9 @@ rationale: >-
   different one. What the person agreed to was the effect they were shown, not the command they were shown, and
   only binding the inputs preserves that.
 fires_when:
-- 'APPLICABILITY. The server offers at least one gated tool. A read-only server has no tokens to bind: the check
-  is EXCLUDED from the numerator and the denominator, never awarded'
+- 'APPLICABILITY. The server offers at least one gated tool - one that spends, runs the project''s code, or
+  destroys data, decided by behavior rather than by the annotation. A read-only server has no tokens to bind:
+  the check is EXCLUDED from the numerator and the denominator, never awarded'
 - A confirm token is accepted a second time for the same call
 - A confirm token is accepted after the expiry the plan declared, or the plan declares no expiry at all
 - A confirm token issued for one set of arguments is accepted for a call with different arguments

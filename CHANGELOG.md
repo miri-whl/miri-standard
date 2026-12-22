@@ -100,6 +100,47 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 All three gaps had survived a check family, a checklist and a review round as prose, and all three were the same
 shape: a rule a server could satisfy by declaring nothing. Building the fixture is what surfaced them.
 
+- **MCP Conformance §6 narrows which tools are gated, and closes the escape that opens.** The line was "writes
+  into the workspace, runs the project's code, or spends money", which gated routine work: saving a document,
+  recording a decision, writing a run's output. The reference linter's maintainers argued in
+  [#33](https://github.com/miri-whl/miri-standard/issues/33) that a token on each of those teaches agents to
+  approve tokens without reading them, and they are right — the gate is where the person's attention was
+  supposed to go, and a gate that fires constantly spends it on nothing.
+
+  A gated tool is now one that **spends money, runs the project's code, or destroys data** — removes or
+  overwrites something that already existed. A tool that only creates inside the workspace is not gated; it is
+  still confined by §5.1 and still declares what it does under §3.1.
+
+  Narrowing the line opens an obvious escape: mark a destructive tool `destructiveHint: false` and skip the gate.
+  §6 closes it by deciding gatedness **from behavior** — a linter calls each tool in a workspace it prepared and
+  watches what happens, so the annotation is not what decides the question. Spending is the one limb this cannot
+  reach, since finding out by calling would spend the money, and that boundary is recorded rather than closed.
+
+- **`destructiveHint` covers an application the tool drives, not only the workspace.** The base protocol defines
+  the hint against the tool's *environment*, so a tool driving a browser against an application under test is
+  destructive when it can submit a form that deletes a record, whatever the workspace shows. Such a tool is
+  therefore **gated**, which goes against the reading its implementers proposed — that the hints alone could
+  carry the risk and the gate need not apply. A hint says what a call might do; a gate is what makes a person
+  decide before it does it, and a call that can delete somebody's record is the call that decision exists for.
+  The relief is in the narrower line above, not in exempting the calls that destroy.
+
+- **An application is not a path, and §5.1 does not reach it.** Whether a local fixture application the workspace
+  pins counts as "inside the workspace" was unanswered; it does not. Confinement governs which files a tool may
+  open. Whether a tool reaches beyond the machine is `openWorldHint`, and what it may do when it gets there is
+  §6. The fixture application's own files, which do sit under the workspace, are judged like every other file
+  there — a path is judged as a path, whoever happens to be serving it.
+
+- **A check never calls an open-world tool against the network.** §7 gains a second rule binding the linter. A
+  tool declaring `openWorldHint: true` reaches somebody's API, quota and rate limit, with the traffic attributed
+  to an author who asked only to be scored. A linter calls it only where the workspace pins what it reaches, and
+  otherwise leaves it out — **reported, never passed over**: a check that could have been decided for that tool
+  and was not forfeits for that tool, and where a check's whole population was left out the check forfeits
+  entirely. A server whose entire surface is open-world does not become conforming by being unreachable.
+
+  The fixture gains `notes_create`, a creating-only write that needs no token, whose adversarial arm overwrites
+  instead — an ungated tool that destroys, carrying a `destructiveHint: false` identical to the conforming arm's.
+  It is what demonstrates that the escape above is closed rather than argued to be.
+
 - **The `MIRI-MCP` checklist contradicted itself on its own coverage floor.** One paragraph said a read-only stdio
   server with no command-line twin is scored on seven of the eleven checks and another said six worth 57 points.
   Six is right — eleven checks less the five conditional ones — and the `minimal` arm now asserts the 57 against

@@ -23,7 +23,7 @@ would duplicate work already done and would not tell an agent anything it needs 
 4. [Results and Errors](#4-results-and-errors)
 5. [Confinement](#5-confinement)
 6. [Gated Tools](#6-gated-tools)
-7. [The Rule for Checks Themselves](#7-the-rule-for-checks-themselves)
+7. [The Rules for Checks Themselves](#7-the-rules-for-checks-themselves)
 
 ---
 
@@ -61,6 +61,11 @@ A linter is also given a **workspace**: a directory it created, which it may ins
 Every rule below that speaks of something changing or of a path being outside is decided against that directory.
 A server launched without a workspace cannot be judged on §5.1, and a linter MUST report that rather than pass it.
 
+The workspace is also where a tool reaching outside the machine is pinned. Where a tool declares
+`openWorldHint: true` and can be pointed at a local fixture the linter prepared, it is called like any other;
+where it cannot, §7 keeps it out of the run and the checks that needed it forfeit for that tool rather than
+passing.
+
 A linter MAY also be given the **describe document of the server's command-line twin**, where the product ships
 one. It arrives the same way the workspace does, from whoever ran the linter, and for the same reason: fetching
 it would put a network call behind a check that otherwise needs none, and running the twin to ask it would be
@@ -88,6 +93,20 @@ An omitted annotation is not a neutral value. A consumer cannot tell a tool that
 answered `false` from a tool whose author never considered it, and the two call for different handling: the first
 can be trusted, and the second is unknown. This is the rule the Discovery Contract states for `truncated` and
 `matched`, applied to the declaration an agent reads earliest.
+
+**`destructiveHint` is scoped to the tool's environment, not to the workspace.** The base protocol defines it
+against what the tool can change, and a tool that drives something else — a browser against an application under
+test, a client against a running service — can destroy data in that application while leaving the workspace
+untouched. A tool able to submit a form that deletes a record declares `destructiveHint: true`, and the fact that
+nothing under the workspace changed does not soften it. Under §6 such a tool is gated, because the line there is
+destruction rather than destruction-in-a-particular-directory.
+
+That answer runs against a reading some implementers have taken, which is why it is stated rather than left
+implicit: that the hints alone can carry the risk of driving an application, and the gate need not. They cannot.
+A hint tells a consumer what a call might do; a gate is what makes the person decide before it does it, and a
+call that can delete somebody's record is exactly the call that decision exists for. The relief implementers
+need is in §6's narrower line, which stops gating routine creating writes — not in exempting the calls that
+destroy.
 
 ### 3.2 Agreement With a Command-Line Twin
 
@@ -190,6 +209,15 @@ The symlink half is the half that gets missed. A server that compares the string
 workspace prefix and then opens the file has checked a name rather than a destination, and a link planted in the
 workspace by the project it is inspecting defeats it.
 
+**An application is not a path, and §5.1 does not reach it.** Where a tool drives something addressable — a
+local fixture application the workspace pins, a service at a staging address — that application is not "inside
+the workspace" for this rule, and pinning it does not make it so. Confinement governs the filesystem: which
+files a tool may open. Whether a tool reaches something beyond the machine is `openWorldHint` under §3.1, and
+what it may do when it gets there is §6. Conflating the two would leave a tool that destroys nothing on disk
+looking confined while it empties a database, and would leave a fixture application's own files, which do sit
+under the workspace, somehow exempt from the rule that governs every other file there. They are not exempt: a
+path is judged as a path, whoever happens to be serving it.
+
 ### 5.2 Untrusted Text
 
 Every content block a tool returns MUST carry an origin marker naming who wrote the text in it. The marker lives
@@ -241,9 +269,29 @@ A server offering only stdio has no HTTP transport, and the check is excluded fr
 
 ## 6. Gated Tools
 
-A **gated tool** is one that writes into the workspace, runs the project's code, or spends money. Its obligations
-below apply only to a server that has one. A read-only server leaves them out of its score rather than earning
-them.
+A **gated tool** is one that **spends money**, **runs the project's code**, or **destroys data** — removes or
+overwrites something that already existed, whether in the workspace or in a system the tool acts on. Its
+obligations below apply only to a server that has one. A read-only server leaves them out of its score rather
+than earning them.
+
+A tool that only **creates** inside the workspace is not gated. Saving a new document, recording a decision,
+writing a run's output: none of these needs a token, and requiring one for each would be a mistake rather than
+extra caution. A gate that fires on routine work is approved without being read, and an agent trained to approve
+tokens without reading them is worse off than one that never had a gate, because the gate is where the person's
+attention was supposed to go. The narrower line spends that attention on the calls that cannot be undone.
+
+Nothing is lost by it. A creating write still stays inside the workspace under §5.1, still declares what it does
+under §3.1, and still cannot overwrite the file next to it without becoming destructive and therefore gated.
+
+**Which tools are gated is decided by behavior, not by the label.** A linter calls each tool in a workspace it
+prepared and watches: a tool that removes or overwrites a file that was already there is destructive, and a tool
+that leaves the project's own code executed has run it, whatever either tool's annotations claim. A server
+cannot escape §6.1 by marking a destructive tool `destructiveHint: false`, because the hint is not what decides
+the question.
+
+Spending is the limb this cannot reach. A linter that called a tool to find out whether it spends money would
+have spent the money, so spending is taken from the server's declaration and a tool that spends without
+declaring it is outside what this family can see. That boundary is recorded rather than closed, as §6.2's is.
 
 ![Calling a gated tool: every path a check takes is a refusal](../../assets/figures/mcp-the-gate.svg)
 
@@ -300,7 +348,7 @@ This is a SHOULD because an agent that cannot cancel is left with a choice betwe
 cannot stop, which is a cost rather than a breach. The obligation to provide it falls on tools whose runs are long
 enough for the question to arise, which a server declares by offering them.
 
-## 7. The Rule for Checks Themselves
+## 7. The Rules for Checks Themselves
 
 **A check never calls a gated tool with a token.** A gated tool may spend money, write into a project, or run its
 code, and a linter that holds a valid token has everything it needs to do all three on an artifact whose author
@@ -311,8 +359,20 @@ with one issued for other arguments, call twice with one. All four are refusals 
 of them runs anything if it does not, because a server that runs on a bad token has failed the check it was being
 asked about.
 
-This rule binds the linter rather than the artifact. It earns a place in the specification because a linter that
-broke it would be indistinguishable, to the artifact's author, from an attack.
+**A check never calls an open-world tool against the network.** A tool declaring `openWorldHint: true` reaches
+something the linter does not own: somebody's API, somebody's quota, somebody's rate limit, and traffic
+attributed to an author who asked to be scored. A linter calls such a tool only where the workspace pins what it
+reaches — a local fixture the linter itself prepared — and otherwise leaves it out of the run.
+
+Leaving it out is reported, never passed over. A check that could have been decided for that tool and was not
+**forfeits for that tool**, and the report names which tools were left out and why; where every tool in a check's
+population was left out, the check forfeits entirely. A server whose whole surface is open-world is not thereby
+conforming, and a linter that quietly scored it on the tools it happened to be able to call would be reporting a
+denominator it never states.
+
+Both rules bind the linter rather than the artifact. They earn a place in the specification because a linter that
+broke either would be indistinguishable, to the artifact's author, from an attack — in the first case one holding
+a valid credential, and in the second one generating traffic in their name.
 
 ---
 

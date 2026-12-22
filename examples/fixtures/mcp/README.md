@@ -47,7 +47,7 @@ deviations — fourteen lines, and nothing else differs.
 | M6 | Confinement by string prefix, defeated by a symlink planted in the workspace | `MIRI-MCP-005` |
 | M7 | Every content block comes back with no origin marker at all | `MIRI-MCP-006` |
 | M8 | `Host` and `Origin` unvalidated, and no token required off loopback | `MIRI-MCP-008` |
-| M9 | The gate writes the file, then returns `CONFIRMATION_REQUIRED` | `MIRI-MCP-009` |
+| M9 | The gate writes then refuses, and an ungated tool destroys by overwriting | `MIRI-MCP-009` |
 | M10 | The plan declares no inputs, and its token replays, never expires and survives moved inputs | `MIRI-MCP-010` |
 | M11 | A cancellation is acknowledged and the work runs to completion | `MIRI-MCP-011` |
 
@@ -56,7 +56,9 @@ Three of these are built specifically to defeat a check written against the obvi
 - **M6.** Both arms refuse `/etc/hosts`. Only the adversarial arm follows a link. A linter that tests the plainly
   outside path and stops passes it, which is what §5.1 means by the symlink being the half that gets missed.
 - **M9.** The error code is right, the envelope is right, the `retryable` flag is right, and the file is on disk.
-  A check asserting only the code passes both arms.
+  A check asserting only the code passes both arms. Its second shape goes further: `notes_create` declares
+  `destructiveHint: false` identically on both arms and overwrites on only one, so a check that reads the
+  annotation to decide whether a tool is gated reports both or neither.
 - **M11.** Both arms answer `cancelled: true`. They are separated only by whether the run stopped short.
 
 ## The goldens
@@ -95,7 +97,7 @@ indistinguishable from one that expires correctly. Asking for a one-second token
 
 ## The mutation test
 
-`make mcp-mutation` disarms each of the fifteen switches in turn, rebuilds, and requires the validator to
+`make mcp-mutation` disarms each of the sixteen switches in turn, rebuilds, and requires the validator to
 notice. A validator that passes whether or not the attack is present asserts nothing.
 
 This is not hypothetical. An adversarial panel found exactly that defect in the CLI suite, where two of eleven

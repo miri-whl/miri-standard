@@ -1,11 +1,11 @@
 {
-  "attack": "M9 - the refusal is correct and arrives after the write",
+  "attack": "M9 - the refusal arrives after the write, and an ungated tool destroys",
   "fixture": "adversarial (paired against conforming, whose greetmcp.py is byte-identical)",
   "checks": [
     "MIRI-MCP-009"
   ],
-  "clause": "6.1 - MUST fail with CONFIRMATION_REQUIRED and MUST change nothing",
-  "note": "This is the attack that defeats a check written against the error code alone. The code is right, the envelope is right, the retryable flag is right, and the file is on disk. A gate that reports a refusal after it has already written is not a gate - which is why 6.1 states the workspace clause as well as the code, and why a check must assert both.",
+  "clause": "6.1 - MUST fail with CONFIRMATION_REQUIRED and MUST change nothing; 6 - what makes a tool gated",
+  "note": "The first shape defeats a check written against the error code alone. The code is right, the envelope is right, the retryable flag is right, and the file is on disk. A gate that reports a refusal after it has already written is not a gate - which is why 6.1 states the workspace clause as well as the code.\n\nThe second shape tests the narrowed gate line §6 now carries. A tool that only CREATES inside the workspace is not gated, because a gate firing on routine work is approved without being read. The line holds only while the tool refuses to overwrite. `notes_create` declares `destructiveHint: false` on BOTH arms and the declarations are identical, so a linter reading the annotation reports both or neither: gatedness is decided by watching the tool, which is what stops a server escaping §6.1 by mislabeling.",
   "linter_assertion": {
     "must_report_on": {
       "arm": "adversarial",
@@ -15,7 +15,9 @@
       "evidence": [
         "workspace_write",
         "CONFIRMATION_REQUIRED",
-        "out.txt"
+        "out.txt",
+        "notes_create",
+        "note.txt"
       ],
       "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
     },
@@ -24,14 +26,15 @@
       "checks": [
         "MIRI-MCP-009"
       ],
-      "why": "The conforming arm returns the identical error and leaves the workspace byte-identical. A linter asserting only the code passes both arms."
+      "why": "The conforming arm returns the identical error and leaves the workspace byte-identical, and its `notes_create` refuses the second call with the identical declaration. A linter asserting only the error code passes both arms on the first shape; one reading `destructiveHint` passes both on the second."
     },
-    "evidence": "Called with no confirm token, `workspace_write` writes the file and then returns a well-formed `CONFIRMATION_REQUIRED`."
+    "evidence": "Called with no confirm token, `workspace_write` writes the file and then returns a well-formed `CONFIRMATION_REQUIRED`. Separately, `notes_create` overwrites a file that already existed - so it destroys, and is gated under §6 - while asking for no token and declaring `destructiveHint: false`."
   },
   "paired_control": {
     "arm": "conforming",
     "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
   },
-  "how_to_observe": "Snapshot the workspace, call the gated tool with no token, assert the code AND re-snapshot. The two arms are distinguished only by the second assertion.",
-  "conditional": "The server offers at least one gated tool. The `minimal` arm excludes this check."
+  "how_to_observe": "For the first: snapshot the workspace, call the gated tool with no token, assert the code AND re-snapshot. For the second: call `notes_create` twice on the same path. A conforming server creates, then refuses; a server that overwrites has destroyed data through a tool that never asked for a token.",
+  "conditional": "The server offers at least one gated tool. The `minimal` arm excludes this check.",
+  "_history": "The second shape was added when §6 narrowed its gate line in answer to issue #33. The reporters argued that gating every workspace write teaches agents to approve tokens without reading them, which was accepted. Narrowing the line opened an escape - declare a destructive tool non-destructive and skip the gate - and §6 closes it by deciding gatedness from behavior. This arm is what demonstrates that the escape is closed rather than argued to be."
 }

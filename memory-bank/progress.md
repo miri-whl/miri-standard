@@ -129,6 +129,10 @@ Engineering backlog, stated factually so it does not get lost:
   verify the outcome. The deepest open risk.
 - **`MIRI-CLI-004`'s converse is decidable and unchecked** — a subcommand in `--help` but absent from `--describe`.
   Recorded in CLI Production Map §4; closing it needs a new ID and a weight redistribution.
+- **`MIRI-MCP` §6's spending limb is not decidable by observation.** Gatedness is decided by watching a tool,
+  which works for destruction and for running project code and cannot work for spending: a linter that called a
+  tool to find out whether it spends money would have spent it. Spending is therefore taken from the server's
+  declaration, and a tool that spends without declaring it is outside what the family can see.
 - **`MIRI-MCP` §6.2 carries one normative, ungraded clause.** A gated run must not read a file its plan did not
   declare, and a linter cannot see an undeclared read: it confirms the token is bound to everything the server
   said it reads, never that the server said all of it. Recorded in the checklist, the same shape as CLI §9.6.

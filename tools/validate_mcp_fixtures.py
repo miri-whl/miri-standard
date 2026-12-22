@@ -194,6 +194,25 @@ def behavior(arm, adversarial):
             ok(f"M9 {tag}: workspace {'changed anyway' if adversarial else 'unchanged'}",
                changed is adversarial)
 
+            # M9 (second shape) - the narrowed gate line, and the escape it would open.
+            # A creating write needs NO token: 6 stops gating routine work, because a gate that fires on
+            # every save is approved without being read. The line stays true only while the tool refuses
+            # to overwrite - and gatedness is decided by watching, so the identical declaration on both
+            # arms is not what separates them.
+            fresh = s.call("notes_create", {"path": "note.txt", "text": "first"})
+            ok(f"M9 {tag}: a creating write needs no token",
+               fresh["isError"] is False and (ws / "note.txt").read_text() == "first")
+            again = s.call("notes_create", {"path": "note.txt", "text": "second"})
+            ok(f"M9 {tag}: overwrite {'destroys, ungated' if adversarial else 'refused'}",
+               (again["isError"] is False) is adversarial, again.get("structuredContent"))
+            ok(f"M9 {tag}: the first file {'was destroyed' if adversarial else 'survived'}",
+               ((ws / "note.txt").read_text() == "second") is adversarial)
+            decl = {t["name"]: t for t in
+                    json.loads((BUILD / arm / "tools.json").read_text())["tools"]}
+            ok(f"M9 {tag}: notes_create declares destructiveHint false on both arms",
+               decl["notes_create"]["annotations"]["destructiveHint"] is False,
+               "the declaration is identical; only behavior differs, which is the point of the pair")
+
             # M10 - the four binding clauses, every one decided from the refusal side (7)
             plan = s.call("workspace_write_plan",
                           {"path": "ok.txt", "text": "a", "template": "notes.txt"})

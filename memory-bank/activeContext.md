@@ -24,6 +24,15 @@ nothing. §3.2 has the server declare `command_line` — object, `null` or absen
 forfeited — and each tool declare `miri.command`. §6.2 has the plan declare `reads`, because the plan is what the
 person approved. One clause stays normative and ungraded: a linter cannot see a read the plan never declared.
 
+**Issue 33's remaining questions are answered and it can close.** §6 narrows the gate line to spending, running
+project code, and destroying — accepting the reporters' argument that gating routine writes teaches agents to
+approve without reading — and closes the escape that opens by deciding gatedness from behavior rather than from
+`destructiveHint`. Spending is the limb that cannot be decided by watching, and is recorded as such.
+`destructiveHint` is scoped to the tool's environment, so a tool driving an application under test is
+destructive and therefore gated; that contradicts the reading its implementers proposed and is stated rather
+than left implicit. An application is not a path, so §5.1 does not reach it. §7 gains a second rule: a check
+never calls an open-world tool against the network, and a tool left out forfeits rather than passing.
+
 **The error envelope became its own specification.** It had lived in the CLI document since 0.1, and the Discovery
 Contract had been citing it across directories since 0.3-draft for a surface with no command line. The five codes
 are now a floor rather than a table, and `schemas/error-envelope-v1.json` is the first schema the envelope has

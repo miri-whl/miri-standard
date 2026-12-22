@@ -60,8 +60,17 @@ family at all, and says so rather than reporting a partial result.
 **A check never calls a gated tool with a token** ([MCP Conformance §7](mcp-conformance.md)). Every clause in
 `MIRI-MCP-009`, `010` and `011` is decided from the refusal side (call with no token, an expired one, one issued
 for other arguments, one already used), so a conforming server refuses all of them and a non-conforming one has
-failed the check it was being asked about. This rule binds the linter rather than the artifact, and it is in the
-specification because a linter that broke it would be indistinguishable, to the server's author, from an attack.
+failed the check it was being asked about.
+
+**A check never calls an open-world tool against the network** (§7). A tool declaring `openWorldHint: true`
+reaches somebody's API, quota and rate limit, with the traffic attributed to an author who asked to be scored. A
+linter calls such a tool only where the workspace pins what it reaches, and otherwise leaves it out — reported,
+never passed over. A check that could have been decided for that tool and was not **forfeits for that tool**, and
+where every tool in a check's population was left out the check forfeits entirely. A server whose whole surface
+is open-world does not become conforming by being unreachable.
+
+Both rules bind the linter rather than the artifact, and they are in the specification because a linter that
+broke either would be indistinguishable, to the server's author, from an attack.
 
 ## Conformance Profiles
 
@@ -69,7 +78,8 @@ specification because a linter that broke it would be indistinguishable, to the 
   Errors (`004`, `007`), and Confinement (`005`, `006`, `008`). A server is **Core-conforming** when it passes every
   MUST check in this set. Core is the recommended adoption target, and a read-only server has nothing beyond it.
 - **Miri Full.** All 11 checks, adding Gated Tools (`009`–`011`), the plan-and-token machinery a server needs once
-  one of its tools writes, runs project code, or spends. The Bronze/Silver/Gold score is computed over the Full set.
+  one of its tools spends, runs project code, or destroys data. The Bronze/Silver/Gold score is computed over the
+  Full set.
 
 The two profiles share one check corpus and one weighting; Core is a named subset, not a separate standard. A lint
 report MUST name the profile it judged, and a Core run reports no grade
@@ -105,8 +115,11 @@ Level. **M**: MUST (required for conformance) · **S**: SHOULD (recommended, sco
 
 ### D. Gated Tools (28 points)
 
-All three are *conditional* on the server offering at least one gated tool: one that writes into the workspace,
-runs the project's code, or spends.
+All three are *conditional* on the server offering at least one gated tool: one that spends money, runs the
+project's code, or **destroys data** — removes or overwrites something that already existed, in the workspace or
+in a system it acts on. A tool that only creates inside the workspace is not gated, and gatedness is decided by
+watching the tool rather than by reading its annotations, so marking a destructive tool `destructiveHint: false`
+does not escape these three.
 
 | # | Level | Check | What it verifies | Reference | Weight |
 |---|---|---|---|---|---|

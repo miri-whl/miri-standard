@@ -34,11 +34,15 @@ An **MCP server** is none of the three. It is a transport a surface or a produce
 
 ## Asking and answering
 
-**Gated tool** ([MCP Server Conformance §6](../standards/mcp/mcp-conformance.md)) — an MCP tool that writes into
-the workspace, runs the project's code, or spends money. The word names a population rather than a mechanism:
-five `MIRI-MCP` checks are conditional on a server having at least one, and a read-only server excludes them from
-its score rather than earning them. Not to be confused with a check whose `scoring` is `gate`, which is a scoring
-mode and has nothing to do with this.
+**Gated tool** ([MCP Server Conformance §6](../standards/mcp/mcp-conformance.md)) — an MCP tool that spends
+money, runs the project's code, or destroys data, meaning it removes or overwrites something that already
+existed, in the workspace or in a system it drives. A tool that only creates inside the workspace is not gated:
+a gate that fires on routine work is approved without being read, which costs more than it buys. Gatedness is
+decided by watching the tool, not by reading its `destructiveHint`, so mislabeling does not escape it — spending
+is the exception, taken from the declaration because finding out by calling would spend the money. The word names
+a population rather than a mechanism: five `MIRI-MCP` checks are conditional on a server having at least one, and
+a read-only server excludes them from its score rather than earning them. Not to be confused with a check whose
+`scoring` is `gate`, which is a scoring mode and has nothing to do with this.
 
 **Confirm token** ([MCP Server Conformance §6.2](../standards/mcp/mcp-conformance.md)) — the opaque value a plan
 tool returns and its gated tool requires. It is single-use, expiring, and bound both to the call's arguments and,
