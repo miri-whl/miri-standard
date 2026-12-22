@@ -132,6 +132,62 @@ before they can be scored; and several of the proposed checks run the server, wh
 so a report may carry anything there and a reader can rely on nothing. Declare `sha256` and `filename` as optional
 properties, keep the object open, and add the SHOULD to the checklist prose.
 
+## Round two: where a product without a wheel declares
+
+The implementers accepted the dispositions above and found a gap in the #35 recommendation. `artifact_kind` lives
+in `lifecycle.json`, which lives inside a wheel. A Go or Rust command line has `--describe` and no `lifecycle.json`;
+an MCP server with no command line has neither. So "declare it the same way as `artifact_kind`" does not reach two
+of the four kinds of project.
+
+**The ruling: each artifact type keeps its own declaration document, and the document shape is shared.**
+
+| Artifact | Declaration document | Transport |
+|---|---|---|
+| A wheel | `agent-metadata/lifecycle.json` | A file inside the wheel |
+| A command line | The describe document | `--describe` on argv |
+| An MCP server | The same describe document | A reserved read-only MCP tool |
+
+Serving the describe document over MCP needs no new vocabulary. The Discovery Contract §6 already reserves
+`miri_*` tool names for its own operations, so a reserved tool is the established way for this standard to put a
+document on an MCP transport. `MIRI-MCP` names the tool when it is drafted; the document is the one `--describe`
+returns.
+
+**Rename the schema at v2, because that is the only moment it is free.** A server that ships no command line
+should not validate against a file called `cli-describe`, for the same reason the error code table is moving out
+of the CLI specification. Adopting v2 already requires a tool to change its `$schema` string, so the new `$id`
+costs nothing extra then and would cost a second migration later. `cli-describe-v1.json` stays published and
+frozen.
+
+**Error codes follow the document.** `error_codes` from #32 is a field of the describe document, so a command line
+declares its codes through `--describe` and a server declares the same way. No second mechanism for servers.
+
+**Products are joined by purl, not by a new field.** `cli-describe-v1.json` already requires `identity.purl` and
+already describes it as the join key. A command line and a server from one distribution carry the same purl, which
+is how a linter given both can tell they are one product, and is what #33's check 2 needs. This covers all four
+kinds of project in `standards/families.md`. A product that distributes its artifacts through different channels
+would carry different purls and would need an explicit companion declaration; none exists yet, so none is
+specified. Declining an addition until something needs it is the same call the standard made on `indexed` at
+0.9.0.
+
+## Round two: four rulings for the MIRI-MCP draft
+
+Measured against a real server by the implementers, and settled here so the draft is written against them.
+
+1. **Gate what is costly, not what writes.** Level 2 applies to a tool that spends, runs project code, or is
+   marked `destructiveHint: true`. A non-destructive write inside the workspace needs no token: it is still
+   confined by check 5 and still labelled honestly by checks 1 and 3. A gate on every write becomes routine, and a
+   gate that is routine is one people click through.
+2. **An omitted hint is not declared.** MCP supplies a default, and a default cannot be told apart from a server
+   that never considered the question. This is the rule the standard already applies to `truncated` and `matched`
+   in Discovery Contract §4.1, both of which MUST be present rather than omitted as a shorthand, for exactly that
+   reason. Check 1 requires the hints to be present.
+3. **Pair a tool with its command by a declared link, not by name.** A tool may expose part of a command, such as
+   a read-only planning tool beside a command that writes once confirmed, and its read-only label is honest. Name
+   matching would report that honest pair as a disagreement.
+4. **The run needs a fixed workspace.** A server may serve whatever its working folder names, so the fixture must
+   pin one. A tool marked `openWorldHint: true` needs a local input or is left out of the run, the same way the
+   surface fixtures keep a judged program off the network.
+
 ## Approach
 
 1. Rename the `## 0.9.1 — unreleased` heading in `CHANGELOG.md` to `## 0.10.0 — unreleased`, and put **BREAKING**
