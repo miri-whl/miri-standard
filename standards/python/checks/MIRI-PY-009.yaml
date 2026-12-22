@@ -28,6 +28,10 @@ rationale: 'A coding agent''s knowledge of an API is frozen at its training cuto
   code''s PEP 702 `@deprecated` markers, so the guide cannot drift from what the interpreter itself warns about. A non-initial
   release that ships without one strands every frozen-knowledge consumer with no structured path forward.'
 fires_when:
+- 'APPLICABILITY. The wheel is not the project''s first release, and the `previous-release` capability is
+  available. A first release has nothing to migrate from, so the check is EXCLUDED from the numerator and the
+  denominator, never awarded; where a prior release exists and the capability does not, the check FORFEITS and is
+  reported'
 - The wheel is not the project's first release and `agent-metadata/migration-guide.json` is absent
 - The document fails migration-guide-v1.json validation (any of from_version, to_version, migration_type, generated_at,
   summary missing)

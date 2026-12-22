@@ -103,6 +103,10 @@ Engineering backlog, stated factually so it does not get lost:
 - **Known check-level items to reconcile** (surfaced in review): a version-pattern that can conflict with an
   exact-match check; a build-timestamp check that covers only one direction; hardcoded-registry assumptions; and
   examples that should be cross-checked against sibling checks for contradictions.
+- **Applicability is stated but not yet demonstrated.** Every conditional check now says what failing its
+  predicate costs, and no fixture asserts that a linter honours the distinction: an excluded check and a forfeited
+  one differ in what they do to the report, not in the arithmetic. Until a golden drives both, the rule is prose
+  the corpus agrees with rather than a behavior anything measures.
 - **Scoring semantics** for a forfeited MUST were settled in 0.5.0 (`undetermined`, not a discount) and extended
   to implementation-coverage forfeits in the 0.6.0 interop reply — the driver-semantics clauses are promised in
   `scoring-v1` and not yet written.
@@ -171,6 +175,12 @@ actually runs what CI runs, having omitted `consistency`, `envelope` and `refere
   0.7.2 `make references` also gates the standards trail in the other direction: every PEP and RFC a check names
   in its prose must be reachable from its `references`. Numbered documents only — naming the number is the
   citation and the URL is arithmetic, where 23 checks mention `purl` mostly as our own field name.
+- New on `fix/silence-satisfies-the-must` (0.11.0): `make consistency` gains
+  `check_conditional_applicability()`, which requires every `conditional: true` check to state its applicability
+  predicate as the first `fires_when` entry, marked `APPLICABILITY` and naming its cost (**excluded** or
+  **forfeited**) — and fails an unconditional check that states one, since nothing would honour it. It found 29
+  checks with no predicate and, once written, five more whose wording my first draft of the rule misread. The
+  gate is self-tested in both directions by stripping a predicate and by planting one on `MIRI-PY-001`.
 - `make figures-current`, new at 0.10.0, redraws the sixteen committed figures and fails if any differs from what
   `tools/build_figures.py` would now produce. Several state a check count, read from the YAML at draw time: that
   is the one place `make consistency` could never reach, because it scans prose and an SVG is not prose.

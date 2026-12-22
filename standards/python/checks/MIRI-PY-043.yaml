@@ -63,6 +63,11 @@ rationale: An API-diff tool detects that the surface changed; nothing cross-chec
   as typed breakage objects (griffe), so the join costs a set difference. It is the check that turns a changelog from a courtesy
   into a claim a linter can falsify.
 fires_when:
+- 'APPLICABILITY. The `previous-release` capability is available AND the two releases'' `api_index` documents are
+  known to cover the package, since the delta is measured over the index and the index decides the population. An
+  empty delta SETTLES the condition and the check is EXCLUDED from the numerator and the denominator, never
+  awarded. Where the index does not cover the package the condition is UNSETTLED: the check FORFEITS and is
+  reported, because an empty delta there is evidence of nothing'
 - 'Comparing against the previous release (requirement: `previous-release`): an `api_index` key present in one release and
   absent from the other is named in no `releases[0]` entry''s `symbols`'
 - An `api_index` entry whose `type` or signature-bearing fields changed between the two releases is named in no `releases[0]`

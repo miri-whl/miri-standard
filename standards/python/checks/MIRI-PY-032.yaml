@@ -25,6 +25,9 @@ rationale: '`removal_version` is the field an agent uses to decide urgency — m
   — which is why Lifecycle §6.2 requires the inventory to be derived from the PEP 702 decorators at build time.
   Comparison uses PEP 440 ordering, the same total order pip resolves with.'
 fires_when:
+- 'APPLICABILITY. At least one `deprecations[]` entry declares a `removal_version`. Where none does, the check is
+  EXCLUDED from the numerator and the denominator, never awarded - an entry omitting the field entirely is MIRI-
+  PY-009''s finding, which requires it'
 - A `deprecations[].removal_version` in migration-guide.json compares less than or equal to the wheel's own version
   from `dist-info/METADATA` under PEP 440 ordering (`packaging.version.Version`)
 - A `removal_version` does not parse as a valid PEP 440 version at all

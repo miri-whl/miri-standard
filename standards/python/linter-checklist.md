@@ -316,6 +316,12 @@ This table is the human rendering of the same data; the YAML files are authorita
 
 - Report each check by its stable ID (`MIRI-PY-NNN`); IDs are never renumbered — retired checks are marked *withdrawn*
   and their weight redistributed in a new minor version of this checklist.
+- A conditional check states the predicate that decides whether it applies as the first clause of its `fires_when`
+  list, marked `APPLICABILITY`, and that clause says whether failing the predicate *excludes* the check (its weight
+  leaves the denominator) or *forfeits* it (reported, and conformance undetermined). Read it before anything else in
+  the check: an exclusion changes the denominator, so two linters that draw the line differently report different
+  scores for the same wheel. `make consistency` fails a conditional check that states no such clause, and fails an
+  unconditional one that states a clause anyway, since nothing would ever honour it.
 - Checks declaring `previous-release` in their definition's `requirements` (currently MIRI-PY-030 and 034 alone —
   029/031 are computable from the current wheel) need the prior release; linters SHOULD fetch it via the declared
   `update_check` endpoint and degrade to *skipped (weight forfeited, reported)* when unavailable. The `requirements`

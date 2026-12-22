@@ -24,6 +24,11 @@ rationale: 'Only the Go toolchain makes binaries legible by default — the embe
   list in a `.dep-v0` linker section, under 4 kB, already consumed by cargo-audit (≥0.17.3), Trivy (≥0.31.0), and osv-scanner
   (≥2.0.1).'
 fires_when:
+- 'APPLICABILITY. The CLI is distributed as a standalone binary, which the linter reads from `identity.purl`:
+  `pkg:generic/` carrying a `repository_url` qualifier. A registry-distributed CLI has its component inventory in
+  the registry''s own metadata, so the check is EXCLUDED from the numerator and the denominator, never awarded.
+  Declaring a registry type to escape this check fails MIRI-CLI-016 instead, which holds the purl type to the
+  actual channel'
 - '`identity.purl` indicates direct binary distribution (`pkg:generic/` with `repository_url`) — registry-distributed CLIs
   are out of scope and are excluded from both numerator and denominator, never scored as passing'
 - the binary yields no embedded module inventory (`go version -m` fails, no `.dep-v0` section) and `build_info.embedded_modules`

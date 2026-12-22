@@ -511,6 +511,38 @@ def check_category_totals():
                 bad(doc, f"heading '{cat}' claims {claimed} points; its checks total {w[cat]}")
 
 
+def check_conditional_applicability():
+    """A conditional check must state the predicate that decides whether it applies.
+
+    `check-v3.json` says the predicate "is stated in fires_when prose" and that a linter "MUST
+    report which checks it excluded and why". Twenty-nine conditional checks stated no predicate
+    anywhere, and twenty-five did not state one in the long_description either - the scope was
+    inferable only by reading the triggers and guessing. That is not a cosmetic gap: an exclusion
+    moves weight out of the DENOMINATOR, so two conformant linters drawing the line differently
+    report different scores for the same artifact, which is exactly the comparability the schema
+    claims. The predicate is now the first fires_when clause, marked APPLICABILITY, so a linter
+    reads it in the same place for every check and a reviewer sees its absence immediately.
+    """
+    for f in sorted(REPO.glob("standards/*/checks/*.yaml")):
+        d = yaml.safe_load(f.read_text())
+        if not d.get("conditional"):
+            # The converse is also a defect: an unconditional check has no scope to state, so an
+            # APPLICABILITY clause there is a condition nothing honours at scoring time.
+            for t in d.get("fires_when", []):
+                if t.strip().upper().startswith("APPLICABILITY"):
+                    bad(f.name, "states an APPLICABILITY clause but is not conditional: true, "
+                                "so the exclusion it describes never happens")
+            continue
+        first = d["fires_when"][0].strip()
+        if not first.upper().startswith("APPLICABILITY"):
+            bad(f.name, "is conditional: true but its first fires_when clause states no "
+                        "APPLICABILITY predicate, so what excludes it - and what that does to the "
+                        "denominator - is left to the linter")
+        elif "EXCLUD" not in first.upper() and "FORFEIT" not in first.upper():
+            bad(f.name, "states an APPLICABILITY predicate that never says what happens when it "
+                        "does not hold; say EXCLUDED (out of the denominator) or FORFEITED")
+
+
 def main():
     for p in SPECS:
         text = p.read_text()
@@ -532,6 +564,7 @@ def main():
     check_checklist_coherence()
     check_gate_coherence()
     check_category_totals()
+    check_conditional_applicability()
 
     if fails:
         print(f"{len(fails)} consistency failure(s):\n")

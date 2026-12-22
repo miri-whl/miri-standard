@@ -28,7 +28,13 @@ fires_when:
 - 'the purl lacks an @version component, or fails the purl pattern of lifecycle-v1.json, which is
   `^pkg:[a-z][a-z0-9.+-]*/.+@.+` and admits any purl type. Until 0.10.0 this clause said the pattern was
   `pkg:pypi/...`, attributing to the schema a restriction the schema never imposed'
-- the purl type is not pkg:pypi for a wheel distributed through a Python index (type/channel mismatch)
+- 'the purl type is neither `pkg:pypi` nor `pkg:generic`. The artifact under test is a wheel, and that settles by itself
+  the question the clause used to ask: until 0.11.0 it fired when the type was "not pkg:pypi for a wheel distributed
+  through a Python index", which asks where the wheel was actually fetched from - not decidable from the wheel, and no
+  capability was declared that would make it so. A `.whl` is installed by an index client or directly from its repository,
+  so `pkg:pypi` (including a private index, which purl spells with a `repository_url` qualifier and not a different type)
+  and `pkg:generic` are the only types that can name its channel. A wheel declaring `pkg:npm` or `pkg:golang` names a
+  channel that cannot carry it, whatever it was really fetched from'
 - 'the purl type is pkg:generic and it carries no `repository_url` qualifier. A wheel no index distributes, built
   from its repository by `pipx install git+...` or `pip install` from a VCS URL, declares the repository as its
   channel the way the CLI specification does (§3.1). Without the qualifier the purl names no channel at all, and

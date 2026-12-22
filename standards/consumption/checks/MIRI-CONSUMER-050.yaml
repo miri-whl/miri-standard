@@ -23,6 +23,9 @@ rationale: A binding that announces 'checked, nothing found' on every edit is a 
   green and the metadata is again never read. The failure the integration contract exists to close is reachable
   through its own remedy, which is why silence is an obligation rather than a courtesy.
 fires_when:
+- 'APPLICABILITY. The consumer implements an integration binding and can therefore be driven with a trigger. A
+  consumer invoked directly by a person has no trigger to answer, so the check is EXCLUDED from the numerator and
+  the denominator, never awarded'
 - 'Driven with a trigger for a package that ships no agent-metadata, the consumer answers `ok: true, present:
   true` with an empty `findings` array rather than the absent shape'
 - The consumer emits prose confirming that it checked and found nothing

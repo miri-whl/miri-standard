@@ -33,6 +33,9 @@ rationale: 'PEP 740 attestations bind each uploaded file to the exact source rep
   not what it says; an attestation whose predicate asserts nothing useful about the build still satisfies it. Verifying the
   payload is a separate question, and deliberately not this check''s.'
 fires_when:
+- 'APPLICABILITY. The release is open-source and its declared `identity.registry` is a public index supporting PEP
+  740 provenance. For private or internal distribution, the check is EXCLUDED from the numerator and the
+  denominator, never awarded'
 - 'The index named by `identity.registry`, queried via its PEP 691 JSON API (`Accept: application/vnd.pypi.simple.v1+json`),
   returns `"provenance": null` for the release''s files'
 - The declared registry is a public index and no PEP 740 attestation objects exist for any distribution file of the release

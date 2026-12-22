@@ -58,6 +58,51 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Fixed
 
+- **Twenty-nine conditional checks said nothing about what makes them apply.** `check-v3.json` states that a
+  conditional check's predicate "is stated in `fires_when` prose" and that a linter "MUST report which checks it
+  excluded and why". Across the five families, 29 of the 40 conditional checks stated no predicate in `fires_when`,
+  and 25 of those stated none in their `long_description` either — the scope of the check was inferable only by
+  reading its triggers and guessing which of them was the gate.
+
+  This is a scoring defect rather than a documentation one, which is why it is filed here and not under *Changed*.
+  An exclusion does not merely skip a check: it removes that check's weight from the **denominator**. Ten CLI checks
+  worth 26 points, fifteen Python checks worth 39 and four consumer checks worth 12 had no stated gate, so two
+  conformant linters could exclude different sets and report different scores for the same artifact — the exact comparability
+  `check-v3.json` claims one paragraph earlier when it requires that two linters "reach the same verdict on every
+  check, bit for bit".
+
+  Every conditional check now carries its predicate as the first entry of `fires_when`, marked `APPLICABILITY`, and
+  each says what failing the predicate costs: **excluded** (weight leaves the denominator) or **forfeited**
+  (reported, conformance undetermined). The distinction is the point — exclusion is a claim about scope, forfeit a
+  claim about ignorance — and it was being left to the implementer. Where a predicate is artifact-controlled, the
+  clause names the converse check that fires on omission, so declaring nothing to escape a check fails elsewhere
+  instead of succeeding.
+
+  `tools/check_consistency.py` now enforces the marker in both directions: a conditional check without a predicate
+  fails, and so does an unconditional check that states one, since nothing honours it at scoring time. `check-v3.json`
+  documents the convention it previously only gestured at. This is the same remedy as `make ci-coverage` in this
+  release — the one-off fix and the gate that stops the class recurring, in the same change.
+
+- **Two checks fired on a fact the linter cannot observe.** `MIRI-PY-019` fired when "the purl type is not
+  `pkg:pypi` for a wheel distributed through a Python index", and `MIRI-CLI-016` when "the purl type contradicts the
+  actual install channel". Both ask where the artifact was really fetched from. Nothing in a wheel or a binary
+  answers that, and neither check declared a capability that would let a linter find out, so both violated the
+  decidability rule in `check-v3.json`: every clause must be decidable as a pure function of the artifact and the
+  capabilities the check declares.
+
+  Both are now decided from the artifact. A wheel is installed by an index client or from its repository, so
+  `MIRI-PY-019` fires on any type but `pkg:pypi` or `pkg:generic` — a private index is spelled with purl's
+  `repository_url` qualifier, not a different type, so this costs internal distribution nothing. `MIRI-CLI-016`
+  fires when the purl type and the OSV ecosystem the CLI declares for itself in `advisory_sources` name different
+  channels, which is the pairing the purl exists to make joinable and which the describe schema already requires.
+  Whether either declaration matches reality is now explicitly unscored rather than silently undecidable.
+
+- **The two describe-v2 clauses that a v1 CLI escapes are recorded as deliberate.** `MIRI-CLI-013`'s `error_codes`
+  trigger and `MIRI-CLI-041`'s `open_world` trigger fire only on a describe-v2 document, and nothing requires
+  adopting v2. The CLI checklist now says so and says why: a v2 field cannot be demanded of a document whose schema
+  does not define it, and making v2 adoption a MUST would fail every CLI released before v2 existed. An absence
+  nobody recorded gets re-litigated; this one is now on the page.
+
 - **MCP Conformance §5.2 names the untrusted marker it had always required.** The rule said relayed text MUST be
   marked and did not say how, so `MIRI-MCP-006` — a MUST worth 8 points — could only be run against a server whose
   marking shape a linter had been told in advance. Three shapes were already in the repository: the fixture's
