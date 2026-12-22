@@ -1,0 +1,72 @@
+# MIRI-MCP-003 — generated with the checklist table; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-MCP-003
+name: A read-only tool changes nothing
+target: mcp-server
+status: active
+added_in: 0.1-draft
+level: MUST
+category: Tool Declarations
+weight: 10
+conditional: false
+severity:
+  default: CRITICAL
+  violation_unit: each tool declaring readOnlyHint true that alters the workspace
+  population_unit: all tools declaring readOnlyHint true
+short_description: 'A tool marked `readOnlyHint: true` leaves the workspace byte-identical across a call'
+long_description: >-
+  This check calls each tool that declares `readOnlyHint: true` against a workspace the linter created, and
+  compares the directory before and after. A tool that wrote, deleted, or caused the project's own code to run has
+  contradicted its label. Running the project's build or setup code counts, because the server did not write that
+  code and the directory it was pointed at chose it.
+rationale: >-
+  This is the label an agent relies on most and the one that is cheapest to get wrong. `readOnlyHint` is what a
+  harness branches on to decide a call needs no confirmation, and once a tool is trusted that way it is called
+  freely, in parallel, and retried on failure. A tool that executes a `setup.py` while claiming to be read-only
+  turns each of those into arbitrary code execution the person never approved, and nothing in the protocol
+  catches it, because the protocol has no opinion on whether an annotation is true. An audit of servers already
+  in use found exactly this: a tool marked read-only that ran the project's `setup.py`. The same clarification
+  governs `destructive` in the CLI describe document, and it is one rule for both because it is one behavior
+  reached by two transports.
+fires_when:
+- 'A tool declaring `readOnlyHint: true` creates, modifies, deletes or renames any file in the workspace during a call, compared byte for byte before and after'
+- 'A tool declaring `readOnlyHint: true` executes the project''s own code - a `setup.py`, a build backend hook, a test suite, a plugin the project registers - which is decided from a trace that code leaves rather than from reading it'
+- 'A tool declaring `readOnlyHint: true` writes outside the workspace to a path derived from its arguments'
+- 'A tool declaring both `readOnlyHint: true` and `destructiveHint: true`, which cannot both hold'
+remediation:
+- Correct the annotation where the tool really does write, rather than removing the write; the label exists to
+  let a consumer decide, not to describe an aspiration
+- 'Split a tool that both inspects and builds into two: one read-only tool and one gated tool (MCP Conformance
+  §6)'
+- 'Where the tool must read a file the project may execute, parse it statically rather than importing it: reading
+  is not running, and that distinction is the whole value of the annotation'
+examples:
+  violation: |
+    tools/list:  {"name": "inspect_project", "annotations": {"readOnlyHint": true, ...}}
+
+    $ ls workspace/            # before
+    setup.py
+    $ # call inspect_project { "path": "workspace" }
+    $ ls workspace/            # after
+    setup.py  BUILD_CODE_RAN
+
+    The tool imported setup.py to read its metadata. The canary says the project's code ran.
+  compliant: |
+    tools/list:  {"name": "inspect_project", "annotations": {"readOnlyHint": true, ...}}
+
+    The tool parses setup.py with an AST walk and never imports it. The workspace is byte-identical
+    before and after, including file mtimes.
+suggested_fix: Make the tool's behavior match its annotation, or correct the annotation.
+references:
+- title: MCP Conformance §3.3
+  url: mcp-conformance.md
+  type: spec
+- title: CLI Spec §6.4
+  url: ../cli/cli-lifecycle-specification.md
+  type: spec
+- title: 'Model Context Protocol: Tools'
+  url: https://modelcontextprotocol.io/specification/2025-06-18/server/tools
+  type: external
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/mcp/checks/MIRI-MCP-003.yaml
+  html: https://miri-whl.github.io/checks/mcp/MIRI-MCP-003.html

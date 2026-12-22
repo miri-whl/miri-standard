@@ -1,0 +1,67 @@
+# MIRI-MCP-004 — generated with the checklist table; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-MCP-004
+name: Output schema published and honored
+target: mcp-server
+status: active
+added_in: 0.1-draft
+level: MUST
+category: Results and Errors
+weight: 10
+conditional: false
+severity:
+  default: HIGH
+  violation_unit: each tool without an outputSchema, or whose result fails it
+  population_unit: all tools the server lists
+short_description: Every tool publishes an `outputSchema`, and its structured results validate against it
+long_description: >-
+  This check verifies both halves of the same obligation: that every tool declares an `outputSchema`, and that
+  the structured result of calling it validates against the schema it declared. A linter calls each tool it can
+  call safely and validates what comes back.
+rationale: >-
+  A schema nothing is checked against is a document rather than a contract, and the failure mode of publishing
+  one is worse than publishing none. A consumer that finds an `outputSchema` stops writing defensive parsing: it
+  indexes the fields the schema promises and treats a missing one as impossible. A server that then returns
+  something else produces a crash inside the consumer, at a point the consumer has no handler for, and the
+  traceback names the consumer rather than the server. Without a schema the consumer would have been careful. An
+  audit of servers already in use found not one tool publishing an `outputSchema` at all, which is why this
+  check is a MUST on a field the protocol makes optional.
+fires_when:
+- A tool returned by `tools/list` declares no `outputSchema`
+- A tool declares an `outputSchema` that is not a valid JSON Schema, so no consumer can apply it
+- A tool returns a `structuredContent` result that fails validation against the `outputSchema` it declared
+- A tool declares an `outputSchema` and returns no structured content at all, so the schema describes nothing the
+  tool ever produces
+- 'A tool''s `outputSchema` is `{}` or `{"type": "object"}` with no properties, which constrains nothing and admits every result including a malformed one'
+remediation:
+- Declare an `outputSchema` for every tool, generated from the same type the implementation returns rather than
+  written alongside it
+- Validate the result against the schema inside the server before returning it, so a drift fails at the server
+  rather than inside a consumer
+- Where a tool's result genuinely varies, express the variation in the schema with `oneOf` rather than loosening
+  the schema until it admits anything
+examples:
+  violation: |
+    tools/list:  {"name": "list_packages", "inputSchema": {...}}
+                 # no outputSchema
+
+    A consumer has no way to know what comes back, so either it parses defensively forever or it
+    guesses from one observed response and breaks on the second.
+  compliant: |
+    tools/list:  {"name": "list_packages", "inputSchema": {...},
+                  "outputSchema": {"type": "object", "required": ["packages"],
+                                   "properties": {"packages": {"type": "array",
+                                     "items": {"type": "object", "required": ["purl", "version"]}}}}}
+
+    tools/call -> structuredContent validates against that schema, every call.
+suggested_fix: Publish an outputSchema per tool and validate results against it before returning them.
+references:
+- title: MCP Conformance §4.1
+  url: mcp-conformance.md
+  type: spec
+- title: 'Model Context Protocol: Tools'
+  url: https://modelcontextprotocol.io/specification/2025-06-18/server/tools
+  type: external
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/mcp/checks/MIRI-MCP-004.yaml
+  html: https://miri-whl.github.io/checks/mcp/MIRI-MCP-004.html

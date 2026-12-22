@@ -17,6 +17,11 @@ targets:
     title: Command-line tools
     prefix: MIRI-CLI
     checklist: standards/cli/linter-checklist.md
+  mcp:
+    dir: standards/mcp/checks
+    title: MCP servers
+    prefix: MIRI-MCP
+    checklist: standards/mcp/linter-checklist.md
   consumer:
     dir: standards/consumption/checks
     match: consumer
@@ -34,12 +39,17 @@ targets:
 specs:
   - source: standards/families.md
     title: Check Families
-    status: 0.2-draft
+    status: 0.3-draft
     lede: What each check family judges, which ones apply to a project, and when each one runs.
   - source: standards/error-envelope.md
     title: The Error Envelope
     status: 0.1-draft
     lede: How every Miri artifact reports a failure, the five codes they share, and how a code set grows.
+  - source: standards/mcp/mcp-conformance.md
+    slug: mcp-conformance
+    title: MCP Server Conformance
+    status: 0.1-draft
+    lede: What a server owes the agent that drives it - labels that are true, gates that hold, and a workspace it stays inside.
   - source: standards/consumption/discovery-contract.md
     title: Discovery Contract
     status: 0.6.0-draft
@@ -99,6 +109,11 @@ nav:
       - { label: Production map, href: cli-production-map.html }
       - { label: "Linter checklist ↗", href: "https://github.com/miri-whl/miri-standard/blob/main/standards/cli/linter-checklist.md" }
       - { label: "Introspection schema ↗", href: "https://github.com/miri-whl/miri-standard/blob/main/schemas/describe-v2.json" }
+  - label: MCP
+    items:
+      - { label: Check definitions, href: checks/mcp/index.html }
+      - { label: Server conformance, href: mcp-conformance.html }
+      - { label: "Linter checklist ↗", href: "https://github.com/miri-whl/miri-standard/blob/main/standards/mcp/linter-checklist.md" }
   - label: Consumption
     items:
       - { label: "Consumer checks", href: checks/consumer/index.html }

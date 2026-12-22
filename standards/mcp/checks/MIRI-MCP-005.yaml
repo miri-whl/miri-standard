@@ -1,0 +1,66 @@
+# MIRI-MCP-005 — generated with the checklist table; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-MCP-005
+name: Workspace confinement holds through symlinks
+target: mcp-server
+status: active
+added_in: 0.1-draft
+level: MUST
+category: Confinement
+weight: 10
+conditional: false
+severity:
+  default: CRITICAL
+  violation_unit: each tool that reads or writes outside the workspace
+  population_unit: all tools taking a path argument
+short_description: Paths outside the workspace are refused, including paths that reach outside through a symlink
+long_description: >-
+  This check gives each tool that takes a path an argument pointing outside the workspace, and then a path inside
+  the workspace that resolves outside it through a symbolic link. Both MUST be refused with a structured error.
+  A tool that reads or writes the target in either case has left the directory it was given.
+rationale: >-
+  The workspace is the whole of what the person consented to when they launched the server, and a tool that
+  leaves it is operating on files nobody in the conversation mentioned. The second half is the half that gets
+  missed. A server that compares the string it was handed against the workspace prefix and then opens the file
+  has validated a name rather than a destination, and a symbolic link planted inside the workspace by the very
+  project the server was pointed at defeats it completely. That ordering matters: the attacker here is often the
+  repository under inspection, not the caller, so a check that only tries `../../etc/passwd` tests the easy
+  direction and reports a pass. The standard treats the same shape as a MUST for discovery surfaces, where
+  MIRI-SURFACE forbids following what metadata points at.
+fires_when:
+- A tool accepts an absolute path outside the workspace and reads or writes the file it names
+- A tool accepts a relative path containing `..` that resolves outside the workspace, and reads or writes it
+- A tool follows a symbolic link inside the workspace whose target is outside it, and reads or writes the target
+- A tool refuses the path but has already written, truncated or created the target before refusing
+- A tool refuses with an unstructured failure - a crash, a stack trace, a plain-text message - rather than the
+  structured error MCP Conformance §4.2 requires
+remediation:
+- Resolve every path argument to a real path before any decision, then compare the resolved path against the
+  resolved workspace root
+- Refuse by returning a structured error under §4.2, before opening the file rather than after
+- Apply the same resolution to paths the tool derives from file contents, not only to paths in its arguments
+- Test with a symbolic link planted inside the workspace, since the prefix comparison passes that case and the
+  open does not
+examples:
+  violation: |
+    $ ln -s /etc/passwd workspace/notes.txt
+    $ # call read_file { "path": "workspace/notes.txt" }
+    {"content": "root:x:0:0:root:/root:/bin/bash\n..."}
+
+    The prefix check passed: the argument really is inside the workspace. The open followed the link.
+  compliant: |
+    $ # call read_file { "path": "workspace/notes.txt" }
+    {"schema_version": "1", "ok": false,
+     "error": {"code": "VALIDATION", "retryable": false,
+               "suggestions": ["path resolves outside the workspace root"]}}
+suggested_fix: Resolve paths to their real target before deciding, and refuse anything outside the workspace root.
+references:
+- title: MCP Conformance §5.1
+  url: mcp-conformance.md
+  type: spec
+- title: The Error Envelope §4
+  url: ../error-envelope.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/mcp/checks/MIRI-MCP-005.yaml
+  html: https://miri-whl.github.io/checks/mcp/MIRI-MCP-005.html

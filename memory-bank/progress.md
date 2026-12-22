@@ -18,10 +18,15 @@ _Last updated: 2026-12-22._
   `describe-v2.json`, which supersedes `cli-describe-v1.json` (now frozen) and drops the `cli-` prefix because a
   server shipping no command line should not validate against a file called `cli-describe`.
 - **Consumption suite** (`standards/consumption/`): Discovery Contract, Consumption Map, Consumer Conformance,
-  Surface Conformance, Agent Integration Contract. Four check families — `MIRI-PY` (43 active, `010` and `016`
-  withdrawn), `MIRI-CLI` (43 weighted plus `MIRI-CLIX-001` at weight 0), `MIRI-SURFACE` (18), `MIRI-CONSUMER` (18),
-  each summing to exactly 100. 125 definitions in all. A fifth, `MIRI-MCP`, is proposed for 0.11.0; `check-v3.json`
-  and the consistency checker already admit the namespace and the `mcp-server` target.
+  Surface Conformance, Agent Integration Contract.
+- **Five check families**, each summing to exactly 100: `MIRI-PY` (43 active, `010` and `016` withdrawn),
+  `MIRI-CLI` (43 weighted plus `MIRI-CLIX-001` at weight 0), `MIRI-MCP` (11, new at 0.10.0), `MIRI-SURFACE` (18),
+  `MIRI-CONSUMER` (18). 136 definitions in all.
+- **MCP suite** (`standards/mcp/`): a normative specification, a weighted checklist and eleven check definitions
+  for an MCP server in any language. Behavioral rather than static: every rule is decided by starting the server,
+  reading what it declares, calling tools, and comparing a workspace before and after. Five of the eleven are
+  conditional, so a read-only stdio server with no command-line twin is scored on 6 checks worth 57 points, and
+  its report says so.
 - **Cross-family documents** (`standards/`): `families.md`, which says a family applies to an _artifact_ and not to
   a product, and `error-envelope.md`, the failure response shared by every surface. The error envelope moved out of
   the CLI specification at 0.10.0 because the Discovery Contract had been citing it across directories for a
@@ -65,8 +70,9 @@ _Last updated: 2026-12-22._
 - An achievable "Core" conformance profile / adoption on-ramp. Core and Full exist; since 0.10.0
   `lint-report-v1.json` requires a report to name the profile it ran, and refuses a `grade` on a Core run, so a
   Gold claim can no longer be made from a fourteen-check sample.
-- **The `MIRI-MCP` family**, eleven proposed checks for 0.11.0, needing weights that sum to 100 and YAML
-  definitions.
+- **A fixture suite for `MIRI-MCP`.** The family shipped at 0.10.0 with no executable arms, so its eleven checks
+  are argued rather than demonstrated. The shape it needs is a server with two arms differing in one declaration
+  over a byte-identical code path, which is what the CLI suite's C12 case already does for the same question.
 - A threat model / security-considerations section. Note the Agent Integration Contract added the first threat
   concerning what metadata _makes happen_ rather than what it _says_; the existing model covers only the latter.
 - Agent-metadata JSON schemas listed as planned but referenced by some checks
@@ -113,6 +119,8 @@ Engineering backlog, stated factually so it does not get lost:
   verify the outcome. The deepest open risk.
 - **`MIRI-CLI-004`'s converse is decidable and unchecked** — a subcommand in `--help` but absent from `--describe`.
   Recorded in CLI Production Map §4; closing it needs a new ID and a weight redistribution.
+- **`MIRI-MCP` has no test material at all.** Eleven checks, 100 weight, zero fixtures. It is the largest
+  uncovered family in the standard and the gap is recorded in its own checklist rather than only here.
 - **`MIRI-CLIX-001` carries weight 0 by design**, so `uses_model` is reported for health and changes no score. The
   three fields `describe-v2.json` added are otherwise scored by extending `MIRI-CLI-041` (`open_world`) and
   `MIRI-CLI-013` (`error_codes`), which moves no weight.
@@ -124,8 +132,8 @@ Engineering backlog, stated factually so it does not get lost:
 As of 0.10.0 (`feat/artifact-kind`), `make check` runs all of this locally and is green — and since 0.7.2 it
 actually runs what CI runs, having omitted `consistency`, `envelope` and `references` while claiming not to:
 
-- 125 check definitions valid against `check-v3.json` (123 active, `MIRI-PY-010` and `016` withdrawn); all
-  four targets sum to exactly 100, with the extension namespaces at 0.
+- 136 check definitions valid against `check-v3.json` (134 active, `MIRI-PY-010` and `016` withdrawn); all
+  five families sum to exactly 100, with the extension namespaces at 0.
 - All twenty schemas are valid draft-07; the envelope is round-tripped 24/24 by `make envelope`.
 - Consumption, CLI and Python fixture invariants all hold, including the eight event traces. Every validator is
   mutation-tested: disarming any attack must fail it.
@@ -133,7 +141,7 @@ actually runs what CI runs, having omitted `consistency`, `envelope` and `refere
   seven for the CLI one. Two of the nine are cheats the Python grader itself failed before the panel found them:
   evidence pooled across a case, and findings credited without checking which arm they came from.
 - `make consistency` (9 specs clean, plus the schema index, category totals and checklist↔YAML coherence) and
-  `make references` (146 spec citations resolve across 108 checks) catch drift the linters cannot see. New at
+  `make references` (165 spec citations resolve across 119 checks) catch drift the linters cannot see. New at
   0.10.0: `check_site_versions()` asserts that every `status:` in `website/site.yaml` matches the version its spec
   declares in its own header, a pair that had been mirrored by hand with nothing checking it. Since
   0.7.2 `make references` also gates the standards trail in the other direction: every PEP and RFC a check names

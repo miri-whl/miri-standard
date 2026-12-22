@@ -354,8 +354,8 @@ definition counts. Raises `FileNotFoundError` if the install is incomplete and
 
 ## `checks(target=None, family=None) -> list[pathlib.Path]`
 
-Paths of the check definitions, sorted; `target` is one of `python`, `cli`, `consumption`, and
-`family` one of `MIRI-PY`, `MIRI-CLI`, `MIRI-SURFACE`, `MIRI-CONSUMER`.
+Paths of the check definitions, sorted; `target` is one of `python`, `cli`, `mcp`, `consumption`,
+and `family` one of `MIRI-PY`, `MIRI-CLI`, `MIRI-MCP`, `MIRI-SURFACE`, `MIRI-CONSUMER`.
 
 **Filter by family, not by directory, when you mean a scoring family.** `checks/consumption/` holds
 MIRI-SURFACE and MIRI-CONSUMER, 18 checks each, each summing to 100 on its own scale — so reading
@@ -471,6 +471,7 @@ def _digest(mapping):
 FAMILIES = {
     "MIRI-PY": ("python", "standards/python/linter-checklist.md"),
     "MIRI-CLI": ("cli", "standards/cli/linter-checklist.md"),
+    "MIRI-MCP": ("mcp", "standards/mcp/linter-checklist.md"),
     "MIRI-SURFACE": ("consumption", "standards/consumption/surface-conformance.md"),
     "MIRI-CONSUMER": ("consumption", "standards/consumption/consumer-conformance.md"),
 }

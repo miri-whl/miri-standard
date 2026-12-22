@@ -1,0 +1,64 @@
+# MIRI-MCP-002 — generated with the checklist table; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-MCP-002
+name: Annotations agree with the command-line twin
+target: mcp-server
+status: active
+added_in: 0.1-draft
+level: MUST
+category: Tool Declarations
+weight: 6
+conditional: true
+severity:
+  default: HIGH
+  violation_unit: each tool whose annotations contradict its command's describe marks
+  population_unit: all tools that correspond to a command
+short_description: Each tool's annotations agree with its command's marks in the describe document
+long_description: >-
+  Where one product ships a command line and an MCP server over the same core, the same operation is described
+  twice. This check verifies the two descriptions agree on the three facts both of them state: whether the call
+  changes anything, whether it can destroy data, and whether it reaches outside the machine.
+rationale: >-
+  A product that describes one operation two ways has published a contradiction, and an agent acts on whichever
+  document it happened to read. Neither description can be checked on its own: a single claim about a tool's own
+  behavior is exactly the claim an author gets wrong without noticing, and nothing contradicts it. The pair is
+  what makes the lie detectable, which is why this check exists at all rather than being folded into
+  MIRI-MCP-001. It is also the cheapest check in the family to run, because both documents are published and
+  neither has to be invoked.
+fires_when:
+- 'APPLICABILITY. The product ships both an MCP server and a command-line program serving a describe document.
+  A server with no command line has nothing to disagree with: the check is EXCLUDED from the numerator and the
+  denominator, never awarded'
+- 'A tool declares `readOnlyHint: true` while the command it corresponds to declares `mutating: true`'
+- 'A tool declares `destructiveHint: false` while the command it corresponds to declares `destructive: true`, or the reverse'
+- 'A tool declares `openWorldHint: false` while the command it corresponds to declares `open_world: true`, or the reverse'
+- A tool and a command carry the same name and take the same arguments, and the linter can establish the
+  correspondence, but one of the two documents omits a field the other declares
+remediation:
+- Derive the annotations and the describe marks from one declaration in the source, so the two cannot drift apart
+  in a later edit
+- Where they already disagree, settle which is true by running the operation and observing the workspace, then
+  correct the document that was wrong rather than the one that is inconvenient
+- Record the correspondence explicitly where a tool and a command have different names, so a consumer can join
+  them without guessing
+examples:
+  violation: |
+    tools/list:  {"name": "project_build", "annotations": {"destructiveHint": false, ...}}
+    --describe:  {"name": "project build", "destructive": true, "mutating": true}
+
+    The same operation, two answers. An agent reading the server confirms nothing; an agent reading the
+    command line asks first.
+  compliant: |
+    tools/list:  {"name": "project_build", "annotations": {"destructiveHint": true, "readOnlyHint": false, ...}}
+    --describe:  {"name": "project build", "destructive": true, "mutating": true}
+suggested_fix: Generate the annotations and the describe marks from one source and correct the document that is wrong.
+references:
+- title: MCP Conformance §3.2
+  url: mcp-conformance.md
+  type: spec
+- title: Check Families §3
+  url: ../families.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/mcp/checks/MIRI-MCP-002.yaml
+  html: https://miri-whl.github.io/checks/mcp/MIRI-MCP-002.html

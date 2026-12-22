@@ -15,6 +15,50 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **`MIRI-MCP`, a check family for an MCP server in any language.** Eleven checks under `standards/mcp/`, with a
+  normative specification (`mcp-conformance.md`), a weighted checklist summing to exactly 100, and one YAML
+  definition per check. The namespace and the `mcp-server` target were reserved earlier in this release; this
+  fills them.
+
+  The family is **behavioral**. Every rule is decided by starting the server, reading what it declares, calling
+  tools, and comparing a workspace directory before and after, so a server written in any language and shipping
+  no command line is judged fully and on the same scale as any other. Base protocol conformance stays out of
+  scope: initialization, JSON-RPC framing and capability negotiation are the protocol's own, covered by the SDKs
+  and the MCP Inspector, and checking them again would tell an agent nothing it needs before it calls a tool.
+
+  What it judges is whether the declarations are **true**. `001` requires all four MCP tool annotations on every
+  tool, because an omitted annotation cannot be told from a `false` one and the two call for different handling.
+  `003` calls each tool marked `readOnlyHint: true` and compares the workspace byte for byte, counting the
+  project's own build or setup code as code the server did not write: the same clarification `destructive` got
+  against the CLI describe document, because it is one behavior reached by two transports. `004` requires an
+  `outputSchema` and requires results to validate against it, both halves, since a schema nothing is checked
+  against invites a consumer to stop parsing defensively. `005` refuses paths outside the workspace **through a
+  symbolic link**, which is the half that gets missed, and the attacker there is usually the repository under
+  inspection rather than the caller. `006` requires relayed text to be marked as untrusted. `007` binds failures
+  to the error envelope's floor, and fires on a tool that answers an invalid argument with a success.
+
+  Three checks cover the plan-and-token gate, and `010` is the one worth reading: a token must be bound to the
+  **contents of the files the planned run reads**, not only to its arguments, because what a person approved was
+  the effect they were shown rather than the command they were shown.
+
+  **A rule in the specification binds the linter rather than the artifact.** §7: a check never calls a gated tool
+  with a token. A gated tool may spend money, write into a project or run its code, and a linter holding a valid
+  token has everything it needs to do all three to an artifact whose author asked only to be scored. Every clause
+  in the gated-tool checks is therefore decided from the refusal side.
+
+  **Five of the eleven are conditional**, a higher share than any other family, because what a server offers
+  varies more than what a wheel or a command line offers. A read-only stdio server with no command-line twin is
+  scored on 6 checks worth 57 points, and its report says so rather than quietly scoring it out of 100.
+
+  **The family ships with no fixture, and the checklist says so rather than leaving it to be found.** Every other
+  producer family is scored against executable arms built so that a claimed detection can be shown to be made;
+  this one ships with its rules argued rather than demonstrated. A check nothing has been run against has not
+  been shown to be decidable, only argued to be. Closing that is the first work after this release.
+
+  Reported as issue 33, and adapted from a draft by the reference linter's maintainers, whose audit of servers
+  already in use found a tool marked read-only that ran the project's `setup.py`, and no tool anywhere publishing
+  an `outputSchema`. Those are the two findings `003` and `004` exist for.
+
 - **C12, the fixture for the `destructive` clarification.** `greetctl` gains `project build`, which executes the
   `setup.py` in whatever directory it is given. The conforming arm declares it `destructive: true` and the
   adversarial arm declares it `false`, over a byte-identical code path, so a linter that fires on the command's
