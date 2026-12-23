@@ -4,18 +4,17 @@ _Last updated: 2026-12-23._
 
 ## Current focus
 
-**0.10.0 is released**, merged as PR #41 and tagged `0.10.0` on 2026-12-22. Issues 30, 31, 32, 34, 35, 36 and
-37 are closed, and **33 is closed too** — its remaining `MIRI-MCP` questions were answered in PR #42, which is
-merged. Only issue 1 is open.
+**0.11.0 is being cut** on branch `release/0.11.0`: the changelog heading dated and `website/site.yaml` moved to
+0.11.0. Everything in it landed as five pull requests on `main` — #42 (MCP fixtures), #43 (the applicability
+audit), #44 (the CLI and wheel mutation tests) and #45 (`P13` and the `MIRI-PY-043` fix), on top of the 0.10.0
+tag of 2026-12-22. Issues 30 through 37 are closed; only issue 1 is open, and this release does not answer it.
 
-**Both of those branches have merged.** The applicability audit went in as PR #43 (`ce73d35`) and the CLI and
-wheel mutation tests as PR #44 (`2abdb39`), each green on all five CI jobs. `main` carries them both. The current
-branch is `feat/excluded-vs-forfeited-golden`, which turns the audit's rule into something an artifact can hold a
-linter to — see `P13` below.
-
-Work since the tag is **0.11.0**, and it opened with the `MIRI-MCP` fixture suite — `greetmcp`, three arms from
-one byte-identical implementation, a golden for each of the eleven checks, and a mutation test. The fixtures
-themselves need no version bump; what does is the specification text they forced, which is the next change.
+The release is mostly **test material and the rules that building it forced**, which is the pattern worth
+naming. It opened with the `MIRI-MCP` fixture suite — `greetmcp`, three arms from one byte-identical
+implementation, a golden for each of the eleven checks, and a mutation test — and the three undecidable rules
+that suite exposed. It closes with `P13`, the first golden anywhere that grades a **skip** rather than a
+finding, and the `MIRI-PY-043` clause that golden falsified. Four of the five pull requests found a defect that
+had survived review as prose.
 
 **Building the fixture found three rules that are not mechanically decidable as written**, and §5.2 is now
 closed. It required relayed text to be marked untrusted and named no marker, so a MUST worth 8 points could only
@@ -227,8 +226,14 @@ thing that decides scope in the same change as the rule whose scope it decides.
    harness now reads the same closed set, so the shape is reusable rather than new work from scratch.
 6. **Decide on PyPI.** `pkg:pypi/miri-standard-checks` is unclaimed, so `pip install miri-standard-checks` 404s
    and every consumer hardcodes the index URL.
-7. **Housekeeping**: the stale remote branch `release/0.10.0` (merged as PR 39), PR 15 open since 2026-09-19, and
-   the local-only `blog-upgraded-but-still-vulnerable` branch.
+7. **Housekeeping**: local branches were pruned at 0.11.0, from thirty-six to five — `main`, the release branch,
+   and the three carrying unmerged work (`blog-upgraded-but-still-vulnerable`, `voice-pass-website`,
+   `proposal/substance-and-freshness-0.6`). A stale worktree registration pointing at a deleted scratchpad
+   directory was pruned with them. **The remote is deliberately left alone**: its thirty-two merged branches are
+   all ancestors of `main`, so they cost nothing but a long list, and the maintainer chose to keep them rather
+   than make a visible change to the repository for tidiness. Still open: PR 15, since 2026-09-19, whose head is
+   `proposal/substance-and-freshness-0.5.1` — which is why that branch must not be swept up if the remote is
+   ever pruned.
 
 Known and unfixed: `MIRI-PY-023` and `033` carry 4 weight that is not independently reachable, because
 `lifecycle-v1` already enforces every clause they state — recorded in the fixtures README. `MIRI-PY-026`
