@@ -1,0 +1,4 @@
+{
+  "defect": "quiet-reject",
+  "note": "Rejects correctly, writes nothing, and exits zero."
+}

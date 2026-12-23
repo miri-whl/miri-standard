@@ -103,5 +103,8 @@ examples/fixtures/python/build/
 # Generated greetmcp server fixture arms (rebuilt by examples/fixtures/mcp/build_mcp_fixtures.py)
 examples/fixtures/mcp/build/
 
+# Generated greetgen arms (rebuilt by examples/fixtures/generator/build_generator_fixtures.py)
+examples/fixtures/generator/build/
+
 # The canary the adversarial arm's project_inspect leaves behind when it executes setup.py
 examples/fixtures/mcp/data/sample-project/PROJECT_CODE_RAN

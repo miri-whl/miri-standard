@@ -1,6 +1,6 @@
 # Task: the generator profile (`MIRI-GEN`)
 
-_Status: planned — 2026-12-23._
+_Status: done — 2026-12-23._
 
 ## Goal
 
@@ -107,6 +107,19 @@ both the weight distribution and every count in the downstream sweep.
 - [ ] Counts and prose coherent across `families.md`, `consumer-conformance.md`, both READMEs and the glossary.
 - [ ] `make check` exits 0; doc linters clean.
 - [ ] Downstream note recorded for miri-py: `check-v3.json` gained a target and an ID namespace.
+
+## What was decided
+
+- **Rule 3 is normative and ungraded**, as recommended. `generator-conformance.md` §5 carries the reasoning and
+  Consumer Conformance §4 now says three of four rather than claiming the gap closed.
+- **The family lives in `standards/consumption/checks/`** beside `MIRI-CONSUMER` and `MIRI-SURFACE`, with its own
+  document, because §4 already framed it as a third profile driven differently.
+- **Eleven checks, not seven.** `check-v3.json` caps a weight at 10, so a family needs at least eleven checks to
+  reach 100. The first decomposition had seven and could not sum. Re-splitting along limbs that genuinely fail
+  independently — the three halves of a rejection, and the three cases that stop the family being passed by a
+  program that refuses all input — produced eleven without inventing a check to fill a quota.
+- **The suite drives a program, not an artifact**, so the arms cannot be byte-identical. One template, one
+  declared `DEFECT` line per arm, and a builder that hashes the source with that line removed.
 
 ## Notes / decisions
 

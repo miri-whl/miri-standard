@@ -1,0 +1,10 @@
+# Rejected: `transport` is "stdio" or "loopback" and §7 defines both. An unrecognized
+# value is not an absent one - absence has a default, a wrong value does not - so a
+# generator falling back to stdio picks an authentication model the operator did not.
+[project]
+name = "some-consuming-project"
+version = "0.1.0"
+
+[tool.miri.consume]
+server = "miri"
+transport = "tcp"

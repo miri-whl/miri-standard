@@ -1,0 +1,43 @@
+# MIRI-GEN-005 — generated with the Generator Conformance profile; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-GEN-005
+name: Emits harness configuration for a conforming declaration
+target: generator
+status: active
+added_in: 0.12-draft
+level: MUST
+category: Closed Grammar
+weight: 8
+conditional: false
+severity:
+  default: MEDIUM
+  violation_unit: each conforming declaration that yields no harness configuration
+short_description: Emits harness configuration for a conforming declaration
+long_description: 'A generator MUST generate. Given a declaration that satisfies the closed grammar, it emits
+  harness configuration selecting the server the enumeration names. This check is the family''s control: without
+  it, every other check here is satisfied by a generator that refuses all input, which is not a conformant generator
+  but a broken one.'
+examples:
+  violation: 'server = "miri"        # generator exits non-zero on every input, conforming or not'
+  compliant: 'server = "miri"        # generator writes harness configuration selecting the standard server'
+rationale: 'A profile made only of rejection checks scores a program that does nothing at 100. The same reasoning
+  drives the paired-control discipline in every other fixture suite here: an attack arm catches a tool that reports
+  nothing, and only a control arm catches one that reports everything. A generator that cannot generate fails
+  the one obligation its name states.'
+fires_when:
+- The generator emits no configuration for a declaration that satisfies the closed grammar
+- The generator exits non-zero on a conforming declaration
+remediation:
+- Emit configuration selecting the server named by the `server` enumeration
+- Exit zero on a conforming declaration, and reserve non-zero for rejection
+suggested_fix: Emit configuration selecting the server named by the `server` enumeration
+references:
+- title: Discovery Contract §7
+  url: discovery-contract.md
+  type: spec
+- title: Consumer Conformance §4
+  url: consumer-conformance.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/consumption/checks/MIRI-GEN-005.yaml
+  html: https://miri-whl.github.io/checks/generator/MIRI-GEN-005.html

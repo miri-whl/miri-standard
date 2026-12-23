@@ -1,0 +1,4 @@
+{
+  "defect": "accepts-excluded",
+  "note": "Widens the allowlist by the five structurally excluded keys."
+}

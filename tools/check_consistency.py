@@ -49,13 +49,14 @@ def check_counts(name, text):
     ids = {f.stem for f in CHECK_DIR.glob("*.yaml")}
     # Any number-word standing in for a check count, not only the "**n** checks" phrasing. The
     # narrow pattern missed "All fifteen ...", "the current fifteen", and "among the fifteen".
-    prefix_for = "MIRI-SURFACE" if "surface" in name else "MIRI-CONSUMER"
+    prefix_for = ("MIRI-GEN" if "generator" in name
+                  else "MIRI-SURFACE" if "surface" in name else "MIRI-CONSUMER")
     actual_n = len([i for i in ids if i.startswith(prefix_for)])
     # A bare number-word is ordinary English ("all eight operations", "of the two"). Only flag one
     # whose own SENTENCE also names the check family it would be counting — the narrower rule the
     # first attempt at this check lacked, which produced twelve false positives on this corpus.
-    FAMILY = re.compile(r"\b(MIRI-(?:CONSUMER|SURFACE)\b|consumer checks|surface checks|"
-                        r"the (?:consumer|surface) (?:family|profile))", re.I)
+    FAMILY = re.compile(r"\b(MIRI-(?:CONSUMER|SURFACE|GEN)\b|consumer checks|surface checks|"
+                        r"generator checks|the (?:consumer|surface|generator) (?:family|profile))", re.I)
     for snt in re.split(r"(?<=[.;])\s", strip_fences(text)):
         if not FAMILY.search(snt):
             continue
@@ -69,7 +70,7 @@ def check_counts(name, text):
                 bad(name, f"says {word!r} in a sentence about {prefix_for}, which has {actual_n} checks")
     # An ID range is written "X` through `Y" or "X` to `Y" — not any two ids that happen to be near
     # each other, which is most of a conformance profile.
-    for m in re.finditer(r"`(MIRI-(?:CONSUMER|SURFACE))-(\d+)`\s*(?:through|to)\s*\n?`\1-(\d+)`", text):
+    for m in re.finditer(r"`(MIRI-(?:CONSUMER|SURFACE|GEN))-(\d+)`\s*(?:through|to)\s*\n?`\1-(\d+)`", text):
         pre = m.group(1)
         real = max((int(i.rsplit("-", 1)[1]) for i in ids if i.startswith(pre)), default=0)
         if int(m.group(3)) < real:
@@ -85,7 +86,7 @@ def check_counts(name, text):
         if word not in WORDS:
             continue
         claimed = WORDS[word]
-        prefix = "MIRI-SURFACE" if "surface" in name else "MIRI-CONSUMER"
+        prefix = prefix_for
         actual = len([i for i in ids if i.startswith(prefix)])
         if claimed != actual:
             bad(name, f"claims {claimed} checks; {prefix} has {actual}")
@@ -208,7 +209,7 @@ def check_check_urls():
     finding pointed at a missing page, and nothing in the repo would ever have noticed."""
     import yaml
     tdir = {"python-wheel": "python", "cli": "cli", "mcp-server": "mcp",
-            "consumer": "consumer", "surface": "surface"}
+            "consumer": "consumer", "surface": "surface", "generator": "generator"}
     for f in sorted(REPO.glob("standards/*/checks/*.yaml")):
         d = yaml.safe_load(f.read_text())
         if d.get("status") != "active":

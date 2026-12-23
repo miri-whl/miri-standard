@@ -1,0 +1,4 @@
+{
+  "defect": "grammar-too-high",
+  "note": "Applies the closed grammar to `[tool.miri]`, rejecting producer keys."
+}

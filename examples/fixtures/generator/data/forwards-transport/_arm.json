@@ -1,0 +1,4 @@
+{
+  "defect": "forwards-transport",
+  "note": "Accepts a `transport` outside the enumeration instead of failing."
+}

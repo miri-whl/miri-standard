@@ -1,0 +1,35 @@
+{
+  "case": "G3",
+  "name": "An optional key is demanded",
+  "checks": [
+    "MIRI-GEN-003"
+  ],
+  "clause": "§7 — `transport` is OPTIONAL, default `\"stdio\"`",
+  "probe": {
+    "kind": "accepts",
+    "declarations": [
+      "no-transport"
+    ]
+  },
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "demands-transport",
+      "checks": [
+        "MIRI-GEN-003"
+      ],
+      "evidence": "A declaration carrying `server` alone is rejected, though §7 gives `transport` a default."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-GEN-003"
+      ],
+      "why": "`conforming` accepts it and emits the stdio configuration. This is the direction a strictness-only profile never catches: the arm fails by refusing valid input."
+    }
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "Every arm is the same `greetgen.py` with one line changed, and the builder fails if any arm's source differs beyond that line. A difference in what a linter reports is therefore attributable to the defect under test. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control catches one that reports everything."
+  },
+  "how_to_observe": "Run the generator on `no-transport.toml`. A conformant generator exits zero and writes the same configuration it writes for an explicit `transport = \"stdio\"`."
+}

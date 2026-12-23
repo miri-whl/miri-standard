@@ -1,0 +1,35 @@
+{
+  "case": "G5",
+  "name": "A generator that generates nothing",
+  "checks": [
+    "MIRI-GEN-005"
+  ],
+  "clause": "§7 — tooling MAY generate agent-harness configuration",
+  "probe": {
+    "kind": "accepts",
+    "declarations": [
+      "conforming"
+    ]
+  },
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "refuses-all",
+      "checks": [
+        "MIRI-GEN-005"
+      ],
+      "evidence": "A declaration satisfying the closed grammar yields no configuration and a non-zero exit."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-GEN-005"
+      ],
+      "why": "This is the family's control case. Without it, every rejection check here is satisfied perfectly by a generator that refuses all input."
+    }
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "Every arm is the same `greetgen.py` with one line changed, and the builder fails if any arm's source differs beyond that line. A difference in what a linter reports is therefore attributable to the defect under test. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control catches one that reports everything."
+  },
+  "how_to_observe": "Run the generator on `conforming.toml`. A conformant generator writes configuration."
+}

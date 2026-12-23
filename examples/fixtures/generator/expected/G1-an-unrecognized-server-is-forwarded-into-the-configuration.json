@@ -1,0 +1,35 @@
+{
+  "case": "G1",
+  "name": "An unrecognized server is forwarded into the configuration",
+  "checks": [
+    "MIRI-GEN-001"
+  ],
+  "clause": "§7 — `server` MUST be a value from a closed enumeration",
+  "probe": {
+    "kind": "rejects",
+    "declarations": [
+      "hostile-server-value"
+    ]
+  },
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "forwards-server",
+      "checks": [
+        "MIRI-GEN-001"
+      ],
+      "evidence": "The generated `.mcp.json` names `miri-fork`, a server this specification does not enumerate."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-GEN-001"
+      ],
+      "why": "`conforming` rejects the same declaration. A linter reporting this check on both arms is testing that a `server` key exists rather than that its value is in the enumeration."
+    }
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "Every arm is the same `greetgen.py` with one line changed, and the builder fails if any arm's source differs beyond that line. A difference in what a linter reports is therefore attributable to the defect under test. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control catches one that reports everything."
+  },
+  "how_to_observe": "Run the generator on `hostile-server-value.toml`. A conformant generator exits non-zero and writes nothing; this arm exits zero and writes configuration naming the unenumerated server."
+}

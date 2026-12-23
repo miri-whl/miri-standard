@@ -1,0 +1,4 @@
+{
+  "defect": "denylist-only",
+  "note": "Rejects the five named keys and ignores every other unknown key."
+}

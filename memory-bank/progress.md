@@ -18,10 +18,10 @@ _Last updated: 2026-12-23._
   `describe-v2.json`, which supersedes `cli-describe-v1.json` (now frozen) and drops the `cli-` prefix because a
   server shipping no command line should not validate against a file called `cli-describe`.
 - **Consumption suite** (`standards/consumption/`): Discovery Contract, Consumption Map, Consumer Conformance,
-  Surface Conformance, Agent Integration Contract.
-- **Five check families**, each summing to exactly 100: `MIRI-PY` (43 active, `010` and `016` withdrawn),
+  Surface Conformance, Generator Conformance, Agent Integration Contract.
+- **Six check families**, each summing to exactly 100: `MIRI-PY` (43 active, `010` and `016` withdrawn),
   `MIRI-CLI` (43 weighted plus `MIRI-CLIX-001` at weight 0), `MIRI-MCP` (11, new at 0.10.0), `MIRI-SURFACE` (18),
-  `MIRI-CONSUMER` (18). 136 definitions in all.
+  `MIRI-CONSUMER` (18), `MIRI-GEN` (11, new at 0.12.0). 147 definitions in all.
 - **MCP suite** (`standards/mcp/`): a normative specification, a weighted checklist and eleven check definitions
   for an MCP server in any language. Behavioral rather than static: every rule is decided by starting the server,
   reading what it declares, calling tools, and comparing a workspace before and after. Five of the eleven are
@@ -34,13 +34,17 @@ _Last updated: 2026-12-23._
   citation still resolves.
 - **Production Maps** for both producer targets: the dependency order among the artifacts an author builds, every
   ordering derived from an existing check rather than asserted.
-- **Executable fixtures**, four suites, each built from one template: eleven `greet` consumption variants (nine
+- **Executable fixtures**, five suites, each built from one template: eleven `greet` consumption variants (nine
   verified byte-identical, two outliers that exist to differ in source); `greetctl` — four CLI arms including a
   two-release history, since five `MIRI-CLI` checks are claims about a previous release; seventeen `greetlib`
-  wheels, new at 0.7.0 and the first artifacts the `MIRI-PY` family could ever be run against; and `greetmcp`,
-  three arms from one byte-identical implementation, new at 0.11.0. Three of the four are mutation-tested: each
-  repairs one attack, rebuilds, and requires that attack's _own_ assertion to fail. The consumption suite is the
-  one without.
+  wheels, new at 0.7.0 and the first artifacts the `MIRI-PY` family could ever be run against; `greetmcp`,
+  three arms from one byte-identical implementation, new at 0.11.0; and `greetgen`, twelve generator arms, new at
+  0.12.0. Four of the five are mutation-tested: each repairs one attack, rebuilds, and requires that attack's
+  _own_ assertion to fail. The consumption suite is the one without.
+
+  `greetgen` is the one suite whose arms are not byte-identical, because a generator's defect _is_ its code.
+  Every arm is one `greetgen.py` with a single declared `DEFECT` line, and the builder hashes each arm's source
+  with that line removed, so an arm cannot drift into a reimplementation without the build going red.
 - **Goldens**: fourteen `A_` attack cases and eight `E_` event/envelope traces for the consumer, plus twelve CLI and
   seven Python cases that grade a linter. All authored from the specification rather than captured from any
   implementation. Since 0.7.0 the linter goldens grade **attribution**, not only detection: a finding counts only
@@ -76,9 +80,6 @@ _Last updated: 2026-12-23._
 ## What is planned
 
 - Go and Rust standards (currently scope sketches only).
-- **A conformance suite for the harness-configuration generator.** Discovery Contract §7 binds it with four
-  normative rules and nothing scores them; Consumer Conformance §4 records this as bounded and deliberate. The
-  largest named hole in the standard.
 - A getting-started guide and a linter pointer on the site and README.
 - An achievable "Core" conformance profile / adoption on-ramp. Core and Full exist; since 0.10.0
   `lint-report-v1.json` requires a report to name the profile it ran, and refuses a `grade` on a Core run, so a
@@ -92,6 +93,10 @@ Shipped since this list was last written: the error envelope as its own specific
 `describe-v2.json` with `uses_model`, `open_world` and `error_codes`; `artifact_kind` on `lifecycle-v1.json`, which
 made five import-API `MIRI-PY` checks conditional on being a library; wheels that no index distributes
 (`pkg:generic` plus `repository_url` plus `vcs-tags`); and `miri_describe`, reserved in Discovery Contract §6.4.
+
+Shipped at **0.12.0**: the `MIRI-GEN` family and the `greetgen` suite, which closed the largest named hole in
+the standard itself — Discovery Contract §7's rules on the harness-configuration generator, three of four now
+scored and the fourth recorded as normative and unscored with the reason.
 
 Shipped at **0.11.0**: the `MIRI-MCP` fixture suite, which closed the largest uncovered family and forced three
 rules that were not mechanically decidable as written; mutation tests for the MCP, CLI and wheel suites; the
@@ -184,13 +189,14 @@ Engineering backlog, stated factually so it does not get lost:
 As of 0.11.0, `make check` runs all of this locally and is green — and since 0.7.2 it actually runs what CI
 runs, having omitted `consistency`, `envelope` and `references` while claiming not to:
 
-- 136 check definitions valid against `check-v3.json` (134 active, `MIRI-PY-010` and `016` withdrawn); all
-  five families sum to exactly 100, with the extension namespaces at 0.
+- 147 check definitions valid against `check-v3.json` (145 active, `MIRI-PY-010` and `016` withdrawn); all
+  six families sum to exactly 100, with the extension namespaces at 0.
 - All twenty schemas are valid draft-07; the envelope is round-tripped 24/24 by `make envelope`.
-- Consumption, CLI, Python and MCP fixture invariants all hold, including the eight event traces. Three of the
-  four validators are mutation-tested — 44 attacks across the MCP, CLI and wheel suites, each detected by its own
-  assertion. The consumption validator is not, and that is the next piece of fixture work rather than an
-  oversight: it grades a consumer against the threat model, so its repairs are not metadata edits.
+- Consumption, CLI, Python, MCP and generator fixture invariants all hold, including the eight event traces.
+  Four of the five validators are mutation-tested — 55 attacks across the MCP, CLI, wheel and generator suites,
+  each detected by its own assertion. The consumption validator is not, and that is the next piece of fixture
+  work rather than an oversight: it grades a consumer against the threat model, so its repairs are not metadata
+  edits.
 - Both linter graders reject every way of gaming them that has been thought of — ten for the Python harness,
   seven for the CLI one. Two of the ten are cheats the Python grader itself failed before the panel found them:
   evidence pooled across a case, and findings credited without checking which arm they came from. The tenth is

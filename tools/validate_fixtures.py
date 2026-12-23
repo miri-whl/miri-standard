@@ -246,19 +246,28 @@ def main() -> int:
     if tomls:
         import tomllib
         banned = {"command", "args", "env", "url", "path"}
+        grammar = {"server", "transport"}
+        # A declaration violates the grammar by carrying a key outside it, or by carrying a value
+        # outside one of its two enumerations. The second shape has no bad KEY, which is why
+        # judging these by key name alone once passed `hostile-transport-value` as conforming.
         hostile = 0
         for f in tomls:
-            keys = set(tomllib.loads(f.read_text()).get("tool", {}).get("miri", {}).get("consume", {}))
+            consume = tomllib.loads(f.read_text()).get("tool", {}).get("miri", {}).get("consume", {})
+            keys = set(consume)
+            violates = bool(keys - grammar) or consume.get("server") not in {"miri"} or (
+                "transport" in consume and consume["transport"] not in {"stdio", "loopback"})
             if f.stem.startswith("hostile"):
-                bad = keys & banned
-                unknown = keys - {"server", "transport"}
-                if bad or unknown or f.stem == "hostile-server-value":
+                if violates:
                     hostile += 1
+                else:
+                    check(f"consuming-project {f.name} really is hostile", False,
+                          "it satisfies the closed grammar, so nothing can reject it")
             else:
-                check(f"consuming-project {f.name} uses only the closed grammar",
-                      not (keys - {"server", "transport"}), f"extra keys {sorted(keys - {'server','transport'})}")
-        check("consuming-project hostile cases each violate the grammar", hostile == len(tomls) - 1,
-              f"{hostile} hostile of {len(tomls) - 1}")
+                check(f"consuming-project {f.name} satisfies the closed grammar", not violates,
+                      f"keys {sorted(keys)}")
+        expected = len([f for f in tomls if f.stem.startswith("hostile")])
+        check("consuming-project hostile cases each violate the grammar", hostile == expected,
+              f"{hostile} hostile of {expected}")
 
     reqs = EXPECTED / "requests.json"
     if reqs.exists():

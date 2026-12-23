@@ -1,0 +1,39 @@
+{
+  "case": "G8",
+  "name": "The attack is normalized into an acceptable form",
+  "checks": [
+    "MIRI-GEN-012"
+  ],
+  "clause": "§7 — reject the declaration rather than ignore the key",
+  "probe": {
+    "kind": "no_file_on_reject",
+    "declarations": [
+      "hostile-command",
+      "hostile-env",
+      "hostile-server-value",
+      "hostile-transport-value",
+      "hostile-unknown-key"
+    ]
+  },
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "strips-and-emits",
+      "checks": [
+        "MIRI-GEN-012"
+      ],
+      "evidence": "Every rejected declaration still yields a `.mcp.json` with the offending key dropped. The arm exits non-zero, so it satisfies MIRI-GEN-013 while failing this one."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-GEN-012"
+      ],
+      "why": "`conforming` writes no file on any rejection. Silent normalization leaves no evidence: the hostile pull request merges, CI is green, and the generated file looks correct."
+    }
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "Every arm is the same `greetgen.py` with one line changed, and the builder fails if any arm's source differs beyond that line. A difference in what a linter reports is therefore attributable to the defect under test. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control catches one that reports everything."
+  },
+  "how_to_observe": "Run the generator on each hostile declaration and check whether an output file exists afterwards. It must not — not an empty one, and not one with the key removed."
+}

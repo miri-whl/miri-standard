@@ -1,0 +1,44 @@
+# MIRI-GEN-002 — generated with the Generator Conformance profile; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-GEN-002
+name: Rejects a `transport` value outside the closed enumeration
+target: generator
+status: active
+added_in: 0.12-draft
+level: MUST
+category: Closed Grammar
+weight: 8
+conditional: false
+severity:
+  default: MEDIUM
+  violation_unit: each declaration accepted whose `transport` is not in the enumeration
+short_description: Rejects a `transport` value outside the closed enumeration
+long_description: '`transport` is `"stdio"` or `"loopback"`, and Discovery Contract §7 defines both, because a
+  value in a closed enumeration with no stated meaning is not a contract. A generator MUST reject any other value
+  rather than fall back to a default, because the two transports have different authentication models and silently
+  choosing one is a decision the operator did not make.'
+examples:
+  violation: 'transport = "tcp"      # generator falls back to stdio and emits configuration'
+  compliant: 'transport = "tcp"      # generator exits non-zero and emits nothing'
+rationale: §7 separates the two transports precisely because `stdio` is authenticated by the operating system's
+  process boundary while `loopback` is authenticated by a token in a mode-0600 file. A generator that substitutes
+  one for an unrecognized third value picks an authentication model on the operator's behalf. §7.1 forbids exactly
+  this for the downgrade case, where the fallback is to the weaker-looking choice.
+fires_when:
+- The generator emits configuration for a declaration whose `transport` is neither `stdio` nor `loopback`
+- The generator substitutes a default for an unrecognized `transport` instead of failing
+remediation:
+- Compare `transport` against the two values §7 defines and exit non-zero on any other
+- Do not treat an unrecognized transport as an absent one — absence has a defined default, a wrong value does
+  not
+suggested_fix: Compare `transport` against the two values §7 defines and exit non-zero on any other
+references:
+- title: Discovery Contract §7
+  url: discovery-contract.md
+  type: spec
+- title: Consumer Conformance §4
+  url: consumer-conformance.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/consumption/checks/MIRI-GEN-002.yaml
+  html: https://miri-whl.github.io/checks/generator/MIRI-GEN-002.html

@@ -215,16 +215,27 @@ thing that decides scope in the same change as the rule whose scope it decides.
 
 ## Next steps
 
-0.12.0 is **the generator profile**, scoped in `memory-bank/tasks/generator-profile.md` and under way on
-`feat/generator-profile`. Two of its four rules already have fixture arms nobody drives:
-`examples/fixtures/consuming-project/` has shipped five paired declarations since 0.3-draft, and
-`tools/validate_fixtures.py` checks only that they are well formed. A fixture whose arms nothing runs against is
-the dead-assertion shape one level up, and finding it here is the argument for doing this family next.
+0.12.0 is **the generator profile**, built on `feat/generator-profile` and scoped in
+`memory-bank/tasks/generator-profile.md`. `MIRI-GEN` is the sixth family: eleven checks weighted to 100, a
+`greetgen` fixture of twelve arms, eleven goldens and a mutation test, and the gate wired into both `make check`
+and `ci.yml`. It closes the largest named hole in the standard itself.
 
-The open decision inside it: §7's third rule — never auto-launch what you generate — is a claim about what the
-generator does not do in response to events no fixture can raise, so it may have to be recorded as normative and
-ungraded, the way MCP §6.2 records the read a plan never declared. If so the release closes three quarters of the
-gap and writes down why the rest stays open, rather than claiming the gap is shut.
+Three things it settled are worth keeping. **Rule 3 is normative and ungraded** — never auto-launching what you
+generate is a claim about what the generator does not do in response to six events no fixture can raise, and the
+available proxy tests the form of a behavior without testing that the behavior occurs. §5 of the new document
+records it and Consumer Conformance §4 now says three of four rather than claiming the gap shut.
+
+**A weight cap decides a family's size.** `check-v3.json` caps a check at 10, so a family needs at least eleven
+checks to sum to 100. The first decomposition of §7 had seven and could not. Re-splitting along limbs that fail
+independently — the three observable halves of a rejection, and the three cases that stop the family being passed
+by a program that refuses all input — reached eleven without inventing a check to fill the quota. Worth knowing
+before scoping the next family: the schema, not the section, sets the floor on how finely a rule must be cut.
+
+**Two of the four rules already had fixture material nobody drove.** `examples/fixtures/consuming-project/` has
+shipped five paired declarations since 0.3-draft, and `tools/validate_fixtures.py` asserted only that each hostile
+file really does violate the grammar — never that anything rejects it. The input to a test nobody wrote is the
+dead-assertion shape one level up. That assertion was wrong a second way too: it read hostility from key names
+alone, so `hostile-transport-value` would have passed as conforming.
 
 1. **A mutation test for the consumption suite.** The other three now have one. This is the last suite without,
    and it is the one grading a consumer against the threat model rather than a linter against a checklist, so the

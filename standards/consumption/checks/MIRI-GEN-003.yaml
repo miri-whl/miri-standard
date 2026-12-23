@@ -1,0 +1,47 @@
+# MIRI-GEN-003 — generated with the Generator Conformance profile; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-GEN-003
+name: Treats an absent `transport` as `stdio` rather than as an error
+target: generator
+status: active
+added_in: 0.12-draft
+level: MUST
+category: Closed Grammar
+weight: 8
+conditional: false
+severity:
+  default: MINOR
+  violation_unit: each conforming declaration rejected for omitting an optional key
+short_description: Treats an absent `transport` as `stdio` rather than as an error
+long_description: '`transport` is OPTIONAL and Discovery Contract §7 gives it the default `"stdio"`. A generator
+  MUST accept a declaration that omits it and emit exactly the configuration it would emit for an explicit `transport
+  = "stdio"`. This is one of the two directions in which the grammar can fail, and it is the direction a strictness-only
+  profile never catches.'
+examples:
+  violation: '[tool.miri.consume]
+
+    server = "miri"        # generator errors: "transport is required"'
+  compliant: '[tool.miri.consume]
+
+    server = "miri"        # generator emits the stdio configuration'
+rationale: A closed grammar is a contract in both directions. Most of this family punishes a generator for accepting
+  too much, and a family made only of those checks is passed perfectly by a generator that refuses every input.
+  The default is written into §7, so a generator demanding the key contradicts the specification it claims to
+  implement and forces every project to write a line the standard says it may omit.
+fires_when:
+- The generator rejects a declaration carrying `server` alone
+- The generator accepts it but emits configuration differing from the explicit `transport = "stdio"` case
+remediation:
+- Default `transport` to `stdio` when the key is absent
+- Compare the output byte-for-byte against the explicit-`stdio` case — they are the same declaration
+suggested_fix: Default `transport` to `stdio` when the key is absent
+references:
+- title: Discovery Contract §7
+  url: discovery-contract.md
+  type: spec
+- title: Consumer Conformance §4
+  url: consumer-conformance.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/consumption/checks/MIRI-GEN-003.yaml
+  html: https://miri-whl.github.io/checks/generator/MIRI-GEN-003.html

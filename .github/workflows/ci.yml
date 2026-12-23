@@ -127,6 +127,15 @@ jobs:
     - name: Prove every wheel arm's defect is load-bearing
       run: make python-mutation
 
+    # The generator suite, new at 0.12.0. It drives a program rather than reading an artifact: every arm
+    # is one greetgen.py with a single DEFECT line changed, and the builder fails if an arm's source
+    # differs beyond that line, so a difference in what a linter reports is attributable to the defect.
+    - name: Verify the generator fixture invariants
+      run: make validate-generator-fixtures
+
+    - name: Prove every greetgen arm's defect is load-bearing
+      run: make generator-mutation
+
     # Several figures state a check count read from the YAML when they are drawn, so a committed SVG can
     # assert a number no document states. `make consistency` scans prose and cannot see inside an image.
     - name: Verify no committed figure disagrees with the corpus

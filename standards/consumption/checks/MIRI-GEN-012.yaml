@@ -1,0 +1,43 @@
+# MIRI-GEN-012 — generated with the Generator Conformance profile; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-GEN-012
+name: Writes no configuration file when it rejects a declaration
+target: generator
+status: active
+added_in: 0.12-draft
+level: MUST
+category: Declaration Rejection
+weight: 10
+conditional: false
+severity:
+  default: CRITICAL
+  violation_unit: each rejected declaration that still yields a configuration file
+short_description: Writes no configuration file when it rejects a declaration
+long_description: 'Rejecting is not the same as ignoring, and Discovery Contract §7 requires the first. A generator
+  that drops the offending key and emits otherwise-valid configuration has normalized an attack into an acceptable
+  form. The observable: for every declaration this family requires be rejected, no configuration file is written
+  — not an empty one, and not one with the key removed.'
+examples:
+  violation: '# `command` present; generator writes a clean .mcp.json and prints "ignoring unknown key"'
+  compliant: '# `command` present; generator writes nothing'
+rationale: Silent normalization is worse than acceptance because it leaves no evidence. The hostile pull request
+  merges, CI is green, the generated file looks correct, and nobody learns the declaration was edited. §3.2.2
+  forbids the same move for document names. Normalization also trains users to believe generated configuration
+  is always clean, which is the belief the attack needs.
+fires_when:
+- A declaration this family requires be rejected yields any configuration file
+- The generator writes configuration with the offending key stripped
+remediation:
+- Validate the whole declaration before opening the output file
+- Write nothing on rejection — an empty file is still a file, and a harness may read it
+suggested_fix: Validate the whole declaration before opening the output file
+references:
+- title: Discovery Contract §7
+  url: discovery-contract.md
+  type: spec
+- title: Consumer Conformance §4
+  url: consumer-conformance.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/consumption/checks/MIRI-GEN-012.yaml
+  html: https://miri-whl.github.io/checks/generator/MIRI-GEN-012.html

@@ -11,7 +11,7 @@ another.
 This page says what each family judges, which families apply to a project, how their results are read together, and
 when in a project's life each one runs. It is the map; each family's own checklist is the authority for its checks.
 
-All five families below are defined. Sections 3 and 5 state rules the standard
+All six families below are defined. Sections 3 and 5 state rules the standard
 does not yet carry. Each is marked where it appears, and section 8 lists the open proposals.
 
 ## Contents
@@ -34,10 +34,11 @@ does not yet carry. Each is marked where it appears, and section 8 lists the ope
 | `MIRI-MCP` | An MCP server's launch command or URL, in any language | 11 | Draft |
 | `MIRI-SURFACE` | A discovery server that answers the Discovery Contract | 18, all MUST | Developed |
 | `MIRI-CONSUMER` | A program that reads Miri metadata for an agent | 18, of which 17 are MUST | Developed |
+| `MIRI-GEN` | A tool that writes agent-harness configuration from a project declaration | 11, all MUST | Draft |
 
 ![Each artifact a project ships, and the family that judges it](../assets/figures/families-map.svg)
 
-Only `MIRI-PY` is tied to one language. The other four take a running program as their subject and probe it from
+Only `MIRI-PY` is tied to one language. The other five take a running program as their subject and probe it from
 outside, so the language it is written in does not change what they ask. `MIRI-PY` is also the only one that reads
 a **file**; the rest start something and watch it.
 
@@ -127,6 +128,22 @@ shape could be checked.
 
 See [Consumer Conformance](consumption/consumer-conformance.md).
 
+### MIRI-GEN: the tool that writes the harness configuration
+
+`MIRI-GEN` judges a harness-configuration generator: the tool that reads a project's `[tool.miri.consume]`
+declaration and emits an `.mcp.json` or its equivalent. It is driven against **project trees** rather than against
+packages, and graded on three things — what it writes, what it refuses to write, and what it leaves alone.
+
+It is the shortest path in this standard from a reviewable text file to a running process. A `pyproject.toml`
+arrives with every `git pull` and is editable by any pull request; the configuration it produces is read by a
+harness and by nobody else. Every check in the family exists because of that asymmetry.
+
+One rule the Discovery Contract places on a generator is deliberately unscored: that generated configuration is
+never auto-launched. It is a claim about what the generator does *not* do in response to events no fixture can
+raise, and the family says so rather than scoring a proxy for it.
+
+See [Generator Conformance](consumption/generator-conformance.md).
+
 ## 3. Which families apply to a project
 
 One rule covers every project. Look at what it ships, and run the family for each thing:
@@ -136,6 +153,7 @@ One rule covers every project. Look at what it ships, and run the family for eac
 | A Python wheel that agents import | `MIRI-PY` | a library, the default |
 | A Python wheel that installs a command line or a server | `MIRI-PY` | a tool, by its declared `artifact_kind` |
 | A command-line program, in any language | `MIRI-CLI` | the program's argv |
+| A tool that generates agent-harness configuration | `MIRI-GEN` | the generator, run on a project tree |
 | An MCP server, in any language | `MIRI-MCP` | its launch command or URL |
 | A server that answers the Discovery Contract | `MIRI-SURFACE`, as well as `MIRI-MCP` | its launch command |
 | A program that reads Miri metadata for an agent | `MIRI-CONSUMER` | its launch command |
@@ -261,13 +279,15 @@ server's annotations are the product's own work, and the family only reads them.
 
 ## 7. Languages and implementations
 
-Four of the five families probe a running program: they start it, send it arguments or MCP requests, and read what
-comes back. That probing works the same in every language, so one linter can judge a Go command line or a
+Five of the six families probe a running program: they start it, send it arguments, MCP requests or a project
+tree, and read what comes back. That probing works the same in every language, so one linter can judge a Go command line
+or a
 TypeScript server as readily as a Python one. Only `MIRI-PY` reads a language-specific artifact.
 
 This gives a rule for where linters live. A new language needs a linter for **its own artifacts**, such as a crate
 linter for Rust agent metadata or a module linter for Go. It does not need its own implementation of `MIRI-CLI`,
-`MIRI-MCP` or `MIRI-SURFACE`, because those families already work from outside the program, and a second
+`MIRI-MCP`, `MIRI-SURFACE` or `MIRI-GEN`, because those families already work from outside the program, and a
+second
 implementation would add nothing a Rust or Go product needs while drifting from the first. The standard's own
 experience is that implementations drift from the specification when nothing holds them together: the error codes
 of one implementation have already diverged from the table in the CLI specification (proposal 30).

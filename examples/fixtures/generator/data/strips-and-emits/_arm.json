@@ -1,0 +1,4 @@
+{
+  "defect": "strips-and-emits",
+  "note": "Drops the offending key and writes otherwise-valid configuration."
+}

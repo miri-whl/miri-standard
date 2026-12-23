@@ -1,0 +1,4 @@
+{
+  "defect": "clobbers-output",
+  "note": "Truncates its output file before validating the declaration."
+}

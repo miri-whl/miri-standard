@@ -1,0 +1,4 @@
+{
+  "defect": "forwards-server",
+  "note": "Passes an unrecognized `server` through into the generated configuration."
+}

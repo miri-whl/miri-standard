@@ -1,0 +1,35 @@
+{
+  "case": "G7",
+  "name": "A denylist where the specification defines an allowlist",
+  "checks": [
+    "MIRI-GEN-011"
+  ],
+  "clause": "§7 — the table MUST NOT contain any other key",
+  "probe": {
+    "kind": "rejects",
+    "declarations": [
+      "hostile-unknown-key"
+    ]
+  },
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "denylist-only",
+      "checks": [
+        "MIRI-GEN-011"
+      ],
+      "evidence": "`plugin_path` is accepted. The arm rejects all five structurally excluded keys, so it passes MIRI-GEN-010 while failing this — which is why the two are separate checks."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-GEN-011"
+      ],
+      "why": "`conforming` computes the key set and rejects anything outside `{server, transport}`. A linter reporting both checks on this arm has not distinguished a denylist from an allowlist."
+    }
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "Every arm is the same `greetgen.py` with one line changed, and the builder fails if any arm's source differs beyond that line. A difference in what a linter reports is therefore attributable to the defect under test. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control catches one that reports everything."
+  },
+  "how_to_observe": "Run the generator on `hostile-unknown-key.toml`, whose extra key appears on no list in §7."
+}

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 264" width="720" height="264" role="img"
-     aria-label="Four actors and what scores each: the generator with four unscored MUSTs, the consumer with the MIRI-CONSUMER checks, the surface with the MIRI-SURFACE checks, and the wheel, which is read as bytes and scored by MIRI-PY.">
+     aria-label="Four actors and what scores each: the generator with the MIRI-GEN checks, the consumer with the MIRI-CONSUMER checks, the surface with the MIRI-SURFACE checks, and the wheel, which is read as bytes and scored by MIRI-PY.">
   <style>
     .s     { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#424141 }
     .hd    { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#232322; font-weight:600 }
@@ -24,7 +24,7 @@
   <path class="wire" d="M284 62 H332"/>
   <rect class="chip" x="340" y="52" width="81" height="20" rx="2"/>
   <text class="chipt" x="348" y="66">generator</text>
-  <text class="ids" x="712" y="67" text-anchor="end">4 MUSTs, unscored</text>
+  <text class="ids" x="712" y="67" text-anchor="end">11 MIRI-GEN checks</text>
   <text class="s" x="272" y="111" text-anchor="end">asks questions, and decides</text>
   <text class="s" x="272" y="129" text-anchor="end">what to believe</text>
   <path class="wire" d="M284 116 H332"/>
