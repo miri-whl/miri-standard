@@ -8,7 +8,7 @@ code.
 |---|---|---|---|---|
 | **Consumption** (this file) | `greet` wheels | 11 | 22 | a **consumer** — what it does with metadata that is absent, present, or hostile |
 | **CLI** ([`cli/`](cli/README.md)) | `greetctl` | 4 | 12 | a **CLI linter** — the `MIRI-CLI` family |
-| **Python** ([`python/`](python/README.md)) | `greetlib` wheels | 9 | 7 | a **wheel linter** — the `MIRI-PY` family |
+| **Python** ([`python/`](python/README.md)) | `greetlib` wheels | 17 | 13 | a **wheel linter** — the `MIRI-PY` family |
 | **MCP** ([`mcp/`](mcp/README.md)) | `greetmcp` server | 3 | 11 | an **MCP linter** — the `MIRI-MCP` family |
 
 The MCP suite closed what was, at 0.10.0, the largest uncovered family in the standard: eleven checks and 100
@@ -36,6 +36,12 @@ be the one that fails.** Counting any failure as detection is a weaker bar that 
 a sibling reads the same data — disarming C3 trips C4, and reading that as detection is exactly how C3 survived.
 The driver is `tools/fixture_mutation.py`; each suite supplies only a map of repairs, written as RFC 6902 JSON
 Patch. The consumption suite has no mutation test yet.
+
+**One golden grades a skip rather than a finding.** Every other golden in every suite asks whether a linter
+reported something. `P13` in the Python suite asks the opposite — whether a linter that correctly did *not*
+evaluate a check said the right thing about why — because an exclusion and a forfeit are arithmetically
+identical, both leaving the numerator and the denominator, and nothing until now asserted that any implementation
+told them apart. [The Python suite's README](python/README.md) has the three positions and the two limits.
 
 The consumption suite differs from the other two in what it grades: the CLI and Python suites grade a linter against
 the checklist, while this one grades a consumer against the threat model. The rest of this document describes it.

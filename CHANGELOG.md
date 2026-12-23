@@ -15,6 +15,34 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **`P13`, the first golden that grades a skip rather than a finding.** The applicability audit below gave all
+  forty conditional checks a predicate naming EXCLUDED or FORFEITED as the cost of failing it. Nothing then
+  asserted that any linter treated the two differently, and nothing in the arithmetic can: both leave the
+  numerator and the denominator, so a linter that labels every skip `condition_not_applicable` scores exactly as
+  one that reasons about each. The difference is a claim — scope versus ignorance — and, for a MUST, the grade.
+
+  It needed no new arm. `conforming-1.1.0` and `scoped-1.1.0` already carry `api_index` keys identical to
+  `conforming-1.0.0`'s, so `MIRI-PY-043` measures the same empty delta on both and nothing about the measurement
+  tells them apart. One field decides: an absent `surface_coverage` claims the index covers the package, so the
+  empty delta settles the condition and the check is EXCLUDED; `surface_coverage: declared` makes the index a
+  subset, so the same empty delta settles nothing and the check is FORFEITED as `comparison_not_possible`.
+
+  A third arm, `surface-gap-1.1.0`, forfeits for a third reason — it claims a covering index and ships a public
+  definition no entry reaches — and is the artifact behind the `MIRI-PY-043` fix below. Two of the four positions
+  share `comparison_not_possible`, which is not a defect in the golden: the closed set is coarser than the causes
+  beneath it, and what must hold is that the positions do not collapse onto *one* reason.
+
+  A fourth position judges the **same wheel** as the first without the previous release. Nothing about the
+  artifact changed and the check moves from excluded to forfeited, which is the demonstration that the distinction
+  belongs to the linter's knowledge rather than to the artifact. It is optional, because producing it needs a
+  second run, so a submission that omits it forfeits that clause rather than failing it.
+
+  `score_python_fixtures.py` grades the new kind and its self-test gained the case the golden exists for: a
+  linter that relabels every forfeit `condition_not_applicable` and grades accordingly, which passes every other
+  golden in the suite. An aspirational golden forgives a miss, because failing to make a distinction nobody
+  implements yet is forfeited coverage; it does not forgive this, because claiming an obligation did not exist is
+  a statement and not a gap — the same reason a finding golden never forgives a false positive on its control.
+
 - **`make ci-coverage`, so a gate cannot be wired into `make check` and forgotten in CI.** CI does not call
   `make check`; it runs the gates as individual steps, so a validator added to one and not the other protects
   only whoever remembers to run it locally. This repository has done that four times — the wheel fixtures, then
@@ -57,6 +85,37 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   Both were errors in the fixture rather than in the validator, and a green run showed neither.
 
 ### Fixed
+
+- **`MIRI-PY-043` excluded itself on an index it had not checked could cover the package.** Its applicability
+  predicate asks whether the two `api_index` documents are *known to cover the package*. Case 2 operationalized
+  that as "claimed complete, and the collision test found no collision", and a bare-name collision is one way an
+  index fails to cover a package rather than the only one. A public definition with no entry at all hides a
+  change identically — nothing in the index moves when it is added or removed — and the collision test cannot see
+  it. `surface-gap-1.1.0` satisfied case 2 while shipping exactly that, so a removal inside the part the index
+  never reached would have been scored as a change that did not happen.
+
+  The collision test becomes a **coverage test with two limbs**: the collision limb unchanged, plus a reach limb
+  finding a public definition no `api_index` entry reaches, counting a module entry's `members` and a class
+  entry's `key_methods` as reaching one. Both remain pure functions of the artifact needing no declared
+  capability, which is the property that made the first limb worth having in the first place. `MIRI-PY-036` asks
+  the same question but declares `execution` because it resolves entries against the *installed* package; read
+  statically off the sources the question costs nothing.
+
+  Downstream: this narrows when `MIRI-PY-043` may be excluded, so a vendoring linter re-syncing the definitions
+  will see artifacts move from excluded to forfeited. No weight moves and no ID changes. Found by building `P13`,
+  which now carries `surface-gap-1.1.0` as a position — the fix ships with the artifact that falsifies it rather
+  than as another sentence the corpus agrees with.
+
+- **Both golden harnesses were rejecting the skip reason the standard requires.** `score_python_fixtures.py` and
+  `score_cli_linter.py` each carried a hand-written copy of `lint-report-v1.json`'s closed set of `skip_reason`
+  values, and both had drifted: `comparison_not_possible`, added at 0.8.0, reached neither, and the CLI harness
+  was also missing `not_implemented` from 0.6.0. The effect was the harness punishing conformance — `MIRI-PY-043`
+  *requires* `comparison_not_possible` for a delta it cannot settle, and a linter emitting it was graded as
+  having invented a reason outside the vocabulary.
+
+  Both now read the set from the schema, through a new `checks_source.skip_reasons()`. Schema-as-data is stated
+  in this repository as a rule about prose; this was tooling, which is where nobody had applied it. Found while
+  building `P13`, whose whole subject is the difference between the reasons.
 
 - **The CLI and wheel fixture suites are mutation-tested, and five assertions turned out to be dead.** A fixture
   validator answers "do the attacks still fire?". Nothing answered "would this validator notice if they stopped?",

@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-22._
+_Last updated: 2026-12-23._
 
 ## What exists
 
@@ -106,10 +106,20 @@ Engineering backlog, stated factually so it does not get lost:
 - **The consumption suite has no mutation test.** The CLI, wheel and MCP suites all have one as of 0.11.0. This
   is the last without, and the hardest: its repairs are not metadata edits, because it grades a consumer against
   the threat model rather than a linter against a checklist.
-- **Applicability is stated but not yet demonstrated.** Every conditional check now says what failing its
-  predicate costs, and no fixture asserts that a linter honours the distinction: an excluded check and a forfeited
-  one differ in what they do to the report, not in the arithmetic. Until a golden drives both, the rule is prose
-  the corpus agrees with rather than a behavior anything measures.
+- **Applicability is demonstrated for one check in one family.** `P13` (0.11.0) drives `MIRI-PY-043` from three
+  positions — excluded, forfeited for an unsettled condition, forfeited for a missing capability — and the
+  harness's self-test now rejects a linter that relabels every forfeit an exclusion. The other four families
+  state predicates that nothing holds a linter to.
+- **`MIRI-PY-043`'s case 2 under-implemented its own applicability predicate** (found and fixed in 0.11.0). The
+  predicate asks whether the `api_index` is known to cover the package; case 2 settled for "claimed complete, and
+  the collision test found no collision". A public definition with no entry is the other way an index fails to
+  cover a package, and `surface-gap-1.1.0` satisfied case 2 while shipping one, so a removal inside the unreached
+  part would have produced an empty delta and an EXCLUSION. The collision test is now a coverage test with a
+  collision limb and a reach limb, both still capability-free. Downstream effect: a vendoring linter re-syncing
+  will see artifacts move from excluded to forfeited; no weight moves and no ID changes.
+- **`members-1.1.0` is an arm no golden names.** It is the third shape of a covered surface — reached through a
+  module entry's `members` rather than omitted or declared out of scope — and it is built, byte-compared and
+  claimed by nothing. The same shape as a golden with no liveness assertion, one level up.
 - **Scoring semantics** for a forfeited MUST were settled in 0.5.0 (`undetermined`, not a discount) and extended
   to implementation-coverage forfeits in the 0.6.0 interop reply — the driver-semantics clauses are promised in
   `scoring-v1` and not yet written.
@@ -148,10 +158,16 @@ Engineering backlog, stated factually so it does not get lost:
   declaration and distinguishing silence from an answer. All three were found by building the fixture suite,
   which is the argument for building fixtures: every one had survived a check family, a checklist and a review
   round as prose.
-- **The CLI suite's two dead assertions are still open.** C3 tests only that an authoritative source is declared
-  and C6's changelog conjunct is satisfied by C2's banner; both are tracked in
-  `memory-bank/tasks/0.5.0-remediation/`. The MCP suite's mutation test is the general form of the fix and does
-  not exist for the CLI or wheel suites.
+- **The CLI suite's two dead assertions are closed** (0.11.0, PR 44). `C3` asserted an authoritative advisory
+  source was _declared_ when the attack is that none is _reachable_; `C6`'s changelog limb was satisfied by
+  `C2`'s stdout banner. Generalizing the MCP suite's mutation test to the CLI and wheel suites confirmed both and
+  found three more nobody had flagged — `C12`, `P7` and `P12`, each a golden with no liveness assertion at all.
+- **Both golden harnesses had drifted from the closed set of skip reasons** (found and fixed in 0.11.0). Each
+  carried a hand-written copy: `comparison_not_possible` (0.8.0) reached neither, and the CLI one was also
+  missing `not_implemented` (0.6.0). The harness was therefore grading conformance as invention, since
+  `MIRI-PY-043` requires `comparison_not_possible` for an unsettled delta. Both now read the set from
+  `lint-report-v1.json` through `checks_source.skip_reasons()`. Worth generalizing: schema-as-data is stated as a
+  rule about prose and this was tooling, which is where nobody was looking.
 - **`MIRI-CLIX-001` carries weight 0 by design**, so `uses_model` is reported for health and changes no score. The
   three fields `describe-v2.json` added are otherwise scored by extending `MIRI-CLI-041` (`open_world`) and
   `MIRI-CLI-013` (`error_codes`), which moves no weight.
