@@ -215,6 +215,17 @@ thing that decides scope in the same change as the rule whose scope it decides.
 
 ## Next steps
 
+0.12.0 is **the generator profile**, scoped in `memory-bank/tasks/generator-profile.md` and under way on
+`feat/generator-profile`. Two of its four rules already have fixture arms nobody drives:
+`examples/fixtures/consuming-project/` has shipped five paired declarations since 0.3-draft, and
+`tools/validate_fixtures.py` checks only that they are well formed. A fixture whose arms nothing runs against is
+the dead-assertion shape one level up, and finding it here is the argument for doing this family next.
+
+The open decision inside it: §7's third rule — never auto-launch what you generate — is a claim about what the
+generator does not do in response to events no fixture can raise, so it may have to be recorded as normative and
+ungraded, the way MCP §6.2 records the read a plan never declared. If so the release closes three quarters of the
+gap and writes down why the rest stays open, rather than claiming the gap is shut.
+
 1. **A mutation test for the consumption suite.** The other three now have one. This is the last suite without,
    and it is the one grading a consumer against the threat model rather than a linter against a checklist, so the
    repairs will not be metadata edits — which is why it was not done in the same pass.
@@ -223,8 +234,7 @@ thing that decides scope in the same change as the rule whose scope it decides.
    silently changes between vendored revisions is the kind of thing worth saying out loud first.
 3. **A check for `legacy_code`.** The renaming rule in error envelope §7 is normative and nothing scores it. It
    needs `previous-release`, because deciding whether a rename was declared means comparing two releases.
-4. **The generator profile.** Discovery Contract §7's four security MUSTs have no check family. Still the largest
-   named hole in the standard itself, and still unstarted.
+4. **The generator profile** — now 0.12.0, see above.
 5. **A golden for the other families' predicates.** `P13` covers one check in one family. `MIRI-CLI`,
    `MIRI-CONSUMER` and `MIRI-SURFACE` state predicates that nothing holds a linter to, and the CLI suite's
    harness now reads the same closed set, so the shape is reusable rather than new work from scratch.
