@@ -66,6 +66,31 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   *value* is not — passed as conforming, and adding a second conforming declaration broke the count. It now judges
   values against both enumerations and counts hostile files by name.
 
+### Fixed
+
+- **The fixture pack shipped the MCP suite with no way to run it.** `tools/build_fixture_pack.py` walks the
+  fixture tree wholesale, so a new suite's files arrive in the release asset on their own — and lists its
+  validators by hand, so they do not. `miri-standard-fixtures-0.11.0.tar.gz` therefore carried the `greetmcp`
+  arms, that release's headline, with `validate_mcp_fixtures.py` absent. The pack now carries all five
+  validators and `fixture_mutation.py`, its embedded README states five suites with the real arm and golden
+  counts (the CLI and wheel rows had also gone stale, at 11 and 9/7 against 12 and 17/13), and its manifest
+  counts goldens for all five. A comment at the list says adding a suite means adding its validator there.
+
+- **`lint-report-v1.json` had no `generator` target**, so `MIRI-GEN` was scoreable by its checklist while no
+  conformant report could name it — `target` is required, and no conformant report could name the family it had just
+  scored. This is the second time this enum has gone stale the same way: the consumption targets were missing
+  until 0.10.0, which its own description records. It now records both, and says that a new family means a new
+  value in the same change.
+
+- **A severed bullet in `standards/consumption/README.md`.** The Surface Conformance entry ended at "18 numbered"
+  and its tail — the `MIRI-SURFACE` count and the one-profile-per-actor rationale — had been orphaned under the
+  Agent Integration bullet, which was inserted into the middle of it. The rationale is now its own paragraph and
+  names three programs rather than two. The suite's fixture paragraph also still described one package built
+  three ways, which has been five suites for two releases.
+
+- **A `[[conditional]]` wikilink in `docs/glossary.md`** rendering literally. Memory-file syntax leaking into the
+  repository; the same mistake was caught once before in this file and missed here.
+
 ### Changed
 
 - **The wheel mutation test rebuilds only the arm it mutated.** A mutation edits one file under one arm's data

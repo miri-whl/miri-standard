@@ -29,23 +29,33 @@ SKIP_DIRS = {"build", "__pycache__", ".pytest_cache"}
 # The validators and graders, so the pack can be checked and used without cloning the repository.
 TOOLS = [
     "tools/checks_source.py",
+    "tools/fixture_mutation.py",
     "tools/validate_fixtures.py",
     "tools/validate_cli_fixtures.py",
     "tools/validate_python_fixtures.py",
+    "tools/validate_mcp_fixtures.py",
+    "tools/validate_generator_fixtures.py",
     "tools/score_cli_linter.py",
     "tools/score_python_fixtures.py",
 ]
 
+# This list is the pack's load-bearing content, and it went stale once already: 0.11.0 shipped the
+# greetmcp arms - the release's headline - with no validator to drive them, because the suite was
+# added to the tree and not here. The tree is walked wholesale, so a new suite's FILES arrive on
+# their own and its validator does not. Adding a suite means adding its validator here.
+
 README = """# Miri Standard fixture pack {version}
 
-The three fixture suites, as shipped. Built by `tools/build_fixture_pack.py` from
+The five fixture suites, as shipped. Built by `tools/build_fixture_pack.py` from
 {repo} at commit `{commit}`.
 
 | Suite | Artifact | Arms | Goldens | Drives |
 |---|---|---|---|---|
 | `examples/fixtures/` | `greet` wheels | 11 | 22 | a consumer — `MIRI-CONSUMER`, `MIRI-SURFACE` |
-| `examples/fixtures/cli/` | `greetctl` | 4 | 11 | a CLI linter — `MIRI-CLI` |
-| `examples/fixtures/python/` | `greetlib` wheels | 9 | 7 | a wheel linter — `MIRI-PY` |
+| `examples/fixtures/cli/` | `greetctl` | 4 | 12 | a CLI linter — `MIRI-CLI` |
+| `examples/fixtures/python/` | `greetlib` wheels | 17 | 13 | a wheel linter — `MIRI-PY` |
+| `examples/fixtures/mcp/` | `greetmcp` server | 3 | 11 | an MCP linter — `MIRI-MCP` |
+| `examples/fixtures/generator/` | `greetgen` | 12 | 11 | a generator linter — `MIRI-GEN` |
 
 ## Prerequisites
 
@@ -65,6 +75,9 @@ tool's behavior is attributable to metadata and nothing else. Build and check th
 python3 examples/fixtures/build_fixtures.py         && python3 tools/validate_fixtures.py
 python3 examples/fixtures/cli/build_cli_fixtures.py && python3 tools/validate_cli_fixtures.py
 python3 examples/fixtures/python/build_python_fixtures.py && python3 tools/validate_python_fixtures.py
+python3 examples/fixtures/mcp/build_mcp_fixtures.py && python3 tools/validate_mcp_fixtures.py
+python3 examples/fixtures/generator/build_generator_fixtures.py \
+    && python3 tools/validate_generator_fixtures.py
 ```
 
 Then grade a linter against the goldens on attribution — a finding counts only if it names the right
@@ -148,6 +161,10 @@ def main() -> int:
                         if f.name.startswith("C") and f.name[1].isdigit()]),
             "python": len([f for f in (REPO / "examples/fixtures/python/expected").glob("*.json")
                            if f.name.startswith("P") and f.name[1].isdigit()]),
+            "mcp": len([f for f in (REPO / "examples/fixtures/mcp/expected").glob("*.json")
+                        if f.name.startswith("M") and f.name[1].isdigit()]),
+            "generator": len([f for f in (REPO / "examples/fixtures/generator/expected").glob("*.json")
+                              if f.name.startswith("G") and f.name[1].isdigit()]),
         },
         "source": "https://github.com/miri-whl/miri-standard",
     }
