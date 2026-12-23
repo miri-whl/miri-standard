@@ -4,10 +4,13 @@ _Last updated: 2026-12-23._
 
 ## Current focus
 
-**0.11.0 is being cut** on branch `release/0.11.0`: the changelog heading dated and `website/site.yaml` moved to
-0.11.0. Everything in it landed as five pull requests on `main` — #42 (MCP fixtures), #43 (the applicability
-audit), #44 (the CLI and wheel mutation tests) and #45 (`P13` and the `MIRI-PY-043` fix), on top of the 0.10.0
-tag of 2026-12-22. Issues 30 through 37 are closed; only issue 1 is open, and this release does not answer it.
+**0.11.0 is released** — tagged on `main` at `e3fd025`, with the checks wheel and the fixture pack published.
+It landed as six pull requests — #42 (MCP fixtures), #43 (the applicability audit), #44 (the CLI and wheel
+mutation tests), #45 (`P13` and the `MIRI-PY-043` fix) and #46 (the release itself), on top of the 0.10.0 tag of
+2026-12-22. Issues 30 through 37 are closed; only issue 1 is open, and this release does not answer it.
+
+Work since then is on `perf/mutation-rebuilds-one-arm`, which makes the wheel mutation test rebuild only the arm
+it mutated — 337s to 54s, and most of CI's schema job back.
 
 The release is mostly **test material and the rules that building it forced**, which is the pattern worth
 naming. It opened with the `MIRI-MCP` fixture suite — `greetmcp`, three arms from one byte-identical
@@ -69,8 +72,9 @@ into a project whose author asked only to be scored. Every gated-tool clause is 
 And **`010` binds the token to the contents of the files the planned run reads**, not only to its arguments,
 because what a person approved was the effect they were shown rather than the command they were shown.
 
-It ships with **no fixture**, which its own checklist records. Eleven checks and 100 weight with nothing to run
-them against makes it the largest uncovered family in the standard.
+It shipped at 0.10.0 with **no fixture** — eleven checks and 100 weight with nothing to run them against, the
+largest uncovered family in the standard at the time. `greetmcp` closed that in 0.11.0, which is where this
+release opened.
 
 **`describe-v2.json`** adds `uses_model`, `open_world` and `error_codes`, and loses the `cli-` prefix, because a
 server shipping no command line should not validate against a file called `cli-describe` and adopting v2 already

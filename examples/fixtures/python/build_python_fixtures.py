@@ -151,15 +151,40 @@ def inject_sboms(wheel: pathlib.Path, mode: str) -> str:
     return f"sboms/ covers {documents[0]}" + ("" if mode != "unlisted" else ", unlisted in RECORD")
 
 
-def build(build_wheels: bool = True) -> int:
+# Arms whose SOURCE differs from the shared template by design, so they sit outside the
+# byte-identity comparison. Named here because the single-arm path below has to ask the same
+# question, and a second copy of either list is how an arm quietly stops being compared.
+REMOVAL_ARMS = ("silent-removal", "empty-migration")   # a public symbol is really gone
+SURFACE_ARMS = ("scoped", "surface-gap", "members")    # a second module is really added
+SOURCE_DIFFERS = REMOVAL_ARMS + SURFACE_ARMS
+
+
+def build(build_wheels: bool = True, only: str | None = None) -> int:
+    """Materialize every arm, or just one.
+
+    `only` exists for the mutation test, which patches ONE arm's documents and then needs the
+    tree rebuilt. Rebuilding all seventeen to test one cost ~18.5s a mutation and was most of
+    CI's schema job; the other sixteen arms cannot have changed, because a mutation edits a
+    single file under one arm's data directory. The arm it rebuilds is byte-identical to what a
+    full run produces - the per-arm code path below is the same one - so this is a narrower
+    rebuild rather than a different one.
+    """
     if not TEMPLATE.is_dir():
         print(f"template source missing: {TEMPLATE}", file=sys.stderr)
         return 1
-    if BUILD.exists():
+    if only:
+        if not (DATA / only).is_dir():
+            print(f"no such arm: {only}", file=sys.stderr)
+            return 1
+        if not BUILD.exists():
+            print("--only needs an existing build tree; run without it first", file=sys.stderr)
+            return 1
+        shutil.rmtree(BUILD / only, ignore_errors=True)
+    elif BUILD.exists():
         shutil.rmtree(BUILD)
 
     digests: dict[str, str] = {}
-    arms = sorted(p for p in DATA.iterdir() if p.is_dir())
+    arms = [DATA / only] if only else sorted(p for p in DATA.iterdir() if p.is_dir())
     for arm_dir in arms:
         arm = arm_dir.name
         version = json.loads((arm_dir / "_arm.json").read_text())["version"]
@@ -171,7 +196,7 @@ def build(build_wheels: bool = True) -> int:
         # public surface across releases, and a metadata-only removal would be a lie about the code
         # rather than the removal the check exists to catch. It is therefore exempt from the
         # byte-identity check below, and says so rather than being quietly skipped.
-        source_differs = arm.startswith(("silent-removal", "empty-migration"))
+        source_differs = arm.startswith(REMOVAL_ARMS)
         if source_differs:
             init = pkg / "__init__.py"
             text = init.read_text()
@@ -184,7 +209,7 @@ def build(build_wheels: bool = True) -> int:
         # single-module package cannot exercise any of them. Adding the submodule to the shared
         # template instead would leave every other arm's api_index incomplete, which is exactly what
         # MIRI-PY-036's new reverse-direction clause fires on, so the three arms carry it alone.
-        surface_arm = arm.startswith(("scoped", "surface-gap", "members"))
+        surface_arm = arm.startswith(SURFACE_ARMS)
         if surface_arm:
             source_differs = True
             (pkg / "formatting.py").write_text(FORMATTING)
@@ -256,6 +281,34 @@ def build(build_wheels: bool = True) -> int:
             note = f"   [bundles a shared library; sboms: {native['sboms']}]"
         print(f"  {arm:24s} v{version:<7} {n} document(s){note}")
 
+    if only:
+        # One arm cannot be compared against itself. Compare it against a sibling ALREADY in the
+        # build tree instead, so the guarantee the suite rests on - any finding is attributable to
+        # metadata rather than to code - still holds on this path. An arm that is exempt by design
+        # has nothing to compare and says so rather than passing silently.
+        mine = digests.get(only)
+        if mine is None:
+            print(f"\n  {only} rebuilt; source exempt from byte-comparison by design")
+            return _wheels(arms) if build_wheels else 0
+        peers = {d.name: hashlib.sha256((d / "src/greetlib/__init__.py").read_bytes()).hexdigest()
+                 for d in sorted(BUILD.iterdir())
+                 if d.is_dir() and d.name != only and not d.name.startswith(SOURCE_DIFFERS)
+                 and (d / "src/greetlib/__init__.py").is_file()}
+        if not peers:
+            # An empty peer set would make the comparison below pass by having nothing to compare,
+            # which is the vacuous pass this repo keeps finding in its own checks.
+            print(f"\nFAIL: no sibling arm in {BUILD} to compare {only} against - rebuild the "
+                  f"whole tree before mutating one arm", file=sys.stderr)
+            return 1
+        odd = sorted(n for n, h in peers.items() if h != mine)
+        if odd:
+            print(f"\nFAIL: {only}'s greetlib source differs from {odd[0]} - a finding would not "
+                  f"be metadata-attributable", file=sys.stderr)
+            return 1
+        print(f"\n  {only} rebuilt; source identical to {len(peers)} sibling(s)  "
+              f"sha256:{mine[:16]}")
+        return _wheels(arms) if build_wheels else 0
+
     unique = set(digests.values())
     if len(unique) != 1:
         print("\nFAIL: greetlib source differs across arms that should share it - a finding would "
@@ -265,8 +318,11 @@ def build(build_wheels: bool = True) -> int:
         return 1
     print(f"\n  source identical across {len(digests)} arms  sha256:{unique.pop()[:16]}")
 
-    if not build_wheels:
-        return 0
+    return _wheels(arms) if build_wheels else 0
+
+
+def _wheels(arms) -> int:
+    """Build a wheel from each materialized arm. Called with one arm on the --only path."""
     print("\n  building wheels:")
     # Named prerequisite, not a traceback 600 characters deep. Run from the fixture pack rather than a
     # checkout, `build` is frequently absent, and the failure arrived as "No module named build" from
@@ -291,8 +347,11 @@ def build(build_wheels: bool = True) -> int:
 
 
 def main() -> int:
-    print("greetlib wheel fixtures:")
-    return build(build_wheels="--no-wheels" not in sys.argv)
+    only = None
+    if "--only" in sys.argv:
+        only = sys.argv[sys.argv.index("--only") + 1]
+    print(f"greetlib wheel fixtures{f' [{only} only]' if only else ''}:")
+    return build(build_wheels="--no-wheels" not in sys.argv, only=only)
 
 
 if __name__ == "__main__":
