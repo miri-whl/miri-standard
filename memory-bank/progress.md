@@ -208,8 +208,12 @@ runs, having omitted `consistency`, `envelope` and `references` while claiming n
   declared rather than reachable, `C6`'s changelog limb was satisfied by `C2`'s banner, and `C12`/`P7`/`P12` each
   shipped a golden with no liveness assertion at all. All fixed; 28 attacks across the two suites are now
   detected by their own assertion, 44 counting `make mcp-mutation`. Driver shared at
-  `tools/fixture_mutation.py`. It is also the slowest gate: `python-mutation` rebuilds all seventeen wheel arms
-  once per mutation, around 18.5s a rebuild, which is most of CI's ten-minute schema job.
+  `tools/fixture_mutation.py`. It **was** the slowest gate — all seventeen wheel arms rebuilt once per mutation,
+  337s end to end — and after 0.11.0 rebuilds only the arm a mutation touches, 53.9s. The cost was a product of
+  arms and mutations rather than a sum, which is why CI's schema job grew from 2m15s to 8m42s across three pull
+  requests without anything slow being added. Worth remembering when the consumption suite gets a mutation test.
+  `make mcp-mutation` is now the slower of the two at 83s, for a different reason: it starts a server per
+  mutation rather than rebuilding anything.
 - New at 0.11.0: `make consistency` gains
   `check_conditional_applicability()`, which requires every `conditional: true` check to state its applicability
   predicate as the first `fires_when` entry, marked `APPLICABILITY` and naming its cost (**excluded** or

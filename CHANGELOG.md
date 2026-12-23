@@ -11,6 +11,29 @@ While the major version is 0 the standard is in initial development, so a **mino
 change ([Semantic Versioning §4](https://semver.org/#spec-item-4)). Where one does, the entry says **BREAKING** in
 its first line and names what breaks. From 1.0.0 onward a breaking change takes a major bump.
 
+## Unreleased
+
+### Changed
+
+- **The wheel mutation test rebuilds only the arm it mutated.** A mutation edits one file under one arm's data
+  directory, so the other sixteen arms cannot have changed — and the test was rebuilding all seventeen anyway,
+  once per mutation. Measured on this machine: a full rebuild is 18.05s against 1.17s for a single arm, and
+  `make python-mutation` went from 337s to 53.9s end to end. On CI it was most of the schema job,
+  which had grown from 2m15s to 8m42s across three pull requests as arms and mutations were added, because the
+  cost is the product of the two.
+
+  `build_python_fixtures.py` takes `--only <arm>`, and `fixture_mutation.run` takes an optional `rebuild_of`
+  giving the per-mutation command. A suite that does not pass one keeps the old behavior exactly, which is why
+  the CLI and MCP suites are untouched: their arms are not wheels, and their mutation runs are 14s and 83s.
+
+  The speed is not paid for with the guarantee. A single-arm build cannot compare an arm against itself, so it
+  byte-compares the rebuilt arm's source against the siblings already in the build tree — the same property the
+  full build asserts, by a different route — and an arm that is exempt by design says so rather than passing
+  silently. Self-tested by appending a line to `src/_template/__init__.py` and confirming a single-arm rebuild
+  fails with a non-zero exit.
+
+  The full rebuild still runs in the driver's `finally`, so the tree a caller is left with is unchanged.
+
 ## 0.11.0 — 2026-12-23
 
 ### Added

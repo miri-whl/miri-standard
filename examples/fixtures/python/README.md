@@ -199,7 +199,12 @@ is an *absence* — the arm ships no agent-metadata documents, so there is nothi
 `copy` map that stages the missing documents in for the duration of the run. An absence cannot be patched, only
 filled.
 
-It rebuilds every arm once per mutation, which makes it the slowest gate in `make check`.
+After 0.11.0 it rebuilds **only the arm a mutation touches**. A patch edits one file under one arm's data
+directory, so the other sixteen cannot have changed, and rebuilding them had made this the slowest gate in
+`make check` — 337s, against 53.9s now. A single-arm build cannot compare an arm against itself, so it
+byte-compares the rebuilt arm's source against the siblings already in the build tree: the same guarantee the
+full build asserts, reached another way, because speed bought by dropping that guarantee would be worth nothing
+here.
 
 ## Checks a fixture cannot isolate
 

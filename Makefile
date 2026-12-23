@@ -77,7 +77,10 @@ cli-mutation: cli-fixtures ## Repair each CLI attack in turn and require the val
 
 python-mutation: python-fixtures ## Repair each wheel arm's defect and require the validator to notice
 	# Same gate on the wheel side, where it found two arms (P7, P12) shipping a golden with no
-	# liveness assertion. It rebuilds nineteen wheels per arm, so it is the slowest target here.
+	# liveness assertion. After 0.11.0 it rebuilds ONLY the arm a mutation touches: a patch edits
+	# one file under one arm, so the other sixteen cannot have changed, and rebuilding them was
+	# most of CI's schema job. The builder still byte-compares the rebuilt arm against its
+	# already-built siblings, so the attribution guarantee is not what paid for the speed.
 	@python3 tools/validate_python_fixtures.py --mutation-test
 
 figures: ## Redraw every committed figure in assets/figures (no browser, no npx)

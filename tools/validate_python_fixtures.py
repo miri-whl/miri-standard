@@ -225,6 +225,13 @@ def mutation_test() -> int:
         mutations=json.loads((DATA / "mutations.json").read_text()),
         target_of=lambda spec: DATA / spec["arm"] / spec["file"],
         rebuild=[sys.executable, str(FIX / "build_python_fixtures.py")],
+        # Only the mutated arm is rebuilt between mutations. A patch edits one file under one
+        # arm's data directory, so no other arm can have changed; rebuilding all seventeen cost
+        # ~18.5s a mutation against ~1.2s for one. The builder still byte-compares the rebuilt
+        # arm against its already-built siblings, so the attribution guarantee is not traded away
+        # for the speed - see build_python_fixtures.py's --only path.
+        rebuild_of=lambda spec: [sys.executable, str(FIX / "build_python_fixtures.py"),
+                                 "--only", spec["arm"]],
         validator=[sys.executable, __file__],
         label_of=lambda name, spec: spec["arm"] + ":",
         width=32,

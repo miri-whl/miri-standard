@@ -54,14 +54,23 @@ def apply_patch(doc, ops):
     return doc
 
 
-def run(mutations, target_of, rebuild, validator, label_of, width=30, repo=None):
+def run(mutations, target_of, rebuild, validator, label_of, width=30, repo=None,
+        rebuild_of=None):
     """Disarm each attack in turn; require that attack's own assertion to fail.
 
     mutations  - {name: spec}; keys beginning with `_` are documentation and are skipped
     target_of  - spec -> Path of the file to patch
-    rebuild    - [argv] that rebuilds the fixture arms
+    rebuild    - [argv] that rebuilds EVERY arm; used once at the end to restore the tree
     validator  - [argv] that runs the suite's validator
     label_of   - (name, spec) -> the prefix this attack's own FAIL line must start with
+    rebuild_of - optional spec -> [argv] rebuilding only the arm this mutation touches
+
+    `rebuild_of` is a speed knob and nothing more. A mutation edits one file under one arm, so
+    the other arms cannot have changed, and rebuilding them was the dominant cost: the wheel
+    suite spent ~18.5s per mutation rebuilding seventeen arms to test one, which was most of
+    CI's schema job. The full `rebuild` still runs in the `finally`, so the tree a caller is
+    left with is the same either way - and a suite that does not pass `rebuild_of` keeps the
+    old behaviour exactly.
     """
     muts = {k: v for k, v in mutations.items() if not k.startswith("_")}
     originals = {}
@@ -81,7 +90,8 @@ def run(mutations, target_of, rebuild, validator, label_of, width=30, repo=None)
                     raise FileExistsError(f"{name}: copy would overwrite {path}")
                 path.write_text((repo / src).read_text())
                 staged.append(path)
-            subprocess.run(rebuild, capture_output=True, check=True)
+            subprocess.run(rebuild_of(spec) if rebuild_of else rebuild,
+                           capture_output=True, check=True)
             got = subprocess.run(validator, capture_output=True, text=True)
             caught = [line.split("FAIL  ")[1].split(" —")[0].strip()
                       for line in got.stdout.splitlines() if "FAIL  " in line]
