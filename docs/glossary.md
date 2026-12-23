@@ -321,9 +321,10 @@ wheel"). Absent and orphaned also take opposite remedies: write the file, or mov
 **Fixture** ([`examples/fixtures/`](../examples/fixtures/README.md)) — one variant of a single trivial artifact,
 built from one template, differing from its siblings **only** in shipped metadata. Every `.py` is verified
 **byte-identical** across the source-sharing variants, so any difference in behavior is attributable to the metadata
-and nothing else. That property is what makes a suite evidential rather than anecdotal. Three suites exist: the
-consumption fixtures (three wheels, driving a *consumer*), the `greetctl` fixtures (driving a *CLI linter*), and the
-`greetlib` wheel fixtures (nine wheels, driving a *wheel linter*).
+and nothing else. That property is what makes a suite evidential rather than anecdotal. Four suites exist: the
+consumption fixtures (eleven `greet` variants, driving a *consumer*), the `greetctl` fixtures (four arms, driving a
+*CLI linter*), the `greetlib` wheel fixtures (seventeen wheels, driving a *wheel linter*), and `greetmcp` (three
+arms, driving an *MCP linter*, new at 0.11.0).
 
 **Adversarial twin** ([`examples/fixtures/`](../examples/fixtures/README.md)) — the variant whose metadata lies: forged
 envelope keys, phantom symbols, a padded index, a
@@ -334,6 +335,15 @@ conformant implementation must produce: what a surface must return and a consume
 linter must report against which arm. Authored from the specification, never captured from an implementation —
 because a golden captured from the tool it grades is the tool grading itself. A golden an implementation does not
 attempt is **forfeited as unimplemented**, which is reported; it is never counted as a pass.
+
+**Mutation test** ([`tools/fixture_mutation.py`](../tools/fixture_mutation.py)) — repairing one fixture's defect,
+rebuilding, and requiring the suite's validator to go red. It answers the question a validator cannot ask of itself:
+a **golden** records an obligation and a validator asserts the fixture still carries its defect, but an assertion
+that holds once the defect is repaired asserts nothing, and no amount of green output reveals it. The bar is
+narrower than it looks — **the repaired defect's own assertion must be the one that fails** — because counting any
+failure as detection certifies a dead assertion whenever a sibling reads the same data. Three of the four suites
+have one; the consumption suite does not. Running it on the two oldest suites found five dead spots, three of which
+nobody had flagged by reading.
 
 **Attribution** ([`examples/fixtures/python/`](../examples/fixtures/README.md)) — the property a golden grades beyond
 detection: a finding satisfies a golden only if it names the right check **and** points at the declared evidence,
