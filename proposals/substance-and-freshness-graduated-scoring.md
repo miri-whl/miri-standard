@@ -1,10 +1,26 @@
 # Substance and freshness: graduated scoring for the documents a consumer trusts
 
 *Version: 0.2 — expanded to a full 0.5.1 proposal: graduated (ranged) scoring joins the freshness contract*
-*Status: Proposal — targeting 0.5.1*
+*Status: Archived — answered and adopted. Superseded by what shipped; see the outcome note below.*
 *Created: 2026-09-18*
 *From: the miri-py implementation team*
 *Pinned at: `6f4493c38fc36557845c13a41d78567d5ee80d1f` (0.5.0)*
+
+## Outcome
+
+This document is kept as the input to a decision the standard has since made, and its text is unchanged from
+what was proposed. The maintainers' reply is
+[Response: Substance and Freshness](miri-standard-response-substance-and-freshness.md), which cites this file by
+name — the reason it is archived here rather than closed unread.
+
+Both defects were accepted. Ask 5 landed immediately. Graduated tier scoring shipped at 0.6.0 as `scoring-v2`,
+with `tier_earned`, `conformance_tier` and the share arithmetic, and was corrected twice afterwards: 0.7.0 added
+`scores.earned` because `lint-report-v1` had no field for the numerator a tiered check produces, and 0.8.0 added
+`outcomes[].tiers_unassessable` after miri-py found that a tier a run cannot assess must leave the live set
+rather than be scored as failed. `changelog.json` exists as `schemas/changelog-v1.json`.
+
+The version in the title and in the status line above is the one proposed, not the one that shipped. 0.5.1 was
+never cut; the work landed across 0.6.0 to 0.8.0.
 
 ## Summary
 
@@ -118,7 +134,8 @@ Tiers are cumulative (T2 cannot be earned without T1) and every tier
 is a join or an execution — never a word count, never a style opinion,
 never a model's judgment. Per-document tier tables:
 
-**Examples (014/015/016/017 family, plus new substance tiers)**
+### Examples (014/015/016/017 family, plus new substance tiers)
+
 - T0: `examples/` present; every file parses (exists).
 - T1: every example executes against this wheel; every API name an
   example uses resolves in api_index (an example demonstrating a
@@ -128,7 +145,8 @@ never a model's judgment. Per-document tier tables:
 - T3: `AGENT_EXAMPLES.json` ↔ files both ways (016, absorbed here) and
   no example references symbols absent from the current release.
 
-**Docs (037 family)**
+### Docs (037 family)
+
 - T0: the required documents exist with parseable structure.
 - T1: **every fenced code block parses and executes** against the
   installed wheel (Sybil-class tooling — this rule alone catches
@@ -139,7 +157,8 @@ never a model's judgment. Per-document tier tables:
   Returns/Raises match the live signature).
 - T3: stamps and version references current.
 
-**Migration guide (028–034 family, completed)**
+### Migration guide (028–034 family, completed)
+
 - T0: exists and validates when required (non-initial release).
 - T1: every entry's subject existed in the previous release; every
   `replacement` resolves in this one (anti-phantom, both directions).
@@ -148,7 +167,8 @@ never a model's judgment. Per-document tier tables:
 - T3: version ordering monotonic; entries dated within their release's
   window.
 
-**Changelog (new)**
+### Changelog (new)
+
 - T0: `changelog.json` exists and validates.
 - T1: every named symbol resolves (current or previous release).
 - T2: the measured API delta is fully covered by entries.
