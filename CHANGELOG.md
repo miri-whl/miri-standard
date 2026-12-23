@@ -32,6 +32,11 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   silently. Self-tested by appending a line to `src/_template/__init__.py` and confirming a single-arm rebuild
   fails with a non-zero exit.
 
+  The first draft of that comparison had the defect this repository keeps finding in its own checks: with no
+  sibling in the build tree it compared nothing and passed, so a pruned or half-built tree would have reported
+  the guarantee it had not checked. An empty peer set is now a failure, and the message says to rebuild the
+  whole tree first.
+
   The full rebuild still runs in the driver's `finally`, so the tree a caller is left with is unchanged.
 
 ## 0.11.0 — 2026-12-23

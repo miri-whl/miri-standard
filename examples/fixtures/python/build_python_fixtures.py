@@ -294,6 +294,12 @@ def build(build_wheels: bool = True, only: str | None = None) -> int:
                  for d in sorted(BUILD.iterdir())
                  if d.is_dir() and d.name != only and not d.name.startswith(SOURCE_DIFFERS)
                  and (d / "src/greetlib/__init__.py").is_file()}
+        if not peers:
+            # An empty peer set would make the comparison below pass by having nothing to compare,
+            # which is the vacuous pass this repo keeps finding in its own checks.
+            print(f"\nFAIL: no sibling arm in {BUILD} to compare {only} against - rebuild the "
+                  f"whole tree before mutating one arm", file=sys.stderr)
+            return 1
         odd = sorted(n for n, h in peers.items() if h != mine)
         if odd:
             print(f"\nFAIL: {only}'s greetlib source differs from {odd[0]} - a finding would not "
