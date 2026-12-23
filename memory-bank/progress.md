@@ -34,10 +34,13 @@ _Last updated: 2026-12-23._
   citation still resolves.
 - **Production Maps** for both producer targets: the dependency order among the artifacts an author builds, every
   ordering derived from an existing check rather than asserted.
-- **Executable fixtures**, three suites, each built from one template: eleven `greet` consumption variants (nine
+- **Executable fixtures**, four suites, each built from one template: eleven `greet` consumption variants (nine
   verified byte-identical, two outliers that exist to differ in source); `greetctl` — four CLI arms including a
-  two-release history, since five `MIRI-CLI` checks are claims about a previous release; and, new at 0.7.0, nine
-  `greetlib` wheels, the first artifacts the `MIRI-PY` family could ever be run against.
+  two-release history, since five `MIRI-CLI` checks are claims about a previous release; seventeen `greetlib`
+  wheels, new at 0.7.0 and the first artifacts the `MIRI-PY` family could ever be run against; and `greetmcp`,
+  three arms from one byte-identical implementation, new at 0.11.0. Three of the four are mutation-tested: each
+  repairs one attack, rebuilds, and requires that attack's _own_ assertion to fail. The consumption suite is the
+  one without.
 - **Goldens**: fourteen `A_` attack cases and eight `E_` event/envelope traces for the consumer, plus twelve CLI and
   seven Python cases that grade a linter. All authored from the specification rather than captured from any
   implementation. Since 0.7.0 the linter goldens grade **attribution**, not only detection: a finding counts only
@@ -80,9 +83,6 @@ _Last updated: 2026-12-23._
 - An achievable "Core" conformance profile / adoption on-ramp. Core and Full exist; since 0.10.0
   `lint-report-v1.json` requires a report to name the profile it ran, and refuses a `grade` on a Core run, so a
   Gold claim can no longer be made from a fourteen-check sample.
-- **A fixture suite for `MIRI-MCP`.** The family shipped at 0.10.0 with no executable arms, so its eleven checks
-  are argued rather than demonstrated. The shape it needs is a server with two arms differing in one declaration
-  over a byte-identical code path, which is what the CLI suite's C12 case already does for the same question.
 - A threat model / security-considerations section. Note the Agent Integration Contract added the first threat
   concerning what metadata _makes happen_ rather than what it _says_; the existing model covers only the latter.
 - Agent-metadata JSON schemas listed as planned but referenced by some checks
@@ -92,6 +92,11 @@ Shipped since this list was last written: the error envelope as its own specific
 `describe-v2.json` with `uses_model`, `open_world` and `error_codes`; `artifact_kind` on `lifecycle-v1.json`, which
 made five import-API `MIRI-PY` checks conditional on being a library; wheels that no index distributes
 (`pkg:generic` plus `repository_url` plus `vcs-tags`); and `miri_describe`, reserved in Discovery Contract §6.4.
+
+Shipped at **0.11.0**: the `MIRI-MCP` fixture suite, which closed the largest uncovered family and forced three
+rules that were not mechanically decidable as written; mutation tests for the MCP, CLI and wheel suites; the
+applicability audit, giving all forty conditional checks a predicate naming its cost; and `P13`, the first golden
+anywhere that grades a _skip_ rather than a finding, which falsified `MIRI-PY-043`'s case 2 on the way in.
 
 ## Known issues and open risks
 
@@ -176,17 +181,21 @@ Engineering backlog, stated factually so it does not get lost:
 
 ## Verification status
 
-As of 0.10.0 (`feat/miri-mcp`), `make check` runs all of this locally and is green — and since 0.7.2 it
-actually runs what CI runs, having omitted `consistency`, `envelope` and `references` while claiming not to:
+As of 0.11.0, `make check` runs all of this locally and is green — and since 0.7.2 it actually runs what CI
+runs, having omitted `consistency`, `envelope` and `references` while claiming not to:
 
 - 136 check definitions valid against `check-v3.json` (134 active, `MIRI-PY-010` and `016` withdrawn); all
   five families sum to exactly 100, with the extension namespaces at 0.
 - All twenty schemas are valid draft-07; the envelope is round-tripped 24/24 by `make envelope`.
-- Consumption, CLI and Python fixture invariants all hold, including the eight event traces. Every validator is
-  mutation-tested: disarming any attack must fail it.
-- Both linter graders reject every way of gaming them that has been thought of — nine for the Python harness,
-  seven for the CLI one. Two of the nine are cheats the Python grader itself failed before the panel found them:
-  evidence pooled across a case, and findings credited without checking which arm they came from.
+- Consumption, CLI, Python and MCP fixture invariants all hold, including the eight event traces. Three of the
+  four validators are mutation-tested — 44 attacks across the MCP, CLI and wheel suites, each detected by its own
+  assertion. The consumption validator is not, and that is the next piece of fixture work rather than an
+  oversight: it grades a consumer against the threat model, so its repairs are not metadata edits.
+- Both linter graders reject every way of gaming them that has been thought of — ten for the Python harness,
+  seven for the CLI one. Two of the ten are cheats the Python grader itself failed before the panel found them:
+  evidence pooled across a case, and findings credited without checking which arm they came from. The tenth is
+  new at 0.11.0 and is the one `P13` exists for: a linter that relabels every forfeit `condition_not_applicable`
+  and grades accordingly, which passes every other golden in the suite.
 - `make consistency` (9 specs clean, plus the schema index, category totals and checklist↔YAML coherence) and
   `make references` (165 spec citations resolve across 119 checks) catch drift the linters cannot see. New at
   0.10.0: `check_site_versions()` asserts that every `status:` in `website/site.yaml` matches the version its spec
@@ -197,9 +206,11 @@ actually runs what CI runs, having omitted `consistency`, `envelope` and `refere
 - `make cli-mutation` and `make python-mutation` (0.11.0) repair each attack in turn and require the suite's own
   validator to go red on that attack's own assertion. First run found five dead spots: `C3` asserted a source was
   declared rather than reachable, `C6`'s changelog limb was satisfied by `C2`'s banner, and `C12`/`P7`/`P12` each
-  shipped a golden with no liveness assertion at all. All fixed; 24 attacks across the two suites are now
-  detected by their own assertion. Driver shared at `tools/fixture_mutation.py`.
-- New on `fix/silence-satisfies-the-must` (0.11.0): `make consistency` gains
+  shipped a golden with no liveness assertion at all. All fixed; 28 attacks across the two suites are now
+  detected by their own assertion, 44 counting `make mcp-mutation`. Driver shared at
+  `tools/fixture_mutation.py`. It is also the slowest gate: `python-mutation` rebuilds all seventeen wheel arms
+  once per mutation, around 18.5s a rebuild, which is most of CI's ten-minute schema job.
+- New at 0.11.0: `make consistency` gains
   `check_conditional_applicability()`, which requires every `conditional: true` check to state its applicability
   predicate as the first `fires_when` entry, marked `APPLICABILITY` and naming its cost (**excluded** or
   **forfeited**) — and fails an unconditional check that states one, since nothing would honour it. It found 29
