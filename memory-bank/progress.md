@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-23._
+_Last updated: 2026-12-23 (0.12.0)._
 
 ## What exists
 
@@ -96,7 +96,11 @@ made five import-API `MIRI-PY` checks conditional on being a library; wheels tha
 
 Shipped at **0.12.0**: the `MIRI-GEN` family and the `greetgen` suite, which closed the largest named hole in
 the standard itself — Discovery Contract §7's rules on the harness-configuration generator, three of four now
-scored and the fourth recorded as normative and unscored with the reason.
+scored and the fourth recorded as normative and unscored with the reason. Also the wheel mutation test rebuilding
+only the arm it mutated (337s to 54s, and most of CI's schema job back), and four defects found by asking what the
+family work had left behind: the release pack had been shipping the MCP suite with no validator to drive it since
+0.11.0, and `lint-report-v1.json` had no `generator` target, so an eleven-check family was scoreable by its
+checklist while no conformant report could name it.
 
 Shipped at **0.11.0**: the `MIRI-MCP` fixture suite, which closed the largest uncovered family and forced three
 rules that were not mechanically decidable as written; mutation tests for the MCP, CLI and wheel suites; the
@@ -113,13 +117,14 @@ Engineering backlog, stated factually so it does not get lost:
 - **Known check-level items to reconcile** (surfaced in review): a version-pattern that can conflict with an
   exact-match check; a build-timestamp check that covers only one direction; hardcoded-registry assumptions; and
   examples that should be cross-checked against sibling checks for contradictions.
-- **The consumption suite has no mutation test.** The CLI, wheel and MCP suites all have one as of 0.11.0. This
-  is the last without, and the hardest: its repairs are not metadata edits, because it grades a consumer against
-  the threat model rather than a linter against a checklist.
+- **The consumption suite has no mutation test.** The CLI, wheel, MCP and generator suites all have one as of
+  0.12.0. This is the last without, and the hardest: its repairs are not metadata edits, because it grades a
+  consumer against the threat model rather than a linter against a checklist.
 - **Applicability is demonstrated for one check in one family.** `P13` (0.11.0) drives `MIRI-PY-043` from three
   positions — excluded, forfeited for an unsettled condition, forfeited for a missing capability — and the
-  harness's self-test now rejects a linter that relabels every forfeit an exclusion. The other four families
-  state predicates that nothing holds a linter to.
+  harness's self-test now rejects a linter that relabels every forfeit an exclusion. The other families state
+  predicates that nothing holds a linter to — `MIRI-GEN` is the exception by construction, since none of its
+  eleven checks is conditional.
 - **`MIRI-PY-043`'s case 2 under-implemented its own applicability predicate** (found and fixed in 0.11.0). The
   predicate asks whether the `api_index` is known to cover the package; case 2 settled for "claimed complete, and
   the collision test found no collision". A public definition with no entry is the other way an index fails to
@@ -147,9 +152,12 @@ Engineering backlog, stated factually so it does not get lost:
   guarantee the schema never made, or a MUST that no check scores) and the habit is not closed: write the schema
   assertion, or the check, in the same change as the sentence.
 - **The renaming rule in error envelope §7 is unscored.** `legacy_code` is normative and no check tests it, because
-  deciding whether a rename was declared means comparing two releases. A `previous-release` check for 0.11.0.
+  deciding whether a rename was declared means comparing two releases. A `previous-release` check, still unwritten.
 - **The vacuous pass** — a check testing the _form_ of a behavior without testing that the behavior _occurs_. Four
-  found in one cycle (`MIRI-CLI-013`, `034`, `022`, `MIRI-CONSUMER-041`). Three were CLI and all three were found by
+  found in one cycle (`MIRI-CLI-013`, `034`, `022`, `MIRI-CONSUMER-041`). At 0.12.0 the count stayed at four
+  deliberately: Discovery Contract §7's auto-launch rule had an obvious proxy of exactly this shape, and the
+  standard recorded the rule as unscored rather than score it. A fifth instance refused is the first time this
+  pattern was caught before it shipped rather than after. Three were CLI and all three were found by
   hand, because no CLI fixture existed until 0.5.0. Treat as a live drafting hazard, not a closed set.
 - **Nothing detects metadata that is never read.** Three checks come near it and none tests it. This is the failure
   the standard exists to prevent, and the Agent Integration Contract closes the mechanism without being able to

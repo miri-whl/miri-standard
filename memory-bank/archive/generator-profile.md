@@ -1,6 +1,6 @@
 # Task: the generator profile (`MIRI-GEN`)
 
-_Status: done — 2026-12-23._
+_Status: done — 2026-12-23. Shipped in 0.12.0; one outbound note still owed, see below._
 
 ## Goal
 
@@ -97,16 +97,18 @@ both the weight distribution and every count in the downstream sweep.
 
 ## Definition of done
 
-- [ ] Rule 3's treatment decided and written down with its reason, not left implicit.
-- [ ] Checks authored at the YAML source, validating against `check-v3.json`; weights sum to exactly 100.
-- [ ] Checklist table matches the YAML — IDs, levels, weights, counts.
-- [ ] Fixture drives a generator rather than inspecting declarations; every golden has a liveness assertion.
-- [ ] Mutation test passes with every attack load-bearing by its own assertion.
-- [ ] Gate reachable from CI, confirmed by `make ci-coverage`.
-- [ ] `consumer-four-actors` figure regenerated; `make figures-current` clean.
-- [ ] Counts and prose coherent across `families.md`, `consumer-conformance.md`, both READMEs and the glossary.
-- [ ] `make check` exits 0; doc linters clean.
-- [ ] Downstream note recorded for miri-py: `check-v3.json` gained a target and an ID namespace.
+- [x] Rule 3's treatment decided and written down with its reason, not left implicit.
+- [x] Checks authored at the YAML source, validating against `check-v3.json`; weights sum to exactly 100.
+- [x] Checklist table matches the YAML — IDs, levels, weights, counts.
+- [x] Fixture drives a generator rather than inspecting declarations; every golden has a liveness assertion.
+- [x] Mutation test passes with every attack load-bearing by its own assertion.
+- [x] Gate reachable from CI, confirmed by `make ci-coverage`.
+- [x] `consumer-four-actors` figure regenerated; `make figures-current` clean.
+- [x] Counts and prose coherent across `families.md`, `consumer-conformance.md`, both READMEs and the glossary.
+- [x] `make check` exits 0; doc linters clean.
+- [ ] Downstream note **still to send** to miri-py: `check-v3.json` gained the `GENERATOR` ID namespace and the
+      `generator` target, and `lint-report-v1.json` gained the matching report target. Held until after the tag
+      so they re-sync against a release rather than a branch.
 
 ## What was decided
 
