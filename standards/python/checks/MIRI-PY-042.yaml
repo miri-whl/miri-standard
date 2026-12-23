@@ -22,6 +22,9 @@ rationale: 'This single rule would have caught the incident that produced the fr
   with nothing but the wheel. Stamp drift (MIRI-PY-011) catches a document generated at the wrong time; version silence catches
   one generated at the right time about the wrong release, which no timestamp can see.'
 fires_when:
+- 'APPLICABILITY. `agent-metadata/changelog.json` is present. Where it is absent, the check is EXCLUDED from the
+  numerator and the denominator, never awarded - and a non-initial release shipping no changelog at all is MIRI-
+  PY-041''s finding, so omitting the document to escape this check fails there instead'
 - '`changelog.json` is present and `releases[0].version`, parsed as PEP 440, is not equal to the wheel''s version from METADATA'
 - '`releases[0].version` does not parse as PEP 440 at all'
 remediation:

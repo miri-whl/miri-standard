@@ -23,6 +23,11 @@ rationale: '`kubectl get --export` was deprecated in v1.14 with well-documented 
   them at all (landscape §3.1). The `lifecycle` block places the deprecation where every consumer already looks
   at call time: the introspection output that live agents consult and that skill-file regeneration inherits (§2.3).'
 fires_when:
+- 'APPLICABILITY. At least one surface BEHAVES as deprecated - it emits a deprecation warning on stderr, or appears
+  as deprecated in `changelog --since` or the documentation. The condition is keyed to behavior and not to the
+  `lifecycle` block, so a binary cannot escape this check by omitting the block that is the thing being required.
+  Where no surface behaves as deprecated, the check is EXCLUDED from the numerator and the denominator, never
+  awarded'
 - a surface emits a deprecation warning on stderr, or appears as deprecated in `changelog --since` or the documentation,
   but its `--describe` entry carries no `lifecycle` object
 - a `--describe` entry for such a surface has a `lifecycle` object whose `status` is not `"deprecated"`

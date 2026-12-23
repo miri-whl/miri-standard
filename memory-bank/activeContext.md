@@ -5,7 +5,12 @@ _Last updated: 2026-12-22._
 ## Current focus
 
 **0.10.0 is released**, merged as PR #41 and tagged `0.10.0` on 2026-12-22. Issues 30, 31, 32, 34, 35, 36 and
-37 are closed; **33 stays open** for the four `MIRI-MCP` questions the release did not settle.
+37 are closed, and **33 is closed too** — its remaining `MIRI-MCP` questions were answered in PR #42, which is
+merged. Only issue 1 is open.
+
+**The current branch is `fix/silence-satisfies-the-must`, unpushed, with no pull request yet.** It carries the
+audit that followed the MCP work: the same defect class — a MUST that silence satisfies — swept across all five
+families rather than only the one that happened to be under a fixture.
 
 Work since the tag is **0.11.0**, and it opened with the `MIRI-MCP` fixture suite — `greetmcp`, three arms from
 one byte-identical implementation, a golden for each of the eleven checks, and a mutation test. The fixtures
@@ -85,6 +90,33 @@ number no document stated. The counts are read from the check YAML at draw time,
 `make check`) fails when a committed figure disagrees with what the generator would now draw. The lifecycle PDFs
 are generated too, by `make lifecycle-pdf`, through the site's own renderer and stylesheets.
 
+## The applicability audit (0.11.0)
+
+Four rules in `MIRI-MCP` turned out to be satisfiable by declaring nothing, and all four were found by building a
+fixture rather than by reading. The obvious question was how much else in the corpus has that shape. The answer:
+
+- **29 of the 40 conditional checks stated no applicability predicate in `fires_when`**, and 25 of those stated
+  none in the `long_description` either. Ten CLI checks worth 26 points, fifteen Python checks worth 39 and four
+  consumer checks worth 12 — 77 points of weight whose gate a linter had to infer from the triggers. This is a
+  scoring defect, not a documentation one: an exclusion removes weight from the **denominator**, so two conformant
+  linters inferring differently report different scores for the same artifact, which is the comparability
+  `check-v3.json` claims explicitly. Every conditional check now carries the predicate as its first `fires_when`
+  entry, marked `APPLICABILITY`, stating whether failing it **excludes** (out of the denominator) or **forfeits**
+  (reported, conformance undetermined), and `make consistency` enforces the marker in both directions.
+- **`MIRI-PY-019` and `MIRI-CLI-016` each fired on the artifact's "actual install channel"**, which nothing in a
+  wheel or a binary reveals, with no capability declared that would let a linter find out. Both are now decided
+  from the artifact: a wheel's type must be `pkg:pypi` or `pkg:generic`, and a CLI's purl type must agree with the
+  OSV ecosystem it declares for itself. Whether either declaration matches reality is now explicitly unscored.
+- **Rejected, and worth not re-finding:** `MIRI-CLI-023`'s `distribution: private` predicate looks escapable by
+  omitting the field, but `MIRI-CLI-019` fires on exactly that omission. It is guarded, not open.
+- **Recorded rather than changed:** `MIRI-CLI-013` and `MIRI-CLI-041` each have a trigger that fires only on a
+  describe-v2 document, and nothing requires adopting v2. That is a deliberate migration ramp — a v2 field cannot
+  be demanded of a v1 schema — and the CLI checklist now says so, because an absence nobody writes down gets
+  re-litigated.
+
+The pattern worth keeping: each fix ships with the gate that stops the class recurring, in the same change. That
+is the third time in two releases (`make ci-coverage`, `make mcp-mutation`, now the applicability rule).
+
 ## Recent decisions
 
 - **0.5.0 absorbed work that arrived after it was numbered.** When the maintainer asked to add the Production Map to
@@ -120,16 +152,22 @@ claim on a fourteen-check run. And three new `describe-v2` fields shipped with n
 defect 0.9.0 had already been caught making. The habit to break: write the schema assertion, or the check, in the
 same change as the sentence.
 
+0.11.0 found it a level up again, and this time in the **scoring** rather than the rule: 29 conditional checks
+stated no predicate for when they apply, so the thing deciding the denominator was left to the implementer. The
+shape is the same as a vacuous pass — an absence that reads as a result — but it costs more, because a wrong
+denominator misprices every other check in the run rather than one. The habit to break is the same: write the
+thing that decides scope in the same change as the rule whose scope it decides.
+
 ## Next steps
 
-1. **Answer issue 33.** It is the only one left open, and the four questions holding it there — which tools are
-   gated, how a tool pairs with its command, whether `destructiveHint` covers an application under test, and
-   whether a check may call an open-world tool against the network — are now backed by a suite that can
-   demonstrate whichever answer is taken.
-2. **Close the two remaining undecidable `MIRI-MCP` rules** (§3.2's pairing, §6.2's input list). §5.2's marker
-   is done. The fixture states a proposal for each of the other two; a proposal in a fixture is not a standard,
-   and until the specification names them a linter cannot run those checks against a server it was not told
-   about.
+1. **Generalize the mutation test to the CLI and wheel suites.** `make mcp-mutation` disarms each attack in turn
+   and requires the validator to notice; nothing equivalent guards the older two suites, which have two known
+   dead assertions between them (`C3` asserts only that an authoritative source is declared, and `C6`'s changelog
+   conjunct is satisfied by `C2`'s banner). Tracked in `memory-bank/tasks/0.5.0-remediation/`.
+2. **A golden for the applicability predicates.** Every conditional check now states what failing its predicate
+   costs, and no fixture asserts that a linter honours the difference. This is the same gap as item 5 below and
+   probably the same piece of work: one arm whose check is excluded, one whose check is forfeited, and a
+   denominator that differs between them.
 3. **A check for `legacy_code`.** The renaming rule in error envelope §7 is normative and nothing scores it. It
    needs `previous-release`, because deciding whether a rename was declared means comparing two releases.
 4. **The generator profile.** Discovery Contract §7's four security MUSTs have no check family. Still the largest

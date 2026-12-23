@@ -24,6 +24,9 @@ rationale: The class of defect is the one MIRI-PY-031 already names for replacem
   a name resolves now), so the check is conditional only on the document shipping; the previous-release arm is a widening
   that lets a removal entry be true, not a requirement for the check to run.
 fires_when:
+- 'APPLICABILITY. `changelog.json` is present and names at least one symbol under `added`, `changed`, `fixed`,
+  `removed` or `deprecated`. Where it names none, the check is EXCLUDED from the numerator and the denominator,
+  never awarded; the obligation to name the measured delta at all is MIRI-PY-043''s'
 - A `symbols` entry under `added`, `changed` or `fixed` names a path with no matching key in the current release's `api_index`
 - A `symbols` entry under `removed` or `deprecated` names a path with no matching key in the current release's `api_index`
   AND, where the previous release is available, none in the previous release's either

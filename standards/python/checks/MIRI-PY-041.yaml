@@ -23,6 +23,10 @@ rationale: 'The wheel metadata set records breaking changes in migration-guide.j
   stamped in the build window, so no existing check could see it. Agent Metadata §4.7 defines the document; this check is
   its presence and shape, and MIRI-PY-042 to 044 are the joins that make it mean something.'
 fires_when:
+- 'APPLICABILITY. The wheel is not the project''s first release, settled exactly as MIRI-PY-030 settles it. A first
+  release has nothing to describe, and requiring the document unconditionally would manufacture the empty-artifact
+  class the freshness contract exists to kill, so the check is EXCLUDED from the numerator and the denominator,
+  never awarded'
 - A previous release exists (the linter can establish one — MIRI-PY-030's condition) and `agent-metadata/changelog.json` is
   absent from the wheel
 - The document is present and fails validation against changelog-v1.json — `schema_version` not `"1"`, `releases` empty, an

@@ -6,7 +6,7 @@
 OUT := .generated/site
 PORT := 8000
 
-.PHONY: lifecycle-pdf figures-current fixture-pack mcp-fixtures validate-mcp-fixtures mcp-mutation python-fixtures validate-python-fixtures score-python-fixtures checks-wheel help deps envelope consistency references validate validate-sample score-sample site serve clean lint spell links check figures
+.PHONY: lifecycle-pdf figures-current fixture-pack ci-coverage mcp-fixtures validate-mcp-fixtures mcp-mutation python-fixtures validate-python-fixtures score-python-fixtures checks-wheel help deps envelope consistency references validate validate-sample score-sample site serve clean lint spell links check figures
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -59,6 +59,9 @@ mcp-fixtures: ## Build the greetmcp server fixture arms (conforming/adversarial/
 
 validate-mcp-fixtures: mcp-fixtures ## Drive every arm and assert M1-M11 are live and the control arm is clean
 	@python3 tools/validate_mcp_fixtures.py
+
+ci-coverage: ## Fail if a gate in `make check` has no counterpart in .github/workflows/ci.yml
+	@python3 tools/check_ci_coverage.py
 
 mcp-mutation: mcp-fixtures ## Disarm each attack in turn and require the validator to notice
 	# A validator that passes whether or not the attack is present asserts nothing. This is the
@@ -142,4 +145,4 @@ links: ## Check Markdown links (CI: markdown-link-check)
 # CI, and the reference gate added in 0.7.2 was enforced in CI and by nothing a contributor runs.
 # A claim about coverage that nothing verifies is the defect this repository keeps finding in
 # other people's checks.
-check: validate validate-sample validate-fixtures validate-cli-fixtures validate-python-fixtures validate-mcp-fixtures mcp-mutation findings-schema score-cli-linter score-python-fixtures figures-current consistency envelope references lint spell links ## Run everything CI runs locally (except the miri score gate)
+check: validate validate-sample validate-fixtures validate-cli-fixtures validate-python-fixtures validate-mcp-fixtures mcp-mutation ci-coverage findings-schema score-cli-linter score-python-fixtures figures-current consistency envelope references lint spell links ## Run everything CI runs locally (except the miri score gate)

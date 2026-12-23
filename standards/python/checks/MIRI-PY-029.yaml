@@ -24,6 +24,9 @@ rationale: 'PEP 702 markers are discoverable only by importing or type-checking 
   inventory to be derived at build time — hand-maintained inventories drift in exactly this direction, because adding
   a decorator and updating a JSON file are two edits that nothing forces to happen together.'
 fires_when:
+- 'APPLICABILITY. At least one interface in the wheel carries a PEP 702 marker, decided by reading the distributed
+  code rather than any metadata document. Where none does, the check is EXCLUDED from the numerator and the
+  denominator, never awarded'
 - An interface carrying a PEP 702 marker has no matching entry in the `deprecations` array of `migration-guide.json`
 - A matching entry exists but its `replacement` or `removal_version` contradicts the decorator message
 remediation:

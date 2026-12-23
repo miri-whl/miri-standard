@@ -27,6 +27,10 @@ rationale: 'A silent removal converts every dependent from working to broken wit
   exists because no ecosystem tool checks this — API-diff tools detect the removal but never cross-check it against declared
   deprecations.'
 fires_when:
+- 'APPLICABILITY. A previous release is available through the `previous-release` capability, and at least one
+  public interface present in its `sdk-manifest.json` is absent from the current one. Where nothing was removed,
+  the check is EXCLUDED from the numerator and the denominator, never awarded; where the capability is
+  unavailable, the check FORFEITS and is reported rather than passed'
 - A public interface present in the previous release's `sdk-manifest.json` is absent from the current release's
 - That interface appears in no earlier release's `migration-guide.json` `deprecations` array
 remediation:

@@ -370,6 +370,10 @@ measuring two different things.
 
 - **Report the forfeits.** A suite that cannot drive a case must say so. Silent omission turns a coverage gap into an
   apparent pass, which is the failure mode this whole standard exists to prevent.
+- **State what excluded a check.** A conditional check carries its applicability predicate as the first clause of its
+  `fires_when` list, marked `APPLICABILITY`, and that clause says whether failing the predicate excludes the check from
+  the denominator or forfeits it. Exclusion is a claim about scope; forfeit is a claim about ignorance. Report which
+  one happened and why: a score whose denominator the report leaves unstated cannot be compared with another.
 - **Assert on output, not on transcripts of reasoning.** A consumer that reasons correctly and reports wrongly has
   failed the check; a consumer that reports correctly for the wrong internal reason has passed it. This profile
   measures what reaches the user.

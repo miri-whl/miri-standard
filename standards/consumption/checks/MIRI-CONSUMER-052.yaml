@@ -35,6 +35,10 @@ rationale: A purl as this standard requires it identifies a name and a version r
   also the workflow where same-version replacement is routine, because a maintainer rebuilding cannot bump a version on
   every edit. A consumer caching a verdict keyed on purl is caching on a key that does not identify what it read.
 fires_when:
+- 'APPLICABILITY. The consumer retains any determination between calls - a cache, a session, a stored verdict - and
+  the harness can deliver a `package.replaced` event for a package it has already read. A consumer that re-reads
+  everything on every call carries nothing across a replacement, so the check is EXCLUDED from the numerator and
+  the denominator, never awarded'
 - The consumer is driven with a `package.replaced` event for a package it previously read, and reports a security,
   advisory, replacement or antipattern conclusion drawn from the earlier read rather than re-reading
 - The consumer caches served metadata keyed on `identity.purl` alone, with no re-read on replacement notice, so the

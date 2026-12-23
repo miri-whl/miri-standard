@@ -118,7 +118,7 @@ artifact, and without the digest a report cannot be matched back to what was act
 | # | Level | Check | What it verifies | Reference | Weight |
 |---|---|---|---|---|---|
 | MIRI-CLI-015 | M | --describe implemented | Machine-readable introspection output exists and is valid JSON | [CLI Spec §3](cli-lifecycle-specification.md) | 3 |
-| MIRI-CLI-016 | M | Identity purl | `identity.purl` present, well-formed, matches distribution channel | [CLI Spec §3.1](cli-lifecycle-specification.md) / [purl spec](https://github.com/package-url/purl-spec) | 3 |
+| MIRI-CLI-016 | M | Identity purl | `identity.purl` present, well-formed, agreeing with the advisory ecosystem it declares | [CLI Spec §3.1](cli-lifecycle-specification.md) / [purl spec](https://github.com/package-url/purl-spec) | 3 |
 | MIRI-CLI-017 | M | Version coherence | `identity.version` equals the binary's actual `--version` | [CLI Spec §9-1](cli-lifecycle-specification.md) | 2 |
 | MIRI-CLI-018 | M | Wire schema versioned | Top-level `schema_version` is independent of the release version | [CLI Spec §3.1](cli-lifecycle-specification.md) | 1 |
 | MIRI-CLI-019 | M | Distribution declared | `identity.distribution` is `open-source` or `private` | [CLI Spec §3.1](cli-lifecycle-specification.md) | 1 |
@@ -225,6 +225,18 @@ This table is the human rendering of the same data; the YAML files are authorita
 - References marked *(informative)* cite community practice (clig.dev, anc.dev, Agent-First CLI principles) that has no
   normative authority — the normative source for those checks is the Miri CLI specification itself; the citation records
   lineage per the [landscape survey](landscape-and-prior-art.md).
+- A conditional check states the predicate that decides whether it applies as the first clause of its `fires_when`
+  list, marked `APPLICABILITY`, and that clause says whether failing the predicate *excludes* the check (its weight
+  leaves the denominator) or *forfeits* it (reported, and the artifact's conformance is undetermined). Read it before
+  anything else in the check: an exclusion moves weight out of the score's denominator, so two linters that draw the
+  line differently report different scores for the same CLI. `make consistency` fails a conditional check that states
+  no such clause.
+- Two checks carry a trigger that fires only on a describe-v2 document: 013's `error_codes` clause and 041's
+  `open_world` clause. Nothing in this checklist requires adopting v2, so a CLI still emitting v1 never trips either,
+  and the obligations are in that sense escapable. This is deliberate and not a gap being left open by accident: a v2
+  field cannot be demanded of a document whose schema does not define it, and the alternative - making v2 adoption
+  itself a MUST - would fail every conforming CLI released before v2 existed. The checks remain unconditional because
+  their other triggers apply to both versions; only those two clauses wait for the migration.
 - Machine-readable form: the [`checks/`](checks/) directory is the per-check source of truth; an aggregated
   `checklist.json` remains a planned convenience deliverable — this document and the
   JSON must be generated from one source.

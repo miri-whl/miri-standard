@@ -30,6 +30,13 @@ for the weight/coverage invariants that span the whole set).
   said "scores full weight automatically", which let an artifact earn points for an absence; if you see that
   wording anywhere, it is stale. The predicate itself is not machine-readable — it lives in `fires_when`
   prose — so a linter decides applicability per check and MUST report which checks it excluded and why.
+  **Write the predicate as the first `fires_when` entry, starting with the word `APPLICABILITY`, and say there
+  what happens when it does not hold: EXCLUDED (weight leaves the denominator) or FORFEITED (reported,
+  conformance undetermined).** `make consistency` fails a conditional check without one, and an unconditional
+  check that has one. Twenty-nine checks shipped without a stated predicate before 0.11.0; that is a scoring
+  bug, not a prose one, because the predicate decides the denominator and an inferred denominator makes two
+  linters' scores incomparable. Where the predicate is something the artifact itself declares, name the converse
+  check that fires on the omission — otherwise declaring nothing becomes the way to escape the check.
 - `severity` — canonical, for health scoring; implementations MUST use these, not their own:
   - `default` — one of `LOW MINOR MEDIUM HIGH CRITICAL` (ordered 1–5; note the nonstandard `LOW < MINOR`).
   - `violation_unit` — the countable thing that is one violation. Make it unambiguous across linters

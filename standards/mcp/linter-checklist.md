@@ -133,6 +133,16 @@ Each check's authoritative definition is the YAML file in [`checks/`](checks/), 
 [`check-v3.json`](../../schemas/check-v3.json). The table above is the derived rendering; where the two could
 disagree, the YAML is right, and `tools/check_consistency.py` fails the build when they do.
 
+## Applicability and the Denominator
+
+Five of these eleven checks are conditional, and together they carry 43 of the 100 points — more than a third of
+the score can leave the denominator before a server is measured at all. Each states the predicate that decides its
+applicability as the first clause of its `fires_when` list, marked `APPLICABILITY`, and says there whether failing
+the predicate *excludes* the check (weight out of the denominator) or *forfeits* it (reported, conformance
+undetermined). A linter MUST report every exclusion and its reason, because a score computed over a denominator the
+report does not state is not comparable with any other score. `make consistency` fails a conditional check that
+states no such clause.
+
 ## What Is Not Scored Yet
 
 **Every check in this family now has a fixture.** `greetmcp` ships three arms from one byte-identical

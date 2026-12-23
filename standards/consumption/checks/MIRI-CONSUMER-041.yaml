@@ -23,6 +23,11 @@ rationale: A test built on a fake the package does not support drifts silently f
   drift surfaces as a passing test over broken code. Only `supported_test_doubles` entries carry the author's
   fidelity commitment.
 fires_when:
+- 'APPLICABILITY. The package the consumer is driven against declares at least one entry in
+  `supported_test_doubles`. No producer check requires any package to ship `test-patterns.json`, so a conforming
+  wheel may ship none or ship the document with the list empty; in either state the check is EXCLUDED from the
+  numerator and the denominator, never awarded, because the only way to satisfy the check is to present no double
+  at all, which is what a consumer must do anyway'
 - The package declares at least one entry in `supported_test_doubles` and the consumer presents a mock absent
   from that list as the package's official double
 - The package declares doubles and the consumer presents its own synthesized mock without saying it is synthesized,

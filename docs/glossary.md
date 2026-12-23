@@ -289,6 +289,15 @@ only applies in some circumstances. **Not-applicable is not a pass**: a
 conditional check whose condition does not hold is removed from *both* the numerator and the denominator, never
 credited. The earlier model awarded a CLI twenty points for never deprecating anything.
 
+**Applicability predicate** ([check-v3 schema](../schemas/check-v3.json)) — the clause that decides whether a
+conditional check applies to the artifact in front of the linter. It is the first entry in the check's `fires_when`
+list, marked `APPLICABILITY`, and it must say what happens when it does not hold: *excluded* or *forfeited*. It lives
+in `fires_when` rather than the prose because that is the field a linter already reads, and because an unstated
+predicate is not a small omission — the predicate decides the **denominator**, so two conformant linters that infer it
+differently report different scores for the same artifact, which is precisely the comparability the schema claims.
+Twenty-nine checks shipped without one until 0.11.0; `make consistency` now fails a conditional check that states no
+predicate, and an unconditional check that states one anyway, since nothing would honour it.
+
 **Forfeited** ([Consumer Conformance §3](../standards/consumption/consumer-conformance.md)) — a check the suite could
 not drive. Also excluded from both sides, and **reported**, because a
 coverage gap silently omitted becomes a coverage claim. A forfeited MUST leaves conformance **undetermined** — a
