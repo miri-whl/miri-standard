@@ -15,6 +15,10 @@
     {
       "comment": "opensource.org returns 403 to every non-browser request, including with a browser User-Agent. The license text is not gone; the host refuses crawlers, exactly as gnu.org does.",
       "pattern": "^https?://opensource\\.org/"
+    },
+    {
+      "comment": "json-schema.org began returning 403 to GitHub Actions runners on 2026-12-23, having passed on main the same day. It answers 200 from an ordinary connection with or without a browser User-Agent, so this is origin-side blocking of datacenter ranges rather than a dead page.",
+      "pattern": "^https?://json-schema\\.org/"
     }
   ],
   "replacementPatterns": [],
