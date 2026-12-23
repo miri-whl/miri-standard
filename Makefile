@@ -6,7 +6,7 @@
 OUT := .generated/site
 PORT := 8000
 
-.PHONY: lifecycle-pdf figures-current fixture-pack ci-coverage generator-fixtures validate-generator-fixtures generator-mutation mcp-fixtures validate-mcp-fixtures mcp-mutation cli-mutation python-mutation python-fixtures validate-python-fixtures score-python-fixtures checks-wheel help deps envelope consistency references validate validate-sample score-sample site serve clean lint spell links check figures
+.PHONY: lifecycle-pdf figures-current fixture-pack release-assets ci-coverage generator-fixtures validate-generator-fixtures generator-mutation mcp-fixtures validate-mcp-fixtures mcp-mutation cli-mutation python-mutation python-fixtures validate-python-fixtures score-python-fixtures checks-wheel help deps envelope consistency references validate validate-sample score-sample site serve clean lint spell links check figures
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -72,6 +72,13 @@ generator-mutation: generator-fixtures ## Null each arm's defect and require the
 	# declarations, so counting any failure as detection would certify a golden that tests nothing.
 	@python3 tools/validate_generator_fixtures.py --mutation-test
 
+release-assets: fixture-pack checks-wheel ## Build both release assets, so a pull request proves they still build
+	# Neither asset was built by anything on a pull request until 0.12.0 - both were produced for the
+	# first time by publish-checks.yml, at the tag. That is why the fixture pack shipped the greetmcp
+	# suite with no validator to drive it for a whole release: no PR ever built the pack, so nothing
+	# noticed. Both builders glob the tree for content and hand-list the metadata about it, which is
+	# the shape that goes stale silently, so both now carry their own guard and both now run here.
+
 ci-coverage: ## Fail if a gate in `make check` has no counterpart in .github/workflows/ci.yml
 	@python3 tools/check_ci_coverage.py
 
@@ -128,7 +135,7 @@ references: ## Verify every check's spec citations resolve (--report for reconci
 checks-wheel: validate ## Build the check definitions as a data-only wheel into .generated/checks-wheel/dist
 	python3 tools/build_checks_wheel.py
 
-fixture-pack: validate-fixtures validate-cli-fixtures validate-python-fixtures validate-mcp-fixtures ## Build the fixture suites as a release tarball
+fixture-pack: validate-fixtures validate-cli-fixtures validate-python-fixtures validate-mcp-fixtures validate-generator-fixtures ## Build the fixture suites as a release tarball
 	# Gated on the suites' own validators: a pack of fixtures that no longer demonstrate their cases
 	# is worse than no pack, because it looks like test material.
 	python3 tools/build_fixture_pack.py
@@ -171,4 +178,4 @@ links: ## Check Markdown links (CI: markdown-link-check)
 # CI, and the reference gate added in 0.7.2 was enforced in CI and by nothing a contributor runs.
 # A claim about coverage that nothing verifies is the defect this repository keeps finding in
 # other people's checks.
-check: validate validate-sample validate-fixtures validate-cli-fixtures validate-python-fixtures validate-mcp-fixtures validate-generator-fixtures mcp-mutation cli-mutation python-mutation generator-mutation ci-coverage findings-schema score-cli-linter score-python-fixtures figures-current consistency envelope references lint spell links ## Run everything CI runs locally (except the miri score gate)
+check: validate validate-sample validate-fixtures validate-cli-fixtures validate-python-fixtures validate-mcp-fixtures validate-generator-fixtures mcp-mutation cli-mutation python-mutation generator-mutation release-assets ci-coverage findings-schema score-cli-linter score-python-fixtures figures-current consistency envelope references lint spell links ## Run everything CI runs locally (except the miri score gate)

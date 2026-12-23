@@ -68,6 +68,23 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Fixed
 
+- **The published checks wheel carried a family it did not declare.** `build_checks_wheel.py` globs the check
+  YAML and hand-lists the families, so `MIRI-GEN`'s eleven definitions entered the wheel on their own while its
+  `FAMILIES` entry did not. A consumer filtering by `id_prefix` would have found none of them; one reading
+  `checks/consumption/` by directory would have summed 300 against a 100-point invariant — the exact failure that
+  function's own docstring warns about, with the number it warns about now wrong. The family is declared, and the
+  builder now fails rather than publishing a wheel that under-reports itself: any family prefix among the carried
+  definitions with no `FAMILIES` entry stops the build, naming it.
+
+- **Neither release asset was built by anything on a pull request.** The checks wheel and the fixture pack were
+  produced for the first time by `publish-checks.yml`, at the tag. That is the whole reason the pack could ship
+  the `greetmcp` suite with nothing to drive it for a release: no pull request ever built it, so nothing noticed. `make
+  release-assets` builds both, is in `make check`, and has a matching CI step — about 30 seconds for the pair. The
+  pack's own gate had also never gained `validate-generator-fixtures`, which is fixed in the same change.
+
+  This is the third instance in one release of one shape: a builder that globs the tree for content and
+  hand-lists the metadata about it. The content travels on its own; the metadata does not, and nothing notices.
+
 - **The fixture pack shipped the MCP suite with no way to run it.** `tools/build_fixture_pack.py` walks the
   fixture tree wholesale, so a new suite's files arrive in the release asset on their own — and lists its
   validators by hand, so they do not. `miri-standard-fixtures-0.11.0.tar.gz` therefore carried the `greetmcp`
