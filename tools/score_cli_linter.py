@@ -41,8 +41,14 @@ import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 GOLDENS = REPO / "examples/fixtures/cli/expected"
-SKIP_REASONS = {"network_unavailable", "previous_release_unavailable", "execution_disabled",
-                "condition_not_applicable"}
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from checks_source import skip_reasons  # noqa: E402 — after sys.path is set
+
+# Read from lint-report-v1.json rather than restated here. The copy this replaced had drifted twice
+# over: it was missing `not_implemented` (0.6.0) and `comparison_not_possible` (0.8.0), so a linter
+# declaring either was graded as having invented a reason the standard defines.
+SKIP_REASONS = skip_reasons()
 
 
 def load_goldens():

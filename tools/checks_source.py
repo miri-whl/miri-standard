@@ -6,6 +6,7 @@ two copies of a definition is two sources of truth. So a validator run from an u
 has to resolve them from `miri-standard-checks`, which is the coupling the two artifacts are supposed
 to have: rules from the wheel, material from the pack.
 """
+import json
 import pathlib
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -54,3 +55,28 @@ def schema_path(name: str) -> pathlib.Path:
     if not packaged.is_file():
         raise SystemExit(f"Installed miri-standard-checks carries no schemas/{name}")
     return packaged
+
+
+# The only `skip_reason` that is an EXCLUSION. Every other member of the closed set is a FORFEIT:
+# a statement of ignorance rather than of scope, which for a MUST leaves conformance undetermined.
+# Stated here rather than re-derived per harness, and derived FROM the schema below rather than
+# listed beside it, so adding a reason cannot quietly create a second exclusion.
+EXCLUSION_REASON = "condition_not_applicable"
+
+
+def skip_reasons() -> set:
+    """The closed set of `skip_reason` values, read from `lint-report-v1.json`.
+
+    Both golden harnesses used to carry a hand-written copy of this set and both had drifted:
+    `comparison_not_possible`, added at 0.8.0, reached neither. The effect was the harness
+    punishing conformance — MIRI-PY-043 REQUIRES that reason for an unsettled delta, and a linter
+    emitting it was graded as having invented one. A closed vocabulary belongs in the schema and
+    nowhere else; this repository's own governance rule says so, and two copies is how it broke.
+    """
+    schema = json.loads(schema_path("lint-report-v1.json").read_text())
+    return set(schema["properties"]["outcomes"]["items"]["properties"]["skip_reason"]["enum"])
+
+
+def forfeit_reasons() -> set:
+    """Every skip reason that is a forfeit — the closed set minus the one exclusion."""
+    return skip_reasons() - {EXCLUSION_REASON}

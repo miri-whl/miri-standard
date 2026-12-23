@@ -23,7 +23,7 @@ import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import fixture_mutation  # noqa: E402 — after sys.path is set
-from checks_source import checks_dir  # noqa: E402 — after sys.path is set
+from checks_source import EXCLUSION_REASON, checks_dir, skip_reasons  # noqa: E402 — after sys.path is set
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 FIX = REPO / "examples/fixtures/python"
@@ -62,6 +62,13 @@ def wheel_docs(arm: str) -> dict:
                                  if n.endswith(".py") and "/examples/" not in n)
         out["_public_defs"] = sorted(
             m for n in out["_modules"] if not n.endswith("__init__.py")
+            for m in re.findall(r"^def ([a-z][a-z0-9_]*)\(", z.read(n).decode(), re.M))
+        # P13 needs the WHOLE package, __init__ included, for two different questions: whether the
+        # index covers it, and whether any bare name is defined twice. MIRI-PY-043 settles its
+        # condition on an empty delta only where neither can contradict the index's claim, and a
+        # list that skips __init__.py answers neither for a single-module package.
+        out["_all_defs"] = sorted(
+            m for n in out["_modules"]
             for m in re.findall(r"^def ([a-z][a-z0-9_]*)\(", z.read(n).decode(), re.M))
         out["_metadata_docs"] = sorted(n.rsplit("/", 1)[1] for n in z.namelist()
                                        if "/agent-metadata/" in n and n.endswith(".json"))
@@ -170,6 +177,33 @@ def defects(arm: str, d: dict) -> dict[str, bool]:
     }.get(arm, {})
 
 
+def dispositions(arm: str, d: dict, prev: dict) -> dict[str, bool]:
+    """What P13 rests on: the two arms measure the SAME empty delta and dispose of it differently.
+
+    These are not defects. They are the properties that make the golden mean something, and they
+    are asserted here for the same reason every defect is: a fixture whose premise has quietly
+    stopped holding still reports green. If conforming-1.1.0's api_index ever drifts from
+    conforming-1.0.0's, MIRI-PY-043 stops being EXCLUDED on it and starts being evaluated, and the
+    golden silently becomes a claim about a case no arm exercises.
+    """
+    man, pman = d.get("sdk-manifest.json", {}), prev.get("sdk-manifest.json", {})
+    keys, pkeys = set(man.get("api_index", {})), set(pman.get("api_index", {}))
+    defs = d.get("_all_defs", [])
+    if arm == "conforming-1.1.0":
+        return {
+            "[P13] its api_index delta against 1.0.0 is empty": bool(pkeys) and keys == pkeys,
+            "[P13] it claims its index covers the package": man.get("surface_coverage") is None,
+            "[P13] every public definition has an index entry": bool(defs) and not (set(defs) - keys),
+            "[P13] no bare name is defined twice": bool(defs) and len(defs) == len(set(defs)),
+        }
+    if arm == "scoped-1.1.0":
+        return {
+            "[P13] its api_index delta against 1.0.0 is empty too": bool(pkeys) and keys == pkeys,
+            "[P13] but it declares its index a subset": man.get("surface_coverage") == "declared",
+        }
+    return {}
+
+
 def mutation_test() -> int:
     """Repair each arm's defect in turn and require this validator to notice.
 
@@ -205,10 +239,40 @@ def main() -> int:
 
     goldens = sorted((FIX / "expected").glob("P*.json"))
     check("goldens present", bool(goldens), "expected/P*.json is empty")
+    reasons = skip_reasons()
     for g in goldens:
         d = json.loads(g.read_text())
         unknown = [c for c in d["checks"] if c not in active]
         check(f"golden {g.stem}: cites only active checks", not unknown, f"unknown: {unknown}")
+
+        # Two kinds of golden. The original kind records a FINDING a linter must report and the
+        # evidence it must point at. The second records how a linter must DISPOSE of a check it
+        # does not evaluate, which carries no finding at all and so has neither evidence nor a
+        # paired control - the pairing is between the two dispositions rather than between a
+        # defect and its absence.
+        if d.get("assertion_kind") == "skip_disposition":
+            positions = d["linter_assertion"]["must_skip_with"]
+            check(f"golden {g.stem}: states at least two positions", len(positions) >= 2)
+            bad = [q["skip_reason"] for q in positions if q["skip_reason"] not in reasons]
+            check(f"golden {g.stem}: every skip reason is in lint-report-v1's closed set",
+                  not bad, f"outside the set: {bad}")
+            check(f"golden {g.stem}: its positions do not share a reason",
+                  len({q["skip_reason"] for q in positions}) == len(positions),
+                  "two positions with one reason discriminate nothing")
+            excluding = [q for q in positions if q["disposition"] == "excluded"]
+            check(f"golden {g.stem}: exactly one position is an exclusion", len(excluding) == 1,
+                  f"{len(excluding)} excluded — the golden must contrast one against the forfeits")
+            check(f"golden {g.stem}: the exclusion uses the one reason that is one",
+                  bool(excluding) and excluding[0]["skip_reason"] == EXCLUSION_REASON)
+            check(f"golden {g.stem}: no forfeit is dressed as an exclusion",
+                  all(q["skip_reason"] != EXCLUSION_REASON
+                      for q in positions if q["disposition"] == "forfeited"))
+            for q in positions:
+                arm = q["arm"].split("@")[0]      # a run suffix names the same arm, judged twice
+                check(f"golden {g.stem}: position {q['arm']} is a real arm", (DATA / arm).is_dir(),
+                      f"{arm} is not an arm")
+            continue
+
         check(f"golden {g.stem}: declares evidence a finding must point at",
               bool(d["linter_assertion"]["must_report_on"]["evidence"]))
         # The paired control is not always `conforming-1.1.0`. MIRI-PY-024 is conditional on the
@@ -226,10 +290,14 @@ def main() -> int:
     control = wheel_docs(CONTROL)
     check(f"control {CONTROL} was built", bool(control))
 
+    previous = wheel_docs("conforming-1.0.0")
+    check("the previous release was built", bool(previous))
     for arm in sorted(p.name for p in BUILD.iterdir() if p.is_dir()):
         d = wheel_docs(arm)
         for label, live in defects(arm, d).items():
             check(f"{arm}: {label}", live, "the fixture no longer demonstrates its own case")
+        for label, live in dispositions(arm, d, previous).items():
+            check(f"{arm}: {label}", live, "P13's premise no longer holds for this arm")
 
     # The control must carry NONE of the defects, or a finding on an adversarial arm proves nothing.
     for arm in sorted(defects_arm for defects_arm in

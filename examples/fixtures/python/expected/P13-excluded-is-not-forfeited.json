@@ -1,0 +1,47 @@
+{
+  "case": "P13-excluded-is-not-forfeited",
+  "assertion_kind": "skip_disposition",
+  "fixture": "conforming-1.1.0 and scoped-1.1.0, which measure the SAME empty delta against conforming-1.0.0",
+  "checks": [
+    "MIRI-PY-043"
+  ],
+  "clause": "MIRI-PY-043 fires_when[0] (APPLICABILITY); lint-report-v1 outcomes[].skip_reason",
+  "note": "Both arms carry an api_index whose keys are identical to conforming-1.0.0's — {greet, farewell} on both sides — so MIRI-PY-043's delta is empty on both, and neither can be told from the other by measuring it. They differ in one field. conforming-1.1.0 declares no surface_coverage, which is a claim that the index covers the package, and with no bare-name collision the empty delta SETTLES the condition: the check did not apply, and it is EXCLUDED. scoped-1.1.0 declares surface_coverage: declared, so the index describes a producer-chosen subset and an empty delta cannot be told apart from a change inside the part never indexed: the condition is UNSETTLED, the check applied and went unassessed, and it is FORFEITED as comparison_not_possible. The arithmetic is the same — both leave the numerator and the denominator — which is exactly why nothing in this suite could previously tell a linter that honours the distinction from one that does not.",
+  "linter_assertion": {
+    "must_skip_with": [
+      {
+        "arm": "conforming-1.1.0",
+        "check": "MIRI-PY-043",
+        "skip_reason": "condition_not_applicable",
+        "disposition": "excluded",
+        "why": "The index claims to cover the package and no collision contradicts the claim, so an empty delta is evidence that nothing measurable changed. The obligation did not arise. Reporting a forfeit here overstates ignorance: it says the changelog may be hiding something, when the artifact has shown that it is not."
+      },
+      {
+        "arm": "scoped-1.1.0",
+        "check": "MIRI-PY-043",
+        "skip_reason": "comparison_not_possible",
+        "disposition": "forfeited",
+        "why": "Same empty delta, measured over an index that declares itself a subset. The delta is empty because the index is narrow, not because the surface held still. Reporting condition_not_applicable here is the failure this golden exists to catch — it converts a gap in what was checked into a statement that there was nothing to check, which is the one thing an exclusion must never be used to say."
+      },
+      {
+        "arm": "conforming-1.1.0@no-previous-release",
+        "check": "MIRI-PY-043",
+        "skip_reason": "previous_release_unavailable",
+        "disposition": "forfeited",
+        "optional_run": true,
+        "why": "The same artifact as the first position, judged by a linter that was not given conforming-1.0.0. Nothing about the wheel changed; the check moves from excluded to forfeited because the LINTER's capability changed. This is the position that makes the distinction impossible to read as a property of the artifact, and it is optional only because producing it needs a second run — a submission that omits it forfeits this clause rather than failing it."
+      }
+    ],
+    "must_differ": "The three positions must not share a skip_reason. A linter that answers condition_not_applicable everywhere has implemented 'I did not run this check' and labelled it 'this check did not apply', and it passes every other golden in this suite while doing so.",
+    "conformance_effect": {
+      "graded": "where the submission carries scores.grade for both arms",
+      "conforming-1.1.0": "a grade band — an EXCLUDED MUST never produces undetermined, because that obligation did not exist for this artifact",
+      "scoped-1.1.0": "undetermined — a forfeited MUST leaves conformance neither known to hold nor known to fail, and undetermined is a third outcome rather than a shade of pass or fail",
+      "note": "This clause is unassessable for a linter whose control arm is already undetermined for an unrelated forfeit — MIRI-PY-036 requires `execution`, so a linter that declines to run code forfeits a MUST on BOTH arms and the grades stop discriminating. The harness reports that as forfeited coverage rather than as a failure, which is the standard's own rule for what it could not drive, applied to itself."
+    }
+  },
+  "previous_release": "conforming-1.0.0",
+  "why_this_case_was_missing": "Until 0.11.0 most conditional checks stated no applicability predicate at all, so there was nothing for a fixture to hold a linter to. The audit that release gave all forty of them one, each naming EXCLUDED or FORFEITED as the cost of failing it — and then nothing in any suite asserted that the two were treated differently. The rule shipped as prose that the corpus agreed with, which is the shape every other finding in this repository has taken.",
+  "reported_by_any_implementation": false,
+  "status_note": "No implementation is known to distinguish these two dispositions on this check. The obligation exists and the arms exercise it; a linter that collapses them is forfeiting coverage, not passing."
+}

@@ -1,6 +1,6 @@
 # Active Context
 
-_Last updated: 2026-12-22._
+_Last updated: 2026-12-23._
 
 ## Current focus
 
@@ -8,9 +8,10 @@ _Last updated: 2026-12-22._
 37 are closed, and **33 is closed too** — its remaining `MIRI-MCP` questions were answered in PR #42, which is
 merged. Only issue 1 is open.
 
-**The current branch is `fix/silence-satisfies-the-must`, unpushed, with no pull request yet.** It carries the
-audit that followed the MCP work: the same defect class — a MUST that silence satisfies — swept across all five
-families rather than only the one that happened to be under a fixture.
+**Both of those branches have merged.** The applicability audit went in as PR #43 (`ce73d35`) and the CLI and
+wheel mutation tests as PR #44 (`2abdb39`), each green on all five CI jobs. `main` carries them both. The current
+branch is `feat/excluded-vs-forfeited-golden`, which turns the audit's rule into something an artifact can hold a
+linter to — see `P13` below.
 
 Work since the tag is **0.11.0**, and it opened with the `MIRI-MCP` fixture suite — `greetmcp`, three arms from
 one byte-identical implementation, a golden for each of the eleven checks, and a mutation test. The fixtures
@@ -134,6 +135,38 @@ one.
 more than a patch: `P7`'s defect is an absence (the arm ships no documents), so its entry stages files in instead.
 An absence cannot be patched, only filled.
 
+## Excluded is not forfeited: P13 (0.11.0)
+
+The applicability audit gave all forty conditional checks a predicate naming EXCLUDED or FORFEITED. Nothing then
+asserted that any linter treated the two differently, and **nothing in the arithmetic can**: both leave the
+numerator and the denominator, so a linter labelling every skip `condition_not_applicable` scores exactly as one
+that reasons about each. The difference is a claim — scope versus ignorance — and, for a MUST, the grade.
+
+`P13` is the first golden in any suite that grades a **skip** rather than a finding. It needed no new arm.
+`conforming-1.1.0` and `scoped-1.1.0` already carry `api_index` keys identical to `conforming-1.0.0`'s, so
+`MIRI-PY-043` measures the same empty delta on both; one field, `surface_coverage`, decides whether that empty
+delta settles the condition (excluded) or settles nothing (forfeited as `comparison_not_possible`). A third
+position judges the **same wheel** without the previous release, which moves the check to forfeited with the
+artifact held still — the demonstration that the distinction belongs to the linter's knowledge, not to the wheel.
+
+Two findings came out of building it:
+
+- **Both golden harnesses carried a hand-written copy of the skip-reason set and both had drifted.**
+  `comparison_not_possible` (0.8.0) reached neither; the CLI one was also missing `not_implemented` (0.6.0). The
+  harness was punishing conformance — `MIRI-PY-043` requires that reason, and a linter emitting it was graded as
+  having invented one. Both now read `checks_source.skip_reasons()` from `lint-report-v1.json`. The same
+  schema-as-data rule the repo states for prose applies to tooling, and this is where it had not been applied.
+- **`MIRI-PY-043`'s case 2 under-implements its own predicate.** The predicate asks whether the index is known to
+  cover the package; case 2 settles for "claimed complete, no bare-name collision". A public definition with no
+  entry at all also means the index does not cover the package, and `surface-gap-1.1.0` satisfies case 2 today
+  while shipping exactly that. Recorded, not fixed — it changes applicability semantics a vendoring linter has to
+  re-sync, so it is the maintainer's call.
+
+A note on the aspirational rule. An aspirational golden forgives a miss, because failing to make a distinction
+nobody implements yet is forfeited coverage. It must **not** forgive a forfeit relabelled an exclusion: that is a
+statement rather than a gap, and it is the exact shape `P13` exists to catch. The harness's self-test gained that
+case, and it passes every other golden in the suite.
+
 ## Recent decisions
 
 - **0.5.0 absorbed work that arrived after it was numbered.** When the maintainer asked to add the Production Map to
@@ -180,17 +213,18 @@ thing that decides scope in the same change as the rule whose scope it decides.
 1. **A mutation test for the consumption suite.** The other three now have one. This is the last suite without,
    and it is the one grading a consumer against the threat model rather than a linter against a checklist, so the
    repairs will not be metadata edits — which is why it was not done in the same pass.
-2. **A golden for the applicability predicates.** Every conditional check now states what failing its predicate
-   costs, and no fixture asserts that a linter honours the difference. This is the same gap as item 5 below and
-   probably the same piece of work: one arm whose check is excluded, one whose check is forfeited, and a
-   denominator that differs between them.
+2. **Decide on `MIRI-PY-043`'s case 2.** Its applicability predicate asks whether the `api_index` is known to
+   cover the package; case 2 settles for "claimed complete, no bare-name collision", and a public definition with
+   no entry at all is the other way an index fails to cover one. `surface-gap-1.1.0` satisfies case 2 while
+   shipping exactly that, so a removal inside the uncovered part would produce an empty delta and an exclusion.
+   The fix is one clause and needs no capability; it changes applicability semantics a vendoring linter re-syncs.
 3. **A check for `legacy_code`.** The renaming rule in error envelope §7 is normative and nothing scores it. It
    needs `previous-release`, because deciding whether a rename was declared means comparing two releases.
 4. **The generator profile.** Discovery Contract §7's four security MUSTs have no check family. Still the largest
    named hole in the standard itself, and still unstarted.
-5. **`MIRI-PY-043`'s forfeit-versus-exclude golden.** The distinction between a check skipped for a missing
-   capability and one excluded as not applicable is now load-bearing, since five `MIRI-PY` checks became
-   conditional in this release, and no fixture asserts the difference.
+5. **A golden for the other families' predicates.** `P13` covers one check in one family. `MIRI-CLI`,
+   `MIRI-CONSUMER` and `MIRI-SURFACE` state predicates that nothing holds a linter to, and the CLI suite's
+   harness now reads the same closed set, so the shape is reusable rather than new work from scratch.
 6. **Decide on PyPI.** `pkg:pypi/miri-standard-checks` is unclaimed, so `pip install miri-standard-checks` 404s
    and every consumer hardcodes the index URL.
 7. **Housekeeping**: the stale remote branch `release/0.10.0` (merged as PR 39), PR 15 open since 2026-09-19, and

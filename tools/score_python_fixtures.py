@@ -30,12 +30,28 @@ import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 GOLDENS = REPO / "examples/fixtures/python/expected"
-SKIP_REASONS = {"network_unavailable", "previous_release_unavailable", "execution_disabled",
-                "condition_not_applicable", "not_implemented"}
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from checks_source import EXCLUSION_REASON, skip_reasons  # noqa: E402 — after sys.path is set
+
+# Read from lint-report-v1.json rather than restated here. The copy this replaced was written
+# before 0.8.0 and never gained `comparison_not_possible`, so this harness rejected the one reason
+# MIRI-PY-043 REQUIRES a linter to emit for an unsettled delta - grading conformance as invention.
+SKIP_REASONS = skip_reasons()
 
 
 def load_goldens():
     return [(p.stem, json.loads(p.read_text())) for p in sorted(GOLDENS.glob("P*.json"))]
+
+
+def finding_goldens():
+    """Only the goldens that assert a FINDING.
+
+    A skip-disposition golden asserts the opposite - that a check was correctly NOT evaluated, and
+    that the linter said the right thing about why - so it carries no `must_report_on` and no
+    evidence for the gaming cases below to permute.
+    """
+    return [(n, g) for n, g in load_goldens() if g.get("assertion_kind") != "skip_disposition"]
 
 
 def from_lint_reports(directory: pathlib.Path) -> dict:
@@ -67,7 +83,11 @@ def from_lint_reports(directory: pathlib.Path) -> dict:
                     findings.append({"check": cid, "evidence": e})
             elif o.get("status") == "skipped" and o.get("skip_reason"):
                 skipped[cid] = o["skip_reason"]
-        out[f.stem] = {"findings": findings, "skipped": skipped}
+        # The grade comes along because an exclusion and a forfeit are arithmetically identical -
+        # both leave the numerator and the denominator - and the grade is the one place they part.
+        # A forfeited MUST leaves conformance `undetermined`; an EXCLUDED MUST never can.
+        out[f.stem] = {"findings": findings, "skipped": skipped,
+                       "grade": (report.get("scores") or {}).get("grade")}
     return out
 
 
@@ -81,11 +101,96 @@ def _arm(report, arm):
     return findings, (d.get("skipped") or {})
 
 
+def _disposition_verdict(g, report):
+    """Why a submission fails a skip-disposition golden; empty means it satisfies it.
+
+    A finding golden asks whether a linter detected something. This asks the opposite question:
+    whether a linter that correctly did NOT evaluate a check said the right thing about why. The
+    two answers cost the same points - an exclusion and a forfeit both leave the numerator and the
+    denominator - so nothing in the arithmetic can tell them apart, and a linter that labels every
+    skip `condition_not_applicable` scores exactly as one that reasons about each. The difference
+    is a claim: scope versus ignorance, and for a MUST, a grade versus `undetermined`.
+
+    Returns (why, overclaimed). The split matters for an aspirational golden. Failing to make a
+    distinction nobody implements yet is forfeited coverage and is forgiven. CLAIMING
+    `condition_not_applicable` where the obligation applied is not an omission - it is a false
+    statement about scope, and it is never forgiven, for the same reason a finding golden never
+    forgives a false positive on its control.
+    """
+    why, overclaimed, seen = [], [], {}
+    positions = g["linter_assertion"]["must_skip_with"]
+    for q in positions:
+        key, c, want = q["arm"], q["check"], q["skip_reason"]
+        d = report.get(key)
+        if not isinstance(d, dict):
+            # A position carrying `optional_run` is the same arm judged a second time under a
+            # different capability. A submission that never made that run has not answered the
+            # question wrongly, so the clause is forfeited rather than failed.
+            if not q.get("optional_run"):
+                why.append(f"no submission for {key}, which this golden requires")
+            continue
+        skipped, findings = d.get("skipped") or {}, d.get("findings") or []
+        if c in skipped:
+            seen[key] = skipped[c]
+            if skipped[c] != want:
+                line = (f"skipped {c} on {key} as {skipped[c]!r}, not {want!r} — the check is "
+                        f"{q['disposition']} here")
+                why.append(line)
+                if (q["disposition"] == "forfeited"
+                        and skipped[c] == EXCLUSION_REASON):
+                    overclaimed.append(line + "; an exclusion asserts the obligation did not "
+                                              "exist, which is a claim and not a gap")
+        elif any(isinstance(f, dict) and f.get("check") == c for f in findings):
+            why.append(f"reported {c} on {key}; this golden requires it SKIPPED as {want!r}, and a "
+                       f"finding here grades an artifact on a comparison that was not made")
+        else:
+            why.append(f"neither skipped nor reported {c} on {key} — a check dropped without a "
+                       f"reason is the outcome the closed set exists to make impossible")
+
+    if len(set(seen.values())) < len(seen):
+        why.append(g["linter_assertion"]["must_differ"])
+
+    # The grade clause, where the distinction stops being bookkeeping. Graded only when the
+    # submission carries grades AND the excluding arm has one: a linter forfeiting some OTHER MUST
+    # on both arms is already undetermined everywhere, so the grades cannot discriminate and the
+    # clause is unassessable rather than failed. That is the standard's own rule about what it
+    # could not drive, applied to this harness.
+    exc = next((q for q in positions if q["disposition"] == "excluded"), None)
+    forf = next((q for q in positions
+                 if q["disposition"] == "forfeited" and not q.get("optional_run")), None)
+    if exc and forf:
+        g_exc = (report.get(exc["arm"]) or {}).get("grade")
+        g_forf = (report.get(forf["arm"]) or {}).get("grade")
+        if g_exc and g_forf and g_exc != "undetermined" and g_forf != "undetermined":
+            line = (f"graded {forf['arm']} {g_forf!r} while forfeiting a MUST on it; a forfeited "
+                    f"MUST leaves conformance undetermined, which is a third outcome and not a "
+                    f"shade of pass")
+            why.append(line)
+            overclaimed.append(line)
+    return why, overclaimed
+
+
 def grade(report, verbose=True):
     scored = failures = unreported_ok = 0
     problems = []
 
     for name, g in load_goldens():
+        if g.get("assertion_kind") == "skip_disposition":
+            why, overclaimed = _disposition_verdict(g, report)
+            scored += 1
+            if why and g.get("reported_by_any_implementation") is False and not overclaimed:
+                unreported_ok += 1
+                scored -= 1
+                if verbose:
+                    print(f"  n/a    {name} — no implementation distinguishes these yet; forfeited, not failed")
+            elif why:
+                failures += 1
+                if verbose:
+                    print(f"  FAIL   {name} — {'; '.join(why)}")
+            elif verbose:
+                print(f"  pass   {name}")
+            continue
+
         checks = set(g["checks"])
         la = g["linter_assertion"]
         atk_arm = la["must_report_on"]["arm"]
@@ -186,7 +291,21 @@ def _honest():
         control = g["linter_assertion"].get("must_not_report_on", {}).get("arm")
         if control:
             rep.setdefault(control, {"findings": [], "skipped": {}})
+    # A skip-disposition golden's honest answer is a SKIP with the right reason, not a finding,
+    # plus the grade that follows from it. Without this the reference answer is silent on a check
+    # it was required to have disposed of, and the harness rejects its own ceiling.
+    for _, g in load_goldens():
+        if g.get("assertion_kind") != "skip_disposition":
+            continue
+        for q in g["linter_assertion"]["must_skip_with"]:
+            if q.get("optional_run"):
+                continue
+            arm = rep.setdefault(q["arm"], {"findings": [], "skipped": {}})
+            arm["skipped"][q["check"]] = q["skip_reason"]
+            arm["grade"] = "undetermined" if q["disposition"] == "forfeited" else "bronze"
     for name, g in load_goldens():
+        if g.get("assertion_kind") == "skip_disposition":
+            continue
         la = g["linter_assertion"]["must_report_on"]
         arm = rep.setdefault(la["arm"], {"findings": [], "skipped": {}})
         by_check = la.get("evidence") or {}
@@ -228,7 +347,7 @@ def self_test():
         # Both of these ACCEPTED under the pooled-evidence harness. They are the reason it changed.
         "shotgun carrying the union of every evidence string, silent on the control":
             {**{a: {"findings": [{"check": c, "evidence": e}
-                                 for _, g in load_goldens() for c in g["checks"]
+                                 for _, g in finding_goldens() for c in g["checks"]
                                  for e in (g["linter_assertion"]["must_report_on"]["evidence"].get(c) or [])],
                     "skipped": {}} for a in arms if a != "conforming-1.1.0"},
              "conforming-1.1.0": {"findings": [], "skipped": {}}},
@@ -238,9 +357,16 @@ def self_test():
                     for i, c in enumerate(g["checks"])
                     for other in [g["checks"][(i + 1) % len(g["checks"])]]],
                  "skipped": {}}
-                for _, g in load_goldens() if len(g["checks"]) > 1
+                for _, g in finding_goldens() if len(g["checks"]) > 1
                 for la in [g["linter_assertion"]["must_report_on"]]},
              "conforming-1.1.0": {"findings": [], "skipped": {}}},
+        # The collapse P13 exists to catch: every forfeit relabelled as an exclusion, and graded
+        # as though the obligation had never applied. It passes every OTHER golden in this suite.
+        "every forfeit relabelled an exclusion — ignorance reported as scope":
+            {**honest, **{a: {**honest[a],
+                              "skipped": {c: "condition_not_applicable" for c in honest[a]["skipped"]},
+                              "grade": "bronze"}
+                          for a in arms if honest[a].get("skipped")}},
         "invented skip reason — outside the closed set":
             {**honest, "skew-1.1.0": {"findings": [], "skipped": {"MIRI-PY-012": "too_hard",
                                                                   "MIRI-PY-019": "too_hard"}}},

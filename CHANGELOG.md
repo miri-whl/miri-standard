@@ -15,6 +15,29 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Added
 
+- **`P13`, the first golden that grades a skip rather than a finding.** The applicability audit below gave all
+  forty conditional checks a predicate naming EXCLUDED or FORFEITED as the cost of failing it. Nothing then
+  asserted that any linter treated the two differently, and nothing in the arithmetic can: both leave the
+  numerator and the denominator, so a linter that labels every skip `condition_not_applicable` scores exactly as
+  one that reasons about each. The difference is a claim — scope versus ignorance — and, for a MUST, the grade.
+
+  It needed no new arm. `conforming-1.1.0` and `scoped-1.1.0` already carry `api_index` keys identical to
+  `conforming-1.0.0`'s, so `MIRI-PY-043` measures the same empty delta on both and nothing about the measurement
+  tells them apart. One field decides: an absent `surface_coverage` claims the index covers the package, so the
+  empty delta settles the condition and the check is EXCLUDED; `surface_coverage: declared` makes the index a
+  subset, so the same empty delta settles nothing and the check is FORFEITED as `comparison_not_possible`.
+
+  A third position judges the **same wheel** without the previous release. Nothing about the artifact changed and
+  the check moves from excluded to forfeited, which is the demonstration that the distinction belongs to the
+  linter's knowledge rather than to the artifact. It is optional, because producing it needs a second run, so a
+  submission that omits it forfeits that clause rather than failing it.
+
+  `score_python_fixtures.py` grades the new kind and its self-test gained the case the golden exists for: a
+  linter that relabels every forfeit `condition_not_applicable` and grades accordingly, which passes every other
+  golden in the suite. An aspirational golden forgives a miss, because failing to make a distinction nobody
+  implements yet is forfeited coverage; it does not forgive this, because claiming an obligation did not exist is
+  a statement and not a gap — the same reason a finding golden never forgives a false positive on its control.
+
 - **`make ci-coverage`, so a gate cannot be wired into `make check` and forgotten in CI.** CI does not call
   `make check`; it runs the gates as individual steps, so a validator added to one and not the other protects
   only whoever remembers to run it locally. This repository has done that four times — the wheel fixtures, then
@@ -57,6 +80,17 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   Both were errors in the fixture rather than in the validator, and a green run showed neither.
 
 ### Fixed
+
+- **Both golden harnesses were rejecting the skip reason the standard requires.** `score_python_fixtures.py` and
+  `score_cli_linter.py` each carried a hand-written copy of `lint-report-v1.json`'s closed set of `skip_reason`
+  values, and both had drifted: `comparison_not_possible`, added at 0.8.0, reached neither, and the CLI harness
+  was also missing `not_implemented` from 0.6.0. The effect was the harness punishing conformance — `MIRI-PY-043`
+  *requires* `comparison_not_possible` for a delta it cannot settle, and a linter emitting it was graded as
+  having invented a reason outside the vocabulary.
+
+  Both now read the set from the schema, through a new `checks_source.skip_reasons()`. Schema-as-data is stated
+  in this repository as a rule about prose; this was tooling, which is where nobody had applied it. Found while
+  building `P13`, whose whole subject is the difference between the reasons.
 
 - **The CLI and wheel fixture suites are mutation-tested, and five assertions turned out to be dead.** A fixture
   validator answers "do the attacks still fire?". Nothing answered "would this validator notice if they stopped?",
