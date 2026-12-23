@@ -117,6 +117,16 @@ jobs:
     - name: Prove every MCP attack switch is load-bearing
       run: make mcp-mutation
 
+    # The same experiment on the two older suites, generalized in 0.11.0. It found three dead
+    # assertions in the CLI corpus and two wheel arms shipping a golden with nothing asserting it.
+    # A validator that passes whether or not the attack is present asserts nothing, and neither of
+    # these suites had ever been asked that question.
+    - name: Prove every CLI attack is load-bearing
+      run: make cli-mutation
+
+    - name: Prove every wheel arm's defect is load-bearing
+      run: make python-mutation
+
     # Several figures state a check count read from the YAML when they are drawn, so a committed SVG can
     # assert a number no document states. `make consistency` scans prose and cannot see inside an image.
     - name: Verify no committed figure disagrees with the corpus

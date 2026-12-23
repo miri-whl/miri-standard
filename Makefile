@@ -6,7 +6,7 @@
 OUT := .generated/site
 PORT := 8000
 
-.PHONY: lifecycle-pdf figures-current fixture-pack ci-coverage mcp-fixtures validate-mcp-fixtures mcp-mutation python-fixtures validate-python-fixtures score-python-fixtures checks-wheel help deps envelope consistency references validate validate-sample score-sample site serve clean lint spell links check figures
+.PHONY: lifecycle-pdf figures-current fixture-pack ci-coverage mcp-fixtures validate-mcp-fixtures mcp-mutation cli-mutation python-mutation python-fixtures validate-python-fixtures score-python-fixtures checks-wheel help deps envelope consistency references validate validate-sample score-sample site serve clean lint spell links check figures
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -51,7 +51,7 @@ python-fixtures: ## Build the greetlib wheel fixture arms into examples/fixtures
 validate-python-fixtures: python-fixtures ## Assert the greetlib wheel fixtures still demonstrate their goldens
 	python3 tools/validate_python_fixtures.py
 
-validate-cli-fixtures: cli-fixtures ## Verify the CLI fixture invariants (release history exercised; C1-C11 live)
+validate-cli-fixtures: cli-fixtures ## Verify the CLI fixture invariants (release history exercised; C1-C12 live)
 	@python3 tools/validate_cli_fixtures.py
 
 mcp-fixtures: ## Build the greetmcp server fixture arms (conforming/adversarial/minimal)
@@ -68,6 +68,17 @@ mcp-mutation: mcp-fixtures ## Disarm each attack in turn and require the validat
 	# gate that keeps that from being true here, and it found two dead assertions before the
 	# suite shipped. It rebuilds the arms once per switch, so it is the slow one.
 	@python3 tools/validate_mcp_fixtures.py --mutation-test
+
+cli-mutation: cli-fixtures ## Repair each CLI attack in turn and require the validator to notice
+	# Generalized from mcp-mutation in 0.11.0. It found three dead assertions on first run: C3
+	# asserted only that an authoritative source was DECLARED, C6's changelog limb was satisfied
+	# by C2's banner rather than by its own attack, and C12 had a golden and no assertion at all.
+	@python3 tools/validate_cli_fixtures.py --mutation-test
+
+python-mutation: python-fixtures ## Repair each wheel arm's defect and require the validator to notice
+	# Same gate on the wheel side, where it found two arms (P7, P12) shipping a golden with no
+	# liveness assertion. It rebuilds nineteen wheels per arm, so it is the slowest target here.
+	@python3 tools/validate_python_fixtures.py --mutation-test
 
 figures: ## Redraw every committed figure in assets/figures (no browser, no npx)
 	python3 tools/build_figures.py
@@ -145,4 +156,4 @@ links: ## Check Markdown links (CI: markdown-link-check)
 # CI, and the reference gate added in 0.7.2 was enforced in CI and by nothing a contributor runs.
 # A claim about coverage that nothing verifies is the defect this repository keeps finding in
 # other people's checks.
-check: validate validate-sample validate-fixtures validate-cli-fixtures validate-python-fixtures validate-mcp-fixtures mcp-mutation ci-coverage findings-schema score-cli-linter score-python-fixtures figures-current consistency envelope references lint spell links ## Run everything CI runs locally (except the miri score gate)
+check: validate validate-sample validate-fixtures validate-cli-fixtures validate-python-fixtures validate-mcp-fixtures mcp-mutation cli-mutation python-mutation ci-coverage findings-schema score-cli-linter score-python-fixtures figures-current consistency envelope references lint spell links ## Run everything CI runs locally (except the miri score gate)

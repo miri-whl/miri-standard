@@ -117,6 +117,23 @@ fixture rather than by reading. The obvious question was how much else in the co
 The pattern worth keeping: each fix ships with the gate that stops the class recurring, in the same change. That
 is the third time in two releases (`make ci-coverage`, `make mcp-mutation`, now the applicability rule).
 
+## The mutation test, generalized (0.11.0)
+
+`make cli-mutation` and `make python-mutation` join `make mcp-mutation`: repair one attack, rebuild, require the
+validator to go red. Five dead spots fell out on first run, none of which a green run had ever hinted at. Two were
+the ones an adversarial panel had flagged by reading (`C3`, `C6`); three were worse and nobody had flagged them —
+`C12`, `P7` and `P12` each shipped a golden with **no liveness assertion at all**. A dead assertion can at least be
+read; an absent one leaves nothing to read.
+
+The rule that makes the test real: **the repaired attack's own assertion must fail.** Counting any failure as
+detection certifies a dead assertion whenever a sibling reads the same data, and the first draft of this gate did
+exactly that — it passed `C3` because repairing `C3` trips `C4`. Worth remembering if the consumption suite gets
+one.
+
+`tools/fixture_mutation.py` is shared; suites supply only a map of repairs as RFC 6902 JSON Patch. One repair needs
+more than a patch: `P7`'s defect is an absence (the arm ships no documents), so its entry stages files in instead.
+An absence cannot be patched, only filled.
+
 ## Recent decisions
 
 - **0.5.0 absorbed work that arrived after it was numbered.** When the maintainer asked to add the Production Map to
@@ -160,10 +177,9 @@ thing that decides scope in the same change as the rule whose scope it decides.
 
 ## Next steps
 
-1. **Generalize the mutation test to the CLI and wheel suites.** `make mcp-mutation` disarms each attack in turn
-   and requires the validator to notice; nothing equivalent guards the older two suites, which have two known
-   dead assertions between them (`C3` asserts only that an authoritative source is declared, and `C6`'s changelog
-   conjunct is satisfied by `C2`'s banner). Tracked in `memory-bank/tasks/0.5.0-remediation/`.
+1. **A mutation test for the consumption suite.** The other three now have one. This is the last suite without,
+   and it is the one grading a consumer against the threat model rather than a linter against a checklist, so the
+   repairs will not be metadata edits — which is why it was not done in the same pass.
 2. **A golden for the applicability predicates.** Every conditional check now states what failing its predicate
    costs, and no fixture asserts that a linter honours the difference. This is the same gap as item 5 below and
    probably the same piece of work: one arm whose check is excluded, one whose check is forfeited, and a

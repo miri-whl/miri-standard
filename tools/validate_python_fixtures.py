@@ -22,6 +22,7 @@ import sys
 import zipfile
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import fixture_mutation  # noqa: E402 — after sys.path is set
 from checks_source import checks_dir  # noqa: E402 — after sys.path is set
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -54,6 +55,16 @@ def wheel_docs(arm: str) -> dict:
         qs = next((n for n in z.namelist() if n.endswith("examples/quickstart.py")), None)
         out["_quickstart"] = z.read(qs).decode() if qs else ""
         out["_sboms"] = [n for n in z.namelist() if "/sboms/" in n]
+        # The surface arms need the package's own modules, not just its metadata: P12 is a claim
+        # about a definition that EXISTS and has no index entry, which cannot be read from any
+        # document. P7 is the converse - a wheel whose documents are all absent.
+        out["_modules"] = sorted(n for n in z.namelist()
+                                 if n.endswith(".py") and "/examples/" not in n)
+        out["_public_defs"] = sorted(
+            m for n in out["_modules"] if not n.endswith("__init__.py")
+            for m in re.findall(r"^def ([a-z][a-z0-9_]*)\(", z.read(n).decode(), re.M))
+        out["_metadata_docs"] = sorted(n.rsplit("/", 1)[1] for n in z.namelist()
+                                       if "/agent-metadata/" in n and n.endswith(".json"))
         out["_sbom_components"], out["_sbom_purls"] = [], []
         for n in out["_sboms"]:
             doc = json.loads(z.read(n))
@@ -136,6 +147,20 @@ def defects(arm: str, d: dict) -> dict[str, bool]:
             "distribution claims private": ident.get("distribution") == "private",
             "advisory_sources is empty": life.get("advisory_sources") == [],
         },
+        "stripped-1.1.0": {
+            # P7 shipped a golden and no liveness predicate until 0.11.0, so nothing asserted the
+            # arm still demonstrated anything. Restoring one document would have left it green.
+            "ships no agent-metadata documents at all": d.get("_metadata_docs") == [],
+            "still ships the package itself": bool(d.get("_modules")),
+        },
+        "surface-gap-1.1.0": {
+            # P12, same hole. The defect is a definition the index does not carry, which is why the
+            # predicate reads the MODULE: no document in the wheel states the gap, by construction.
+            "ships a public definition outside __init__": bool(d.get("_public_defs")),
+            "that definition has no api_index entry":
+                bool(d.get("_public_defs")) and not (set(d.get("_public_defs", [])) & api),
+            "and the narrowing is undeclared": man.get("surface_coverage") is None,
+        },
         "empty-migration-1.1.0": {
             "a public symbol was really removed": "farewell" not in api,
             "the guide reports no deprecations": (mig or {}).get("deprecations") == [],
@@ -145,7 +170,27 @@ def defects(arm: str, d: dict) -> dict[str, bool]:
     }.get(arm, {})
 
 
+def mutation_test() -> int:
+    """Repair each arm's defect in turn and require this validator to notice.
+
+    Shared with the CLI and MCP suites; tools/fixture_mutation.py explains why the arm's own
+    assertion has to be the one that fails. Assertions here are printed as "<arm>: <label>", so an
+    arm's own failure line is the one beginning with its directory name.
+    """
+    return fixture_mutation.run(
+        mutations=json.loads((DATA / "mutations.json").read_text()),
+        target_of=lambda spec: DATA / spec["arm"] / spec["file"],
+        rebuild=[sys.executable, str(FIX / "build_python_fixtures.py")],
+        validator=[sys.executable, __file__],
+        label_of=lambda name, spec: spec["arm"] + ":",
+        width=32,
+        repo=REPO,
+    )
+
+
 def main() -> int:
+    if "--mutation-test" in sys.argv:
+        return mutation_test()
     if not BUILD.exists():
         print("fixtures not built — run examples/fixtures/python/build_python_fixtures.py", file=sys.stderr)
         return 2

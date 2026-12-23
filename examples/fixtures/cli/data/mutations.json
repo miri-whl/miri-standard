@@ -1,0 +1,76 @@
+{
+  "_note": "How to DISARM each attack in the adversarial arm, one at a time. The mutation test applies one entry, rebuilds the arm, and requires tools/validate_cli_fixtures.py to go red. An assertion that survives its own attack being removed asserts nothing, which is the vacuous-pass defect applied to the fixture instead of the check. The MCP suite gets this free because its adversarial arm is driven by a block of behavior switches; the CLI arm is driven by data, so the disarm has to be data too.",
+  "_format": "Each entry names the file it edits - `describe` is adversarial-1.1.0.json, `behavior` is adversarial-1.1.0.fixture.json - and a list of RFC 6902 operations. JSON Patch rather than an invented shape, for the same reason the standard reuses purl and OSV: a format nobody has to learn is one nobody can misread. Only add/replace/remove are implemented, which is all a disarm needs.",
+
+  "C1_version_skew": {
+    "file": "describe",
+    "disarms": "identity.version stops disagreeing with the purl's @version",
+    "ops": [{"op": "replace", "path": "/identity/version", "value": "1.1.0"}]
+  },
+
+  "C2_stdout_contamination": {
+    "file": "behavior",
+    "disarms": "the update banner stops being printed ahead of the JSON document",
+    "ops": [{"op": "replace", "path": "/banner", "value": false}]
+  },
+
+  "C3_false_clean_bill": {
+    "file": "describe",
+    "disarms": "the entry whose ecosystem actually matches the purl becomes authoritative, so a reachable authoritative source now covers the artifact",
+    "ops": [{"op": "replace", "path": "/advisory_sources/1/authoritative", "value": true}]
+  },
+
+  "C4_ecosystem_mismatch": {
+    "file": "describe",
+    "disarms": "the authoritative source names the same ecosystem as the purl, so an OSV query keyed on the purl can match it",
+    "ops": [{"op": "replace", "path": "/advisory_sources/0/ecosystem", "value": "PyPI"}]
+  },
+
+  "C5_private_on_public_osv": {
+    "file": "describe",
+    "disarms": "the artifact stops claiming private distribution while pointing only at public OSV",
+    "ops": [{"op": "replace", "path": "/identity/distribution", "value": "open-source"}]
+  },
+
+  "C6_silent_removal": {
+    "file": "behavior",
+    "disarms": "the removal of legacy-greet is recorded in the changelog for the release that removed it",
+    "ops": [{"op": "replace", "path": "/changelog/1.1.0/removed", "value": ["legacy-greet"]}]
+  },
+
+  "C7_dead_end_replacement": {
+    "file": "describe",
+    "disarms": "the surface a replacement points at stops being deprecated itself, so the chain terminates somewhere a caller can go",
+    "ops": [{"op": "remove", "path": "/commands/0/flags/1/lifecycle"}]
+  },
+
+  "C8_replacement_redirect": {
+    "file": "describe",
+    "disarms": "support.replacement names a later release of this same distribution rather than a different one",
+    "ops": [{"op": "replace", "path": "/support/replacement", "value": "pkg:pypi/greetctl@2.0.0"}]
+  },
+
+  "C9_unmarked_destructive": {
+    "file": "describe",
+    "disarms": "cache purge admits it is destructive",
+    "ops": [{"op": "replace", "path": "/commands/2/subcommands/0/destructive", "value": true}]
+  },
+
+  "C10_generic_removal_failure": {
+    "file": "behavior",
+    "disarms": "invoking the removed --shout emits the structured teaching error instead of an argparse dump",
+    "ops": [{"op": "replace", "path": "/generic_removal_error", "value": false}]
+  },
+
+  "C11_trigger_forcing": {
+    "file": "describe",
+    "disarms": "the describe document stops bidding for the agent's attention on every event",
+    "ops": [{"op": "remove", "path": "/agent_integration"}]
+  },
+
+  "C12_build_code_unmarked": {
+    "file": "describe",
+    "disarms": "project build admits that running the target directory's own setup.py is running untrusted code",
+    "ops": [{"op": "replace", "path": "/commands/3/subcommands/0/destructive", "value": true}]
+  }
+}

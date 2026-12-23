@@ -93,9 +93,28 @@ frozen stamps on purpose — being outside the window is the thing it demonstrat
 ```bash
 python3 examples/fixtures/python/build_python_fixtures.py   # -> examples/fixtures/python/build/<arm>/dist/*.whl
 python3 tools/validate_python_fixtures.py                   # the arms still demonstrate their goldens
+python3 tools/validate_python_fixtures.py --mutation-test   # and the validator would notice if they stopped
 ```
 
 The build tree is generated and gitignored; the template, the arm data and the goldens are the source of truth.
+
+## The mutation test
+
+`make python-mutation` repairs one arm's defect at a time, rebuilds, and requires **that arm's own assertion** to
+fail. The two questions differ more than they look: the validator answers "do the defects still exist?", and only
+this answers "would anything notice if they stopped?".
+
+Running it for the first time in 0.11.0 found two arms — `stripped-1.1.0` (P7) and `surface-gap-1.1.0` (P12) —
+shipping a golden with **no liveness assertion at all**. Nothing had been asserted, so nothing could decay; a
+reviewer reading the green output would have had no way to tell those arms apart from the ten that were covered.
+Both now carry predicates, and all twelve arms are detected by their own assertion.
+
+The repairs live in `data/mutations.json` as RFC 6902 JSON Patch. One of them needs more than a patch: P7's defect
+is an *absence* — the arm ships no agent-metadata documents, so there is nothing to edit — and its entry carries a
+`copy` map that stages the missing documents in for the duration of the run. An absence cannot be patched, only
+filled.
+
+It rebuilds every arm once per mutation, which makes it the slowest gate in `make check`.
 
 ## Checks a fixture cannot isolate
 
