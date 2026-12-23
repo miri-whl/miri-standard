@@ -97,9 +97,10 @@ Five of the eleven are conditional, more than any other family carries, because 
 than what a wheel or a command line offers. A read-only stdio server with no command-line twin is scored on 6
 checks worth 57 points, and its report says so.
 
-**No fixture exercises this family yet**, which the checklist records rather than leaves to be found. Every other
-producer family is scored against executable arms built so a claimed detection can be shown; this one ships
-with its rules argued rather than demonstrated.
+**Every check in this family has a fixture** as of 0.11.0. `greetmcp` ships three arms from one byte-identical
+implementation, so a claimed detection can be shown rather than asserted — and building it is what found three
+rules that were not mechanically decidable as written, each of which a server could have satisfied by declaring
+nothing. A family argued rather than demonstrated is a family nobody has tried to run.
 
 See the [MCP Linter Checklist](mcp/linter-checklist.md) and
 [MCP Server Conformance](mcp/mcp-conformance.md).
@@ -293,6 +294,8 @@ error code table has moved out of the CLI specification, where a server shipping
 been bound by a document about command lines, into [The Error Envelope](error-envelope.md), which both families
 cite.
 
-All seven are settled. What remains is not a specification gap but an evidence one: `MIRI-MCP` ships with eleven
-checks and no fixture to run them against, so its rules are argued rather than demonstrated. That is the first
-piece of work after this release.
+All seven are settled, and the evidence gap that outlived them is closed too. `MIRI-MCP` shipped at 0.10.0 with
+eleven checks and nothing to run them against; `greetmcp` arrived at 0.11.0 with a golden for each of them, and
+cost the specification three rules that had survived a check family, a checklist and a review round as prose
+without being decidable. Four of the five pull requests in that release found a defect the same way, which is the
+case for building fixtures rather than reading specifications harder.

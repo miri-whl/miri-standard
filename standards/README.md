@@ -89,7 +89,7 @@ the server declares is true.
 A discovery server served over MCP is judged by this family **and** by `MIRI-SURFACE`, which judges content rather
 than behavior, and their checks do not overlap. See [Check Families §3](families.md).
 
-- **[MCP Overview](mcp/)** - What the family judges, what it leaves to the MCP SDKs, and its fixture gap
+- **[MCP Overview](mcp/)** - What the family judges, what it leaves to the MCP SDKs, and the `greetmcp` arms behind it
 - **[MCP Server Conformance](mcp/mcp-conformance.md)** - The normative specification: honest labels, results that
   match their schemas, confinement, and a plan-and-token gate that holds
 - **[MCP Linter Checklist](mcp/linter-checklist.md)** - 11 numbered, weighted conformance checks for scoring
