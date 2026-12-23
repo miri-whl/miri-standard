@@ -197,6 +197,8 @@ def figures():
         ([], "MIRI-MCP", "also, for how it behaves", f"{n['MIRI-MCP']} checks"),
         (["a program that reads", "metadata for an agent"], "MIRI-CONSUMER", "drives the reader",
          f"{n['MIRI-CONSUMER']} checks"),
+        (["a tool that writes", "harness configuration"], "MIRI-GEN", "runs the generator",
+         f"{n['MIRI-GEN']} checks"),
     ], top=58, step=50)
     # the bracket that makes one subject reach two families
     body.append('  <path class="wire" d="M284 208 V258"/>')
@@ -371,7 +373,8 @@ def figures():
                    "\n".join(head("THE FIXTURE", "WHAT IT HOLDS") + body) + "\n"))
 
     body, y = two_column([
-        (["reads [tool.miri.consume],", "emits harness config"], "generator", None, "4 MUSTs, unscored"),
+        (["reads [tool.miri.consume],", "emits harness config"], "generator", None,
+         f"{n['MIRI-GEN']} MIRI-GEN checks"),
         (["asks questions, and decides", "what to believe"], "consumer", None,
          f"{n['MIRI-CONSUMER']} MIRI-CONSUMER checks"),
         (["answers questions,", "and owns the envelope"], "surface", None,
@@ -379,9 +382,9 @@ def figures():
         (["agent-metadata/, read as bytes,", "never executed"], "wheel", None, "scored by MIRI-PY"),
     ], top=62, step=54)
     out.append(svg("consumer-four-actors", y - 14,
-                   "Four actors and what scores each: the generator with four unscored MUSTs, the consumer with "
-                   "the MIRI-CONSUMER checks, the surface with the MIRI-SURFACE checks, and the wheel, which is "
-                   "read as bytes and scored by MIRI-PY.",
+                   "Four actors and what scores each: the generator with the MIRI-GEN checks, the consumer "
+                   "with the MIRI-CONSUMER checks, the surface with the MIRI-SURFACE checks, and the wheel, "
+                   "which is read as bytes and scored by MIRI-PY.",
                    "\n".join(head("WHO DOES WHAT", "AND WHAT SCORES IT") + body) + "\n"))
 
     body, y = spine_rows([

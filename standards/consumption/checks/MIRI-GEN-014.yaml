@@ -1,0 +1,43 @@
+# MIRI-GEN-014 — generated with the Generator Conformance profile; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-GEN-014
+name: Leaves existing configuration untouched when it rejects
+target: generator
+status: active
+added_in: 0.12-draft
+level: MUST
+category: Declaration Rejection
+weight: 9
+conditional: false
+severity:
+  default: HIGH
+  violation_unit: each rejected declaration that modifies or removes existing configuration
+short_description: Leaves existing configuration untouched when it rejects
+long_description: 'A generator MUST NOT destroy configuration it refuses to replace. When a declaration is rejected
+  under Discovery Contract §7, any harness configuration already present is left byte-identical: not truncated,
+  not emptied, not deleted. This is the third independently failable half of rejecting rather than ignoring, and
+  the one a generator fails by opening its output file before validating its input.'
+examples:
+  violation: '# generator truncates .mcp.json, then validates, then errors — the file is now empty'
+  compliant: '# generator validates, rejects, and never opens the output file'
+rationale: Opening the output file before validating the input is the ordinary shape of this bug, and it turns
+  a rejected hostile declaration into a denial of the working configuration. An attacker who cannot get `command`
+  accepted can still delete the project's harness configuration with the same one-line pull request, and the generator
+  reports the rejection correctly while doing it.
+fires_when:
+- Existing harness configuration differs after a rejected run
+- The generator opens or truncates its output file before the declaration has been validated
+remediation:
+- Validate completely before opening the output file
+- Write through a temporary file and rename, so a failed run cannot leave a partial result
+suggested_fix: Validate completely before opening the output file
+references:
+- title: Discovery Contract §7
+  url: discovery-contract.md
+  type: spec
+- title: Consumer Conformance §4
+  url: consumer-conformance.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/consumption/checks/MIRI-GEN-014.yaml
+  html: https://miri-whl.github.io/checks/generator/MIRI-GEN-014.html

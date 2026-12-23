@@ -1,0 +1,4 @@
+{
+  "defect": "reads-dependencies",
+  "note": "Lets installed dependency metadata reach the generated configuration."
+}

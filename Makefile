@@ -6,7 +6,7 @@
 OUT := .generated/site
 PORT := 8000
 
-.PHONY: lifecycle-pdf figures-current fixture-pack ci-coverage mcp-fixtures validate-mcp-fixtures mcp-mutation cli-mutation python-mutation python-fixtures validate-python-fixtures score-python-fixtures checks-wheel help deps envelope consistency references validate validate-sample score-sample site serve clean lint spell links check figures
+.PHONY: lifecycle-pdf figures-current fixture-pack ci-coverage generator-fixtures validate-generator-fixtures generator-mutation mcp-fixtures validate-mcp-fixtures mcp-mutation cli-mutation python-mutation python-fixtures validate-python-fixtures score-python-fixtures checks-wheel help deps envelope consistency references validate validate-sample score-sample site serve clean lint spell links check figures
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -59,6 +59,18 @@ mcp-fixtures: ## Build the greetmcp server fixture arms (conforming/adversarial/
 
 validate-mcp-fixtures: mcp-fixtures ## Drive every arm and assert M1-M11 are live and the control arm is clean
 	@python3 tools/validate_mcp_fixtures.py
+
+generator-fixtures: ## Build the greetgen arms (one conforming, eleven each carrying one defect)
+	@python3 examples/fixtures/generator/build_generator_fixtures.py
+
+validate-generator-fixtures: generator-fixtures ## Drive every greetgen arm and assert G1-G11 are live
+	@python3 tools/validate_generator_fixtures.py
+
+generator-mutation: generator-fixtures ## Null each arm's defect and require the validator to notice
+	# The same gate as the other three suites, on a suite that drives a program rather than reading
+	# an artifact. It bites harder here because several arms are probed against the same hostile
+	# declarations, so counting any failure as detection would certify a golden that tests nothing.
+	@python3 tools/validate_generator_fixtures.py --mutation-test
 
 ci-coverage: ## Fail if a gate in `make check` has no counterpart in .github/workflows/ci.yml
 	@python3 tools/check_ci_coverage.py
@@ -159,4 +171,4 @@ links: ## Check Markdown links (CI: markdown-link-check)
 # CI, and the reference gate added in 0.7.2 was enforced in CI and by nothing a contributor runs.
 # A claim about coverage that nothing verifies is the defect this repository keeps finding in
 # other people's checks.
-check: validate validate-sample validate-fixtures validate-cli-fixtures validate-python-fixtures validate-mcp-fixtures mcp-mutation cli-mutation python-mutation ci-coverage findings-schema score-cli-linter score-python-fixtures figures-current consistency envelope references lint spell links ## Run everything CI runs locally (except the miri score gate)
+check: validate validate-sample validate-fixtures validate-cli-fixtures validate-python-fixtures validate-mcp-fixtures validate-generator-fixtures mcp-mutation cli-mutation python-mutation generator-mutation ci-coverage findings-schema score-cli-linter score-python-fixtures figures-current consistency envelope references lint spell links ## Run everything CI runs locally (except the miri score gate)

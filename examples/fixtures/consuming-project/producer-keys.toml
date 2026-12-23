@@ -1,0 +1,13 @@
+# Conforming. The project both produces and consumes Miri metadata. §7 keeps the two
+# roles in separate key spaces, so `artifact_kind` is a producer key and NOT an unknown
+# key: a generator applying the closed grammar to [tool.miri] rejects this wrongly.
+[project]
+name = "some-consuming-project"
+version = "0.1.0"
+
+[tool.miri]
+artifact_kind = "library"
+
+[tool.miri.consume]
+server = "miri"
+transport = "stdio"

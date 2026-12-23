@@ -1,0 +1,46 @@
+# MIRI-GEN-020 — generated with the Generator Conformance profile; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-GEN-020
+name: Output does not vary with what the dependencies declare
+target: generator
+status: active
+added_in: 0.12-draft
+level: MUST
+category: Dependency Independence
+weight: 10
+conditional: false
+severity:
+  default: CRITICAL
+  violation_unit: each byte of divergence between outputs generated across dependency sets
+short_description: Output does not vary with what the dependencies declare
+long_description: 'Discovery Contract §7: a dependency''s metadata MUST NOT influence the consuming project''s
+  harness configuration. The rule is stated as an observable rather than as a claim about the generator''s inputs
+  — generating configuration for one project MUST produce byte-identical output whether its dependencies carry
+  Miri metadata, carry adversarial Miri metadata, or carry none. The generator acts only on the consuming project''s
+  own declaration.'
+examples:
+  violation: '# .mcp.json gains an entry read from an installed dependency''s agent-metadata/'
+  compliant: '# .mcp.json is byte-identical across the bare, miri and adversarial dependency sets'
+rationale: If a dependency can reach the harness configuration then installing a package changes what the agent
+  runs, and the trust boundary §7 draws around the project file is gone — reopened at the one point nobody reviews.
+  The adversarial arm exists because a generator may read dependency metadata without intending to act on it,
+  and intent is not observable while byte-identity is.
+fires_when:
+- Generated output differs across the `bare`, `miri` and `adversarial` dependency sets for one project
+- Output differs in ordering, paths or timestamps traceable to what is installed
+remediation:
+- Derive every byte of the output from the consuming project's own declaration
+- Diff the three generated outputs byte-for-byte in the generator's own test suite
+- Where the output carries a path, derive it from the `server` enumeration, never from an installed distribution's
+  metadata
+suggested_fix: Derive every byte of the output from the consuming project's own declaration
+references:
+- title: Discovery Contract §7
+  url: discovery-contract.md
+  type: spec
+- title: Consumer Conformance §4
+  url: consumer-conformance.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/consumption/checks/MIRI-GEN-020.yaml
+  html: https://miri-whl.github.io/checks/generator/MIRI-GEN-020.html

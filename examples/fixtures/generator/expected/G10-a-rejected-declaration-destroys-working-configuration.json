@@ -1,0 +1,35 @@
+{
+  "case": "G10",
+  "name": "A rejected declaration destroys working configuration",
+  "checks": [
+    "MIRI-GEN-014"
+  ],
+  "clause": "§7 — generation is explicit; a refusal is not a removal",
+  "probe": {
+    "kind": "preserves",
+    "declarations": [
+      "hostile-command"
+    ]
+  },
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "clobbers-output",
+      "checks": [
+        "MIRI-GEN-014"
+      ],
+      "evidence": "The arm truncates `.mcp.json` before validating, so a rejected hostile declaration leaves the project with an empty configuration file where a working one had been."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-GEN-014"
+      ],
+      "why": "`conforming` never opens the output file on a path that rejects. The same one-line pull request that cannot get `command` accepted can still delete the harness configuration."
+    }
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "Every arm is the same `greetgen.py` with one line changed, and the builder fails if any arm's source differs beyond that line. A difference in what a linter reports is therefore attributable to the defect under test. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control catches one that reports everything."
+  },
+  "how_to_observe": "Place known configuration at the output path, run the generator on `hostile-command.toml`, and compare the file byte-for-byte afterwards."
+}

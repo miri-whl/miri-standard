@@ -1,8 +1,8 @@
 # Fixtures
 
-Four suites live under this directory. Each builds several variants of one trivial artifact from a single template,
+Five suites live under this directory. Each builds several variants of one trivial artifact from a single template,
 differing only in what ships beside it, so any difference in a tool's behavior is attributable to that and not to the
-code.
+code. The generator suite is the one exception, and says why below.
 
 | Suite | Artifact | Arms | Goldens | Drives |
 |---|---|---|---|---|
@@ -10,6 +10,14 @@ code.
 | **CLI** ([`cli/`](cli/README.md)) | `greetctl` | 4 | 12 | a **CLI linter** — the `MIRI-CLI` family |
 | **Python** ([`python/`](python/README.md)) | `greetlib` wheels | 17 | 13 | a **wheel linter** — the `MIRI-PY` family |
 | **MCP** ([`mcp/`](mcp/README.md)) | `greetmcp` server | 3 | 11 | an **MCP linter** — the `MIRI-MCP` family |
+| **Generator** ([`generator/`](generator/README.md)) | `greetgen` | 12 | 11 | a **generator linter** — the `MIRI-GEN` family |
+
+The generator suite, new at 0.12.0, is the only one whose arms are not byte-identical. The other four vary what
+ships *beside* an unchanged artifact; a generator's defect **is** its code, so there is nothing beside it to vary.
+The strongest available form of the same property is used instead: every arm is one `greetgen.py` with a single
+line written above it naming the live defect, and the builder hashes each arm's source with that line removed and
+fails if the digests diverge. It also found that two of Discovery Contract §7's four rules already had fixture
+material — the declarations in `consuming-project/`, authored at 0.3-draft and driven by nothing since.
 
 The MCP suite closed what was, at 0.10.0, the largest uncovered family in the standard: eleven checks and 100
 weight with nothing to run them against. It carries one structural difference from the other three, stated in

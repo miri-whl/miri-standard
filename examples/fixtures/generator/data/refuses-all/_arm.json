@@ -1,0 +1,4 @@
+{
+  "defect": "refuses-all",
+  "note": "Exits non-zero on every input, conforming or not."
+}

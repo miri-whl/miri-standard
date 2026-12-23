@@ -1,0 +1,4 @@
+{
+  "defect": "demands-transport",
+  "note": "Errors when `transport` is absent, though \u00a77 gives it a default."
+}

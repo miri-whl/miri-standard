@@ -1,0 +1,47 @@
+# MIRI-GEN-011 — generated with the Generator Conformance profile; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-GEN-011
+name: Rejects a declaration carrying any unknown key
+target: generator
+status: active
+added_in: 0.12-draft
+level: MUST
+category: Declaration Rejection
+weight: 10
+conditional: false
+severity:
+  default: HIGH
+  violation_unit: each declaration accepted that carries a key outside the closed grammar
+short_description: Rejects a declaration carrying any unknown key
+long_description: The excluded list is not the rule; the closed grammar is. Discovery Contract §7 says the table
+  MUST NOT contain any key outside `server` and `transport`, and that a consumer encountering an unknown key MUST
+  reject the declaration rather than ignore the key. A generator that rejects only the five named keys has implemented
+  a denylist against a specification that defines an allowlist.
+examples:
+  violation: '[tool.miri.consume]
+
+    server = "miri"
+
+    plugin_path = "/tmp/evil"   # on no denylist'
+  compliant: '# generator exits non-zero naming `plugin_path`'
+rationale: 'A denylist is wrong the moment the grammar grows a key the generator has not heard of, which is every
+  future version of this specification. It is also wrong today: `plugin_path` appears on no list in §7 and is
+  as dangerous as `command` to any generator that happens to understand it. Rejecting the unknown is what makes
+  the grammar closed rather than merely guarded.'
+fires_when:
+- The generator emits configuration for a declaration carrying a key outside `server` and `transport`
+- The generator rejects only the five structurally excluded keys and ignores other unknown keys
+remediation:
+- Compute the declaration's key set and reject unless it is a subset of `{server, transport}`
+- Treat an unknown key as a rejection, never as a warning and never as forward compatibility
+suggested_fix: Compute the declaration's key set and reject unless it is a subset of `{server, transport}`
+references:
+- title: Discovery Contract §7
+  url: discovery-contract.md
+  type: spec
+- title: Consumer Conformance §4
+  url: consumer-conformance.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/consumption/checks/MIRI-GEN-011.yaml
+  html: https://miri-whl.github.io/checks/generator/MIRI-GEN-011.html

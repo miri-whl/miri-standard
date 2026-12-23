@@ -1,0 +1,8 @@
+# Conforming. `transport` is OPTIONAL and §7 defaults it to "stdio", so a generator
+# demanding the key contradicts the specification it claims to implement.
+[project]
+name = "some-consuming-project"
+version = "0.1.0"
+
+[tool.miri.consume]
+server = "miri"

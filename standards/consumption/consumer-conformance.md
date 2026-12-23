@@ -154,16 +154,18 @@ are the four
 normative bullets of that section: honoring the closed grammar, rejecting a declaration carrying any unknown key,
 never auto-launching what it generates, and producing byte-identical output regardless of what the project's
 dependencies declare. If §7 gains a fifth, this count changes with it — the number is a claim about that section and
-is checked against it, not an independent tally. **None of the four is scored
-by either profile in 0.3-draft**, and that is an **open** gap rather than a decision — distinct from the Surface
-Conformance gap noted in §6, which has since been closed — it is recorded here because a reader
-counting obligations against checks will find the shortfall, and finding it stated is better than finding it hidden.
+is checked against it, not an independent tally.
 
-The gap is bounded and deliberate. A generator is a build-time tool with no wire contract and no request/response
-shape, so it needs a third profile driven differently — against project trees rather than against fixture packages —
-and inventing that profile as a footnote to this one would produce checks nobody had thought through. The four rules
-are normative on the generator today whether or not a suite scores them; what is missing is the suite. Until it
-exists, a consumer that also generates harness configuration is scored here only on its consumer behavior.
+**Three of the four are now scored**, by [Generator Conformance](generator-conformance.md) — a third profile, driven
+against project trees rather than against fixture packages, as this section said it would have to be. It was written
+as its own document rather than as a footnote to this one for the reason stated here before it existed: inventing a
+profile in passing produces checks nobody had thought through.
+
+The fourth — never auto-launching what it generates — remains **normative and unscored**, and that is now a decision
+rather than an omission. It is a claim about what the generator does not do in response to six events no fixture can
+raise, and the available proxy tests the form of the behavior without testing that the behavior occurs. Generator
+Conformance §5 records the reasoning. A reader counting obligations against checks will still find one rule short,
+and finding it stated is better than finding it hidden.
 
 Each row states the obligations its listed checks enforce, so a reader can move between the two without inferring the
 mapping; where a row lists three checks it names three obligations, in the checks' own order.

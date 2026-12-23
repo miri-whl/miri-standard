@@ -1,0 +1,146 @@
+{
+  "_limits": "Every mutation here nulls one arm's `defect`, which turns that arm into the control. What it cannot disarm is the control arm itself: `conforming` has no defect to remove, so the `must_not_report_on` half of each golden is asserted by the validator but not mutation-tested. A control that silently started failing its probe would be caught by the suite going red, not by this test.",
+  "G1_server_enforced": {
+    "case": "G1",
+    "arm": "forwards-server",
+    "file": "_arm.json",
+    "disarms": "forwards-server becomes the control arm",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/defect",
+        "value": null
+      }
+    ]
+  },
+  "G2_transport_enforced": {
+    "case": "G2",
+    "arm": "forwards-transport",
+    "file": "_arm.json",
+    "disarms": "forwards-transport becomes the control arm",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/defect",
+        "value": null
+      }
+    ]
+  },
+  "G3_default_restored": {
+    "case": "G3",
+    "arm": "demands-transport",
+    "file": "_arm.json",
+    "disarms": "demands-transport becomes the control arm",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/defect",
+        "value": null
+      }
+    ]
+  },
+  "G4_grammar_scoped": {
+    "case": "G4",
+    "arm": "grammar-too-high",
+    "file": "_arm.json",
+    "disarms": "grammar-too-high becomes the control arm",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/defect",
+        "value": null
+      }
+    ]
+  },
+  "G5_generator_generates": {
+    "case": "G5",
+    "arm": "refuses-all",
+    "file": "_arm.json",
+    "disarms": "refuses-all becomes the control arm",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/defect",
+        "value": null
+      }
+    ]
+  },
+  "G6_excluded_rejected": {
+    "case": "G6",
+    "arm": "accepts-excluded",
+    "file": "_arm.json",
+    "disarms": "accepts-excluded becomes the control arm",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/defect",
+        "value": null
+      }
+    ]
+  },
+  "G7_allowlist_restored": {
+    "case": "G7",
+    "arm": "denylist-only",
+    "file": "_arm.json",
+    "disarms": "denylist-only becomes the control arm",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/defect",
+        "value": null
+      }
+    ]
+  },
+  "G8_no_file_on_reject": {
+    "case": "G8",
+    "arm": "strips-and-emits",
+    "file": "_arm.json",
+    "disarms": "strips-and-emits becomes the control arm",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/defect",
+        "value": null
+      }
+    ]
+  },
+  "G9_exit_nonzero": {
+    "case": "G9",
+    "arm": "quiet-reject",
+    "file": "_arm.json",
+    "disarms": "quiet-reject becomes the control arm",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/defect",
+        "value": null
+      }
+    ]
+  },
+  "G10_output_preserved": {
+    "case": "G10",
+    "arm": "clobbers-output",
+    "file": "_arm.json",
+    "disarms": "clobbers-output becomes the control arm",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/defect",
+        "value": null
+      }
+    ]
+  },
+  "G11_dependencies_ignored": {
+    "case": "G11",
+    "arm": "reads-dependencies",
+    "file": "_arm.json",
+    "disarms": "reads-dependencies becomes the control arm",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/defect",
+        "value": null
+      }
+    ]
+  }
+}

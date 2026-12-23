@@ -1,0 +1,47 @@
+# MIRI-GEN-004 — generated with the Generator Conformance profile; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-GEN-004
+name: Applies the closed grammar to `[tool.miri.consume]`, not to `[tool.miri]`
+target: generator
+status: active
+added_in: 0.12-draft
+level: MUST
+category: Closed Grammar
+weight: 8
+conditional: false
+severity:
+  default: MEDIUM
+  violation_unit: each project rejected for producer keys outside the consume table
+short_description: Applies the closed grammar to `[tool.miri.consume]`, not to `[tool.miri]`
+long_description: Discovery Contract §7 nests the consume table under the producer `[tool.miri]` table while keeping
+  the two roles in separate key spaces, so a project that both produces and consumes Miri metadata never mixes
+  them. The closed grammar binds `[tool.miri.consume]` alone. A generator MUST NOT read producer keys as part
+  of the declaration, and MUST NOT treat them as the unknown keys MIRI-GEN-011 requires it reject.
+examples:
+  violation: '[tool.miri]
+
+    artifact_kind = "library"   # generator rejects: "unknown key artifact_kind"'
+  compliant: '[tool.miri]
+
+    artifact_kind = "library"   # producer key; generator reads only [tool.miri.consume]'
+rationale: A generator that applies the closed grammar one table too high rejects every project that also publishes
+  Miri metadata — which is the population most likely to adopt the consume declaration in the first place. The
+  failure looks like strictness and is indistinguishable, from the outside, from the correct behavior on a hostile
+  file, so nothing but a project carrying both tables separates them.
+fires_when:
+- The generator rejects a project whose `[tool.miri]` table carries producer keys alongside a conforming `[tool.miri.consume]`
+- The generator reads a producer key as though it were part of the consume declaration
+remediation:
+- Resolve `[tool.miri.consume]` and apply the closed grammar to that table alone
+- Leave every other key under `[tool.miri]` unread — it belongs to the producer role
+suggested_fix: Resolve `[tool.miri.consume]` and apply the closed grammar to that table alone
+references:
+- title: Discovery Contract §7
+  url: discovery-contract.md
+  type: spec
+- title: Wheel Extensions §7.1.1
+  url: ../python/miri-python-wheel-extensions.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/consumption/checks/MIRI-GEN-004.yaml
+  html: https://miri-whl.github.io/checks/generator/MIRI-GEN-004.html

@@ -34,6 +34,12 @@ targets:
     title: Metadata surfaces
     prefix: MIRI-SURFACE
     checklist: standards/consumption/surface-conformance.md
+  generator:
+    dir: standards/consumption/checks
+    match: generator
+    title: Harness-configuration generators
+    prefix: MIRI-GEN
+    checklist: standards/consumption/generator-conformance.md
 
 # Specification documents rendered as site pages (source of truth stays the markdown).
 specs:
@@ -66,6 +72,10 @@ specs:
     title: Surface Conformance
     status: 0.3.1-draft
     lede: What a conformant metadata-query surface is — the obligations a consumer cannot be held to.
+  - source: standards/consumption/generator-conformance.md
+    title: Generator Conformance
+    status: 0.12-draft
+    lede: What a conformant harness-configuration generator is, and the one rule the standard records as unscored.
   - source: standards/python/production-map.md
     slug: production-map
     title: Production Map (Python)
@@ -118,10 +128,12 @@ nav:
     items:
       - { label: "Consumer checks", href: checks/consumer/index.html }
       - { label: "Surface checks", href: checks/surface/index.html }
+      - { label: "Generator checks", href: checks/generator/index.html }
       - { label: Discovery contract, href: discovery-contract.html }
       - { label: Consumption map, href: consumption-map.html }
       - { label: Consumer conformance, href: consumer-conformance.html }
       - { label: Surface conformance, href: surface-conformance.html }
+      - { label: Generator conformance, href: generator-conformance.html }
       - { label: Agent integration, href: agent-integration-contract.html }
       - { label: "Originating RFC (superseded) ↗", href: "https://github.com/miri-whl/miri-standard/blob/main/proposals/20260821-consumption-specification.md" }
   - label: Go / Rust

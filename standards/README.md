@@ -120,6 +120,8 @@ Cross-cutting, consumer-side standards: not what an artifact ships, but how an a
   conformant consumer is, verified by driving it against the fixture set
 - **[Surface Conformance](consumption/surface-conformance.md)** - 18 numbered, weighted checks defining what a
   conformant metadata-query surface is
+- **[Generator Conformance](consumption/generator-conformance.md)** - 11 numbered, weighted checks defining what a
+  conformant harness-configuration generator is, driven against project trees
 
 ### Future Language Standards
 
@@ -169,6 +171,9 @@ Cross-cutting, consumer-side standards: not what an artifact ships, but how an a
   behavioral conformance profile for a metadata consumer
 - **[Surface Conformance (Consumption)](consumption/surface-conformance.md)** - `MIRI-SURFACE-001`…`051`: the
   conformance profile for a metadata-query surface
+- **[Generator Conformance (Consumption)](consumption/generator-conformance.md)** - `MIRI-GEN-001`…`020`: the
+  conformance profile for a harness-configuration generator, and the one Discovery Contract §7 rule the standard
+  records as normative and unscored
 - **[Agent Integration Contract](consumption/agent-integration-contract.md)** - the missing *when*: six triggers
   naming the observable moments at which each Consumption Map task becomes actionable, what a push-style integration
   owes its caller, and what it must never do. Carries the Claude Code binding as §6, as the Discovery Contract

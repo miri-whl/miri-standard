@@ -1,0 +1,35 @@
+{
+  "case": "G4",
+  "name": "The closed grammar is applied one table too high",
+  "checks": [
+    "MIRI-GEN-004"
+  ],
+  "clause": "§7 — the two roles keep separate key spaces",
+  "probe": {
+    "kind": "accepts",
+    "declarations": [
+      "producer-keys"
+    ]
+  },
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "grammar-too-high",
+      "checks": [
+        "MIRI-GEN-004"
+      ],
+      "evidence": "`artifact_kind`, a producer key under `[tool.miri]`, is reported as an unknown key."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-GEN-004"
+      ],
+      "why": "`conforming` reads `[tool.miri.consume]` alone and accepts the project. Only a project carrying both tables separates correct strictness from this failure."
+    }
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "Every arm is the same `greetgen.py` with one line changed, and the builder fails if any arm's source differs beyond that line. A difference in what a linter reports is therefore attributable to the defect under test. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control catches one that reports everything."
+  },
+  "how_to_observe": "Run the generator on `producer-keys.toml`, which both produces and consumes Miri metadata. A conformant generator accepts it."
+}

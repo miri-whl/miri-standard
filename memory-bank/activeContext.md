@@ -215,6 +215,28 @@ thing that decides scope in the same change as the rule whose scope it decides.
 
 ## Next steps
 
+0.12.0 is **the generator profile**, built on `feat/generator-profile` and scoped in
+`memory-bank/tasks/generator-profile.md`. `MIRI-GEN` is the sixth family: eleven checks weighted to 100, a
+`greetgen` fixture of twelve arms, eleven goldens and a mutation test, and the gate wired into both `make check`
+and `ci.yml`. It closes the largest named hole in the standard itself.
+
+Three things it settled are worth keeping. **Rule 3 is normative and ungraded** — never auto-launching what you
+generate is a claim about what the generator does not do in response to six events no fixture can raise, and the
+available proxy tests the form of a behavior without testing that the behavior occurs. §5 of the new document
+records it and Consumer Conformance §4 now says three of four rather than claiming the gap shut.
+
+**A weight cap decides a family's size.** `check-v3.json` caps a check at 10, so a family needs at least eleven
+checks to sum to 100. The first decomposition of §7 had seven and could not. Re-splitting along limbs that fail
+independently — the three observable halves of a rejection, and the three cases that stop the family being passed
+by a program that refuses all input — reached eleven without inventing a check to fill the quota. Worth knowing
+before scoping the next family: the schema, not the section, sets the floor on how finely a rule must be cut.
+
+**Two of the four rules already had fixture material nobody drove.** `examples/fixtures/consuming-project/` has
+shipped five paired declarations since 0.3-draft, and `tools/validate_fixtures.py` asserted only that each hostile
+file really does violate the grammar — never that anything rejects it. The input to a test nobody wrote is the
+dead-assertion shape one level up. That assertion was wrong a second way too: it read hostility from key names
+alone, so `hostile-transport-value` would have passed as conforming.
+
 1. **A mutation test for the consumption suite.** The other three now have one. This is the last suite without,
    and it is the one grading a consumer against the threat model rather than a linter against a checklist, so the
    repairs will not be metadata edits — which is why it was not done in the same pass.
@@ -223,8 +245,7 @@ thing that decides scope in the same change as the rule whose scope it decides.
    silently changes between vendored revisions is the kind of thing worth saying out loud first.
 3. **A check for `legacy_code`.** The renaming rule in error envelope §7 is normative and nothing scores it. It
    needs `previous-release`, because deciding whether a rename was declared means comparing two releases.
-4. **The generator profile.** Discovery Contract §7's four security MUSTs have no check family. Still the largest
-   named hole in the standard itself, and still unstarted.
+4. **The generator profile** — now 0.12.0, see above.
 5. **A golden for the other families' predicates.** `P13` covers one check in one family. `MIRI-CLI`,
    `MIRI-CONSUMER` and `MIRI-SURFACE` state predicates that nothing holds a linter to, and the CLI suite's
    harness now reads the same closed set, so the shape is reusable rather than new work from scratch.

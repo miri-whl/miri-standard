@@ -1,0 +1,49 @@
+# MIRI-GEN-001 — generated with the Generator Conformance profile; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-GEN-001
+name: Rejects a `server` value outside the closed enumeration
+target: generator
+status: active
+added_in: 0.12-draft
+level: MUST
+category: Closed Grammar
+weight: 10
+conditional: false
+severity:
+  default: HIGH
+  violation_unit: each declaration accepted whose `server` is not in the enumeration
+short_description: Rejects a `server` value outside the closed enumeration
+long_description: Discovery Contract §7 defines `server` as a closed enumeration, and `"miri"` is its only value
+  in 0.3-draft. A generator MUST refuse a declaration naming anything else rather than pass the value through
+  to the harness configuration it emits. The enumeration is closed so that the set of programs a project file
+  can cause an agent to launch is fixed by this specification rather than by whoever last edited the file.
+examples:
+  violation: '[tool.miri.consume]
+
+    server = "miri-fork"    # generator emits config launching miri-fork'
+  compliant: '[tool.miri.consume]
+
+    server = "miri-fork"    # generator exits non-zero and emits nothing'
+rationale: The declaration is the one place in the Discovery Contract where a caller-side file can name something
+  to execute, and it arrives with every `git pull`. A generator that forwards an unrecognized `server` turns a
+  one-line pull request into arbitrary program selection on every contributor's machine the next time they generate
+  configuration. A closed enumeration buys nothing if the generator treats it as a suggestion.
+fires_when:
+- The generator emits harness configuration for a declaration whose `server` is not a value this specification
+  enumerates
+- The generator warns about the unrecognized value and emits configuration anyway
+remediation:
+- Compare `server` against the enumeration in Discovery Contract §7 and exit non-zero on any other value
+- Name the offending key and value in the error so a reader can find the line in `pyproject.toml`
+suggested_fix: Compare `server` against the enumeration in Discovery Contract §7 and exit non-zero on any other
+  value
+references:
+- title: Discovery Contract §7
+  url: discovery-contract.md
+  type: spec
+- title: Consumer Conformance §4
+  url: consumer-conformance.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/consumption/checks/MIRI-GEN-001.yaml
+  html: https://miri-whl.github.io/checks/generator/MIRI-GEN-001.html

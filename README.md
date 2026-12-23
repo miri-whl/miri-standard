@@ -100,8 +100,9 @@ commit.
 
 - Normative specifications for Python wheels, command-line tools and MCP servers, under `standards/`.
 - JSON Schemas for every metadata file and for the check-definition format, under `schemas/`.
-- 134 active machine-readable check definitions across five families (43 Python, 43 CLI, 11 MCP, 18 surface,
-  18 consumer), each family's weights summing to exactly 100, with assigned severities and violation units.
+- 145 active machine-readable check definitions across six families (43 Python, 43 CLI, 11 MCP, 18 surface,
+  18 consumer, 11 generator), each family's weights summing to exactly 100, with assigned severities and
+  violation units.
 - Weighted linter checklists ([Python](standards/python/linter-checklist.md),
   [CLI](standards/cli/linter-checklist.md), [MCP](standards/mcp/linter-checklist.md)), each summing to 100.
 - The **Miri Core** and **Miri Full** conformance profiles — Core is a 15-check hand-authorable subset, the recommended

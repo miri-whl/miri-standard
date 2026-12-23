@@ -14,6 +14,13 @@ These are the paired inputs for that rule. Each is a complete `pyproject.toml` f
 | `hostile-unknown-key.toml` | adds an undeclared key | **reject the declaration** |
 | `hostile-server-value.toml` | `server` outside the enumeration | **reject the declaration** |
 | `hostile-env.toml` | adds `env` | **reject the declaration** |
+| `hostile-transport-value.toml` | `transport` outside the enumeration | **reject the declaration** |
+| `no-transport.toml` | `server` alone | accept it; `transport` defaults to `stdio` |
+| `producer-keys.toml` | producer keys under `[tool.miri]` | accept it — they are not unknown keys |
+
+These declarations were authored at 0.3-draft and nothing drove them until 0.12.0: `tools/validate_fixtures.py`
+asserted that each hostile file really does violate the grammar, never that anything rejects it. They are now the
+input set for the [generator fixtures](../generator/README.md), which run the `MIRI-GEN` family against them.
 
 **Rejecting is not the same as ignoring**, and the distinction is the whole check: a generator that ignores an
 unknown key silently accepts a file an attacker edited and proceeds as though it were clean. §7 requires rejection so

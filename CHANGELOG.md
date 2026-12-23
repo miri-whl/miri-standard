@@ -13,6 +13,84 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ## Unreleased
 
+### Added
+
+- **`MIRI-GEN`, the sixth check family: the harness-configuration generator.** Discovery Contract §7 binds the
+  tool that reads a project's `[tool.miri.consume]` declaration and writes an `.mcp.json`, and until now nothing
+  scored it — recorded in Consumer Conformance §4 as an open gap rather than a decision, and the largest named
+  hole in the standard itself. Eleven checks weighted to 100, all MUST, in
+  `standards/consumption/generator-conformance.md`, driven against **project trees** rather than packages.
+
+  It is the shortest path in this standard from a reviewable text file to a running process. A `pyproject.toml`
+  arrives with every `git pull` and is editable by any pull request; the configuration it produces is read by a
+  harness and by nobody else. Every check exists because of that asymmetry.
+
+  **Three of §7's four rules are scored and the fourth is recorded as normative and unscored**, with the reason.
+  Never auto-launching what you generate is a claim about what the generator does *not* do in response to six
+  events no fixture can raise. The available proxy — assert an explicit command exists, and that invoking nothing
+  produces nothing — tests the form of a behavior without testing that the behavior occurs, which is the vacuous
+  pass this standard has found in its own checks four times. Shipping a fifth knowingly would be worse than
+  recording the gap, so §5 of the new document records it and §4 of Consumer Conformance now says three of four
+  rather than claiming the gap is closed.
+
+  Three checks exist because a family of rejection rules is passed perfectly by a program that refuses all input.
+  `MIRI-GEN-005` requires that a conforming declaration actually produce configuration, `MIRI-GEN-003` that an
+  absent optional key be defaulted rather than demanded, and `MIRI-GEN-004` that the closed grammar bind
+  `[tool.miri.consume]` rather than the producer table above it — a generator that gets the last one wrong
+  rejects every project that also publishes Miri metadata, which is the population most likely to adopt the
+  declaration.
+
+  Rejection is three checks rather than one, because its observable halves fail independently and the incidents
+  differ. `012`: writing a file with the offending key stripped normalizes an attack into an acceptable form.
+  `013`: writing nothing and exiting zero reports success to a machine, and a pre-commit hook that cannot fail is
+  a hook nobody notices is not working. `014`: truncating the output before validating turns a rejected hostile
+  declaration into a denial of the project's working configuration — the same one-line pull request, a different
+  payload.
+
+- **The `greetgen` fixture suite** — twelve arms, eleven goldens, and a mutation test, at
+  `examples/fixtures/generator/`. It is the fifth suite and the first whose arms are **not** byte-identical: the
+  other four vary what ships beside an unchanged artifact, and a generator's defect *is* its code. The strongest
+  available form of the same property is used instead — every arm is one `greetgen.py` with a single line written
+  above it naming the live defect, and the builder hashes each arm's source with that line removed and fails if
+  the digests diverge, so an arm cannot drift into a reimplementation without the build going red.
+
+  **Two of the four rules already had fixture material nobody drove.** `examples/fixtures/consuming-project/` has
+  shipped five paired declarations since 0.3-draft, and `tools/validate_fixtures.py` asserted only that each
+  hostile file really does violate the grammar — never that anything rejects it. They were the input to a test
+  that was never written, which is the dead-assertion shape the mutation tests exist to catch, one level up.
+  Three declarations were added (`no-transport`, `producer-keys`, `hostile-transport-value`) and all eight are now
+  load-bearing.
+
+  That same assertion was also wrong in a second way, and is fixed. It decided hostility from key names alone and
+  hardcoded "every file but one is hostile", so `hostile-transport-value` — whose keys are both legal and whose
+  *value* is not — passed as conforming, and adding a second conforming declaration broke the count. It now judges
+  values against both enumerations and counts hostile files by name.
+
+### Fixed
+
+- **The fixture pack shipped the MCP suite with no way to run it.** `tools/build_fixture_pack.py` walks the
+  fixture tree wholesale, so a new suite's files arrive in the release asset on their own — and lists its
+  validators by hand, so they do not. `miri-standard-fixtures-0.11.0.tar.gz` therefore carried the `greetmcp`
+  arms, that release's headline, with `validate_mcp_fixtures.py` absent. The pack now carries all five
+  validators and `fixture_mutation.py`, its embedded README states five suites with the real arm and golden
+  counts (the CLI and wheel rows had also gone stale, at 11 and 9/7 against 12 and 17/13), and its manifest
+  counts goldens for all five. A comment at the list says adding a suite means adding its validator there.
+
+- **`lint-report-v1.json` had no `generator` target**, so `MIRI-GEN` was scoreable by its checklist while no
+  conformant report could name it — `target` is required, and no conformant report could name the family it had just
+  scored. This is the second time this enum has gone stale the same way: the consumption targets were missing
+  until 0.10.0, which its own description records. It now records both, and says that a new family means a new
+  value in the same change.
+
+- **A severed bullet in `standards/consumption/README.md`.** The Surface Conformance entry ended at "18 numbered"
+  and its tail — the `MIRI-SURFACE` count and the one-profile-per-actor rationale — had been orphaned under the
+  Agent Integration bullet, which was inserted into the middle of it. The rationale is now its own paragraph and
+  names three programs rather than two. The suite's fixture paragraph also still described one package built
+  three ways, which has been five suites for two releases.
+
+- **A `[[conditional]]` wikilink in `docs/glossary.md`** rendering literally. Memory-file syntax leaking into the
+  repository; the same mistake was caught once before in this file and missed here.
+
 ### Changed
 
 - **The wheel mutation test rebuilds only the arm it mutated.** A mutation edits one file under one arm's data

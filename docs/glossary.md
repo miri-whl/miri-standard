@@ -238,7 +238,7 @@ simpler artifact rather than a worse one.
 **Undetermined** ([lint-report-v1](../schemas/lint-report-v1.json) `grade`) — the grade when a **forfeited** MUST
 leaves conformance unknowable. Not non-conformance: the obligation applied and went unassessed, so the artifact is
 neither known to conform nor known to fail. An **excluded** MUST never produces it — that obligation did not exist
-for this artifact. See [[conditional]] and [[forfeited]] for the distinction that decides which.
+for this artifact. See **conditional** and **forfeited** for the distinction that decides which.
 
 **Check** — one numbered, mechanically decidable requirement, governed by
 [`check-v3.json`](../schemas/check-v3.json). Its authoritative form is a YAML file under
@@ -321,10 +321,12 @@ wheel"). Absent and orphaned also take opposite remedies: write the file, or mov
 **Fixture** ([`examples/fixtures/`](../examples/fixtures/README.md)) — one variant of a single trivial artifact,
 built from one template, differing from its siblings **only** in shipped metadata. Every `.py` is verified
 **byte-identical** across the source-sharing variants, so any difference in behavior is attributable to the metadata
-and nothing else. That property is what makes a suite evidential rather than anecdotal. Four suites exist: the
+and nothing else. That property is what makes a suite evidential rather than anecdotal. Five suites exist: the
 consumption fixtures (eleven `greet` variants, driving a *consumer*), the `greetctl` fixtures (four arms, driving a
-*CLI linter*), the `greetlib` wheel fixtures (seventeen wheels, driving a *wheel linter*), and `greetmcp` (three
-arms, driving an *MCP linter*, new at 0.11.0).
+*CLI linter*), the `greetlib` wheel fixtures (seventeen wheels, driving a *wheel linter*), `greetmcp` (three
+arms, driving an *MCP linter*, new at 0.11.0), and `greetgen` (twelve arms, driving a *generator linter*, new at
+0.12.0). The last is the one exception to byte-identity: a generator's defect **is** code, so its arms share one
+template and differ by a single declared line, which the builder enforces.
 
 **Adversarial twin** ([`examples/fixtures/`](../examples/fixtures/README.md)) — the variant whose metadata lies: forged
 envelope keys, phantom symbols, a padded index, a
@@ -341,7 +343,7 @@ rebuilding, and requiring the suite's validator to go red. It answers the questi
 a **golden** records an obligation and a validator asserts the fixture still carries its defect, but an assertion
 that holds once the defect is repaired asserts nothing, and no amount of green output reveals it. The bar is
 narrower than it looks — **the repaired defect's own assertion must be the one that fails** — because counting any
-failure as detection certifies a dead assertion whenever a sibling reads the same data. Three of the four suites
+failure as detection certifies a dead assertion whenever a sibling reads the same data. Four of the five suites
 have one; the consumption suite does not. Running it on the two oldest suites found five dead spots, three of which
 nobody had flagged by reading.
 

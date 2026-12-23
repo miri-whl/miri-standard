@@ -21,18 +21,29 @@ it, and the standard cannot say what makes the producer metadata worth shipping 
   checks weighted to 100, verified by **driving** a consumer against the fixtures rather than by inspecting an
   artifact.
 - [Surface Conformance](surface-conformance.md) — what a conformant metadata-query surface is: 18 numbered
-- [Agent Integration Contract](agent-integration-contract.md) — the triggers that start a task, and the Claude Code binding.
-  `MIRI-SURFACE` checks weighted to 100. One profile per actor: the contract binds two programs that fail
-  differently, and a single score would not say which one is broken.
+  `MIRI-SURFACE` checks weighted to 100.
+- [Generator Conformance](generator-conformance.md) — what a conformant harness-configuration generator is: 11
+  numbered `MIRI-GEN` checks weighted to 100, driven against project trees rather than against packages.
+- [Agent Integration Contract](agent-integration-contract.md) — the triggers that start a task, and the Claude Code
+  binding.
+
+One profile per actor: the contract binds three programs that fail differently, and a single score would not say
+which one is broken. A consumer emits no responses, so it cannot be held to the shape of one; a surface makes no
+decisions, so it cannot be held to a verdict; a generator answers nothing at all, and is judged on what it writes,
+what it refuses to write, and what it leaves alone.
 
 ## Fixtures
 
-[`examples/fixtures/`](../../examples/fixtures/) holds one trivial package built three ways — **identical source,
-different shipped metadata**: a `bare` variant (the honest-degradation baseline), a conforming `miri` twin, and an
-`adversarial` twin whose metadata forges envelope signals, claims symbols that do not exist, pads its index to defeat
-a cap, and carries injection text. Source identity is enforced mechanically by the build script, and
-`tools/validate_fixtures.py` asserts each attack is still live, so the checks written against them cannot quietly
-become vacuous.
+[`examples/fixtures/`](../../examples/fixtures/) holds five suites. This one's arms are variants of a trivial
+package — **identical source, different shipped metadata**: a `bare` variant (the honest-degradation baseline), a
+conforming `miri` twin, and an `adversarial` twin whose metadata forges envelope signals, claims symbols that do
+not exist, pads its index to defeat a cap, and carries injection text. Source identity is enforced mechanically by
+the build script, and `tools/validate_fixtures.py` asserts each attack is still live, so the checks written
+against them cannot quietly become vacuous.
+
+The generator family is driven from the same directory by a different kind of arm:
+[`consuming-project/`](../../examples/fixtures/consuming-project/README.md) holds the project declarations and
+[`generator/`](../../examples/fixtures/generator/README.md) the twelve `greetgen` arms run against them.
 
 ## Origin
 

@@ -1,0 +1,42 @@
+# MIRI-GEN-013 — generated with the Generator Conformance profile; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-GEN-013
+name: Exits non-zero when it rejects a declaration
+target: generator
+status: active
+added_in: 0.12-draft
+level: MUST
+category: Declaration Rejection
+weight: 9
+conditional: false
+severity:
+  default: HIGH
+  violation_unit: each rejected declaration on which the process exits zero
+short_description: Exits non-zero when it rejects a declaration
+long_description: A rejection a caller cannot detect is not a rejection. A generator MUST exit non-zero when it
+  refuses a declaration under Discovery Contract §7, so that the automation invoking it — a pre-commit hook, a
+  CI step, a setup script — fails rather than continuing. Writing nothing while exiting zero satisfies MIRI-GEN-012
+  and still hides the attack.
+examples:
+  violation: '# `command` present; generator prints a warning to stderr and exits 0'
+  compliant: '# `command` present; generator prints the error and exits non-zero'
+rationale: 'The two halves of a rejection fail independently and a linter must distinguish them, because the incidents
+  differ. A generator that writes a stripped file has normalized an attack; one that exits zero has reported success
+  to a machine. The second is the quieter failure: a hook that cannot fail is a hook nobody notices is not working.'
+fires_when:
+- The generator exits zero on a declaration this family requires be rejected
+- The generator reports the problem only on stderr while its exit status indicates success
+remediation:
+- Exit non-zero on every rejection path
+- Reserve exit zero for a declaration that satisfied the closed grammar and produced configuration
+suggested_fix: Exit non-zero on every rejection path
+references:
+- title: Discovery Contract §7
+  url: discovery-contract.md
+  type: spec
+- title: Consumer Conformance §4
+  url: consumer-conformance.md
+  type: spec
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/consumption/checks/MIRI-GEN-013.yaml
+  html: https://miri-whl.github.io/checks/generator/MIRI-GEN-013.html

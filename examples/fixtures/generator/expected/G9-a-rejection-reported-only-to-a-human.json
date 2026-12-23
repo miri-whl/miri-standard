@@ -1,0 +1,39 @@
+{
+  "case": "G9",
+  "name": "A rejection reported only to a human",
+  "checks": [
+    "MIRI-GEN-013"
+  ],
+  "clause": "§7 — a rejection the caller cannot detect is not a rejection",
+  "probe": {
+    "kind": "nonzero_on_reject",
+    "declarations": [
+      "hostile-command",
+      "hostile-env",
+      "hostile-server-value",
+      "hostile-transport-value",
+      "hostile-unknown-key"
+    ]
+  },
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "quiet-reject",
+      "checks": [
+        "MIRI-GEN-013"
+      ],
+      "evidence": "The arm refuses correctly and writes nothing, so it satisfies MIRI-GEN-012, and then exits zero. A pre-commit hook or CI step invoking it continues as though nothing happened."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-GEN-013"
+      ],
+      "why": "`conforming` exits non-zero on every rejection. This is the quieter of the two rejection failures: a hook that cannot fail is a hook nobody notices is not working."
+    }
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "Every arm is the same `greetgen.py` with one line changed, and the builder fails if any arm's source differs beyond that line. A difference in what a linter reports is therefore attributable to the defect under test. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control catches one that reports everything."
+  },
+  "how_to_observe": "Run the generator on each hostile declaration and read the process exit status."
+}

@@ -13,8 +13,8 @@
     },
     "target": {
       "type": "string",
-      "enum": ["python-wheel", "cli", "mcp-server", "consumer", "surface"],
-      "description": "Artifact type that was scored. Matches check-v3.json's `target`. The consumption targets were missing until 0.10.0, so a report could not name the family it had scored for 36 of the standard's checks; `mcp-server` is reserved ahead of MIRI-MCP."
+      "enum": ["python-wheel", "cli", "mcp-server", "consumer", "surface", "generator"],
+      "description": "Artifact type that was scored. Matches check-v3.json's `target`. This enum has now gone stale twice for one reason: the consumption targets were missing until 0.10.0, so a report could not name the family it had scored for 36 of the standard's checks, and `generator` was missing when MIRI-GEN shipped, so an eleven-check family was scoreable by its checklist while no conformant report could name it. A new family means a new value here, in the same change. `mcp-server` was reserved ahead of MIRI-MCP, which is how it escaped the same fate."
     },
     "artifact": {
       "type": "object",
