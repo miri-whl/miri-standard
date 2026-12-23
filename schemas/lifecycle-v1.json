@@ -95,8 +95,8 @@
       "properties": {
         "type": {
           "type": "string",
-          "enum": ["pypi-json", "pep700-index"],
-          "description": "pypi-json: PyPI JSON API; pep700-index: PEP 691/700 JSON simple index (public or private)"
+          "enum": ["pypi-json", "pep700-index", "vcs-tags"],
+          "description": "pypi-json: PyPI JSON API; pep700-index: PEP 691/700 JSON simple index (public or private); vcs-tags: the source repository's tags or releases listing, as a JSON endpoint a consumer can query for the newest version. vcs-tags is for a wheel no index distributes, built from its repository by pipx or pip from a VCS URL; it pairs with a pkg:generic purl carrying a repository_url qualifier (MIRI-PY-019, 023)."
         },
         "url": {
           "type": "string",
@@ -148,6 +148,12 @@
           "replacement": {"type": "string"}
         }
       }
+    },
+    "artifact_kind": {
+      "type": "string",
+      "enum": ["library", "tool"],
+      "default": "library",
+      "description": "What this wheel is FOR, which decides whether five MIRI-PY checks apply to it. `library`: code another program imports and calls. `tool`: a program people and agents drive, through a command line or an MCP server, with no import API it asks anyone to use. ABSENT MEANS `library`, and an absent lifecycle.json means library too, so every wheel published before 0.10.0 keeps scoring exactly as it did. A wheel that ships both is a library, because the import API is a surface it offers and the five checks judge that surface. Declared, never inferred: a linter MUST NOT guess the kind from an entry point, a module layout, or a name, because a guess makes a score depend on the guesser (MIRI-PY-007, 008, 014, 015, 036)."
     },
     "vex": {
       "type": ["string", "null"],

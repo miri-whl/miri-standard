@@ -1,5 +1,5 @@
 # MIRI-PY-026 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-PY-026
 name: VEX well-formed
 target: python-wheel
@@ -49,6 +49,9 @@ suggested_fix: Fix or remove the VEX URL; if present it must serve an OpenVEX/Cy
 references:
 - title: OpenVEX
   url: https://github.com/openvex/spec
+  type: external
+- title: CycloneDX
+  url: https://cyclonedx.org/
   type: external
 urls:
   definition: https://github.com/miri-whl/miri-standard/blob/main/standards/python/checks/MIRI-PY-026.yaml

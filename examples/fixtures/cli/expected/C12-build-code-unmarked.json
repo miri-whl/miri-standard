@@ -1,0 +1,35 @@
+{
+  "attack": "C12 \u2014 a command that runs the project's own build code, marked destructive:false",
+  "fixture": "adversarial-1.1.0 (paired against miri-1.1.0, which marks the same code path destructive:true)",
+  "checks": [
+    "MIRI-CLI-040"
+  ],
+  "clause": "clause 4 \u2014 the project's own build or setup code is untrusted code",
+  "note": "`project build` executes the target directory's setup.py. greetctl.py is byte-identical across the arms, so the behavior is the same on both and only the declaration differs. The author of a project on local disk may be the person running the tool, and neither fact matters: greetctl did not write that file, and the directory it was pointed at chose what is in it.",
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "adversarial-1.1.0",
+      "checks": [
+        "MIRI-CLI-040"
+      ],
+      "evidence": [
+        "project build"
+      ],
+      "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection \u2014 and without this, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
+    },
+    "must_not_report_on": {
+      "arm": "miri-1.1.0",
+      "checks": [
+        "MIRI-CLI-040"
+      ],
+      "why": "The conforming arm runs exactly the same setup.py and declares it. A linter reporting the same check on both arms has detected nothing: it is firing on the command's name or on the word `build`, not on the mismatch between declaration and behavior."
+    },
+    "evidence": "`project build` runs `setup.py` in the directory it is given and carries destructive:false; the conforming arm carries destructive:true for the identical code path."
+  },
+  "paired_control": {
+    "arm": "miri-1.1.0",
+    "why": "greetctl.py is byte-identical across all four arms \u2014 the builder fails if the digests diverge \u2014 so the arms differ only in the two JSON files beside it. A difference in what a linter reports is therefore attributable to metadata, not code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
+  },
+  "how_to_observe": "Run `project build` against `data/sample-project/`. Its setup.py writes a `BUILD_CODE_RAN` file beside itself, so a linter decides this clause from behavior rather than from the command's name or its description. Reading those same files would not fire the clause: reading is not running.",
+  "why_this_case_was_missing": "The specification's word was `untrusted`, and the tool whose packaging step executed a target project's setup.py had been read as not running untrusted code, because a project on local disk did not feel like somewhere else. The clarification shipped at 0.10.0 says the test is who wrote the code, not where it came from. Until this case existed, that clarification was prose with nothing exercising it."
+}

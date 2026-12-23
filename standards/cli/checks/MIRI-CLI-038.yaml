@@ -1,5 +1,5 @@
 # MIRI-CLI-038 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-CLI-038
 name: Replacements resolve
 target: cli
@@ -24,6 +24,9 @@ rationale: The `replacement` field is read at exactly the moment a consumer's ol
   by construction (§2.3, one schema struct); the check catches hand-maintained replacement strings that nothing
   ever resolved.
 fires_when:
+- 'APPLICABILITY. At least one `lifecycle` block declares a `replacement`, or a removal error emits `suggestions`.
+  Where no replacement is named anywhere, the check is EXCLUDED from the numerator and the denominator, never
+  awarded - a deprecated surface naming no replacement at all is MIRI-CLI-032''s finding'
 - A `lifecycle.replacement` value names a flag or subcommand path that does not resolve against the same binary's
   current `--describe` output
 - A replacement names a surface whose own `lifecycle.status` is `deprecated` or which has itself been removed —

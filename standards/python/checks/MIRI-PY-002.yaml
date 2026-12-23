@@ -1,5 +1,5 @@
 # MIRI-PY-002 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-PY-002
 name: Core metadata valid
 target: python-wheel
@@ -54,6 +54,12 @@ references:
   type: external
 - title: PEP 503
   url: https://peps.python.org/pep-0503/
+  type: external
+- title: RFC 822
+  url: https://datatracker.ietf.org/doc/html/rfc822
+  type: external
+- title: SPDX
+  url: https://spdx.dev/
   type: external
 urls:
   definition: https://github.com/miri-whl/miri-standard/blob/main/standards/python/checks/MIRI-PY-002.yaml

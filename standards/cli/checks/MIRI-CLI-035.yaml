@@ -1,5 +1,5 @@
 # MIRI-CLI-035 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-CLI-035
 name: Grace period
 target: cli
@@ -28,6 +28,10 @@ rationale: 'Spec §7.3 requires at least one minor release in which the deprecat
   (deprecated 1.14, removed 1.18) and its removal still broke Helm chart generation and CI backup pipelines — one minor
   release is the minimum, not a comfortable target.'
 fires_when:
+- 'APPLICABILITY. At least one surface was removed between the previous release and this one, and the `previous-
+  release` capability is available. Where nothing was removed, the check is EXCLUDED from the numerator and the
+  denominator, never awarded; where a removal exists and the capability does not, the check FORFEITS and is
+  reported'
 - 'Diffing the previous release''s `--describe` against the current one: a surface removed in this release never appeared
   with `lifecycle.status: deprecated` in a release where it still functioned'
 - A `lifecycle` block declares `removed_in` in the same minor series as `deprecated_since`

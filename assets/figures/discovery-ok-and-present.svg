@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 196" width="720" height="196" role="img"
+     aria-label="Reading a response: ok false is a failure carrying an error and no present field; ok true with present false is an absence carrying a reason; ok true with present true is served.">
+  <style>
+    .s     { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#424141 }
+    .hd    { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#232322; font-weight:600 }
+    .eyebrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:10px; fill:#808180; letter-spacing:.09em }
+    .verb  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68 }
+    .note  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68; font-style:italic }
+    .warn  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#9E2E24 }
+    .chip  { fill:#F5EFD5; stroke:#D1CBBB }
+    .chipt { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#5E5016; font-weight:600 }
+    .ids   { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#808180 }
+    .mono  { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#6B6A68 }
+    .rule  { stroke:#D1CBBB; stroke-width:1 }
+    .wire  { stroke:#A7A49B; stroke-width:1; fill:none }
+    .dot   { fill:#F5EFD5; stroke:#8A7420; stroke-width:1 }
+    .arrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#A7A49B }
+  </style>
+  <text class="eyebrow" x="0" y="16">READING ONE RESPONSE</text>
+  <line class="rule" x1="0" y1="28" x2="720" y2="28"/>
+  <text class="mono" x="266" y="56" text-anchor="end">ok: false</text>
+  <text class="arrow" x="278" y="56">→</text>
+  <text class="hd" x="302" y="56">Failure</text>
+  <text class="note" x="302" y="74">error { code, retryable }, and present is omitted. the surface could not answer</text>
+  <text class="mono" x="266" y="106" text-anchor="end">ok: true, present: false</text>
+  <text class="arrow" x="278" y="106">→</text>
+  <text class="hd" x="302" y="106">Absent</text>
+  <text class="note" x="302" y="124">a reason, and no payload key. the package ships no such document</text>
+  <text class="mono" x="266" y="156" text-anchor="end">ok: true, present: true</text>
+  <text class="arrow" x="278" y="156">→</text>
+  <text class="hd" x="302" y="156">Served</text>
+  <text class="note" x="302" y="174">the payload key is there. here it is</text>
+</svg>

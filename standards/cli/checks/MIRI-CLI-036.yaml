@@ -1,5 +1,5 @@
 # MIRI-CLI-036 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-CLI-036
 name: Changelog coherence
 target: cli
@@ -27,6 +27,9 @@ rationale: 'Spec §6.3-1 requires every deprecation to appear in the `changelog 
   by construction, since `--describe` and `changelog` derive from one schema struct (§2.3); the check exists to catch drift
   where either is hand-maintained.'
 fires_when:
+- 'APPLICABILITY. At least one surface carries `lifecycle.deprecated_since`, and the `previous-release` capability
+  is available to read the changelog of the deprecating release. Where nothing is deprecated, the check is
+  EXCLUDED from the numerator and the denominator, never awarded'
 - A surface whose `lifecycle.deprecated_since` is release X does not appear among the deprecated entries of `changelog --since
   <release before X> --json`
 - The changelog entry for the deprecating release exists but omits the surface's name or names a different surface than

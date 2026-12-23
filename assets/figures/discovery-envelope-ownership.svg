@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 310" width="720" height="310" role="img"
+     aria-label="A publisher's lifecycle.json is nested under the payload key of a surface-owned envelope. Forged ok and present values land in the payload, where the consumer never reads them, because it branches on the surface-owned top level only.">
+  <style>
+    .s     { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#424141 }
+    .hd    { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#232322; font-weight:600 }
+    .eyebrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:10px; fill:#808180; letter-spacing:.09em }
+    .verb  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68 }
+    .note  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68; font-style:italic }
+    .warn  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#9E2E24 }
+    .chip  { fill:#F5EFD5; stroke:#D1CBBB }
+    .chipt { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#5E5016; font-weight:600 }
+    .ids   { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#808180 }
+    .mono  { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#6B6A68 }
+    .rule  { stroke:#D1CBBB; stroke-width:1 }
+    .wire  { stroke:#A7A49B; stroke-width:1; fill:none }
+    .dot   { fill:#F5EFD5; stroke:#8A7420; stroke-width:1 }
+    .arrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#A7A49B }
+  </style>
+  <text class="eyebrow" x="0" y="16">WHO OWNS WHICH BYTES</text>
+  <line class="rule" x1="0" y1="28" x2="720" y2="28"/>
+  <text class="hd" x="0" y="48">lifecycle.json</text>
+  <text class="s" x="0" y="68">publisher-authored. a hostile copy also writes</text>
+  <text class="mono" x="0" y="86">ok: false, present: false</text>
+  <path class="wire" d="M300 62 H352"/>
+  <text class="arrow" x="356" y="66">→</text>
+  <text class="s" x="380" y="58">the surface reads the bytes</text>
+  <text class="hd" x="380" y="76">and never merges them</text>
+  <line class="rule" x1="0" y1="112" x2="720" y2="112"/>
+  <text class="eyebrow" x="0" y="132">THE RESPONSE ENVELOPE</text>
+  <text class="hd" x="0" y="164">the top level</text>
+  <text class="note" x="0" y="182">surface-owned, a closed key set (§4.1)</text>
+  <text class="mono" x="300" y="164">schema_version · ok · present · purl · reason</text>
+  <line class="rule" x1="0" y1="200" x2="720" y2="200"/>
+  <text class="hd" x="0" y="230">the payload key</text>
+  <text class="note" x="0" y="248">publisher bytes, served intact</text>
+  <text class="mono" x="300" y="230">document</text>
+  <text class="warn" x="300" y="248">the forged ok and present land in here</text>
+  <line class="rule" x1="0" y1="268" x2="720" y2="268"/>
+  <text class="mono" x="266" y="296" text-anchor="end">the consumer branches on</text>
+  <text class="arrow" x="278" y="296">→</text>
+  <text class="hd" x="302" y="296">the top-level ok and present, and nothing else</text>
+</svg>

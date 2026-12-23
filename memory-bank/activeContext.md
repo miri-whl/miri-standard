@@ -1,41 +1,176 @@
 # Active Context
 
-_Last updated: 2026-09-08._
+_Last updated: 2026-12-23._
 
 ## Current focus
 
-**v0.5.0, on `phase-0.4.1`** — committed, pushed, not yet merged. The branch carries six commits and `main` is
-behind; opening the PR is the immediate next action.
+**0.11.0 is released** — tagged on `main` at `e3fd025`, with the checks wheel and the fixture pack published.
+It landed as six pull requests — #42 (MCP fixtures), #43 (the applicability audit), #44 (the CLI and wheel
+mutation tests), #45 (`P13` and the `MIRI-PY-043` fix) and #46 (the release itself), on top of the 0.10.0 tag of
+2026-12-22. Issues 30 through 37 are closed; only issue 1 is open, and this release does not answer it.
 
-The branch name is deliberate and should not be tidied. The work began as 0.4.1 (four fixes from the first binding)
-and became a minor release when it gained the Production Maps, which are additions. The version followed the content
-rather than the content being trimmed to fit the version; renaming the branch afterwards would be churn.
+Work since then is on `perf/mutation-rebuilds-one-arm`, which makes the wheel mutation test rebuild only the arm
+it mutated — 337s to 54s, and most of CI's schema job back.
 
-**Three review rounds have run against 0.5.0. Fifteen reviewers, roughly sixty confirmed defects, zero false
-positives.** Rounds one and two were six lenses each over the whole changeset (scores 26-58, then 31-51). Round
-three was three lenses over only what rounds one and two had not seen, and found more than round two did — the
-narrow scope is why. Everything blocking is closed; the register in
-`memory-bank/tasks/0.5.0-remediation/` carries the full disposition.
+The release is mostly **test material and the rules that building it forced**, which is the pattern worth
+naming. It opened with the `MIRI-MCP` fixture suite — `greetmcp`, three arms from one byte-identical
+implementation, a golden for each of the eleven checks, and a mutation test — and the three undecidable rules
+that suite exposed. It closes with `P13`, the first golden anywhere that grades a **skip** rather than a
+finding, and the `MIRI-PY-043` clause that golden falsified. Four of the five pull requests found a defect that
+had survived review as prose.
 
-**0.5.0 is complete and unpushed.** Fourteen commits, zero tags, `main` still at 0.4.0. The reference-linter side is
-blocked on the tag and has said so; nothing on their list starts before it.
+**Building the fixture found three rules that are not mechanically decidable as written**, and §5.2 is now
+closed. It required relayed text to be marked untrusted and named no marker, so a MUST worth 8 points could only
+be run against a server whose shape a linter had been told in advance; three different marking shapes were
+already in the repository. It now names `_meta["miri-whl.github.io/origin"]` with a closed `author` vocabulary,
+required on every content block rather than only on relayed ones — the requirement that makes a missing marker
+mean something. `_meta` rather than `annotations`, because the base protocol declares `Annotations` with three
+fields and no room for a fourth.
 
-The habit worth carrying forward, because it survived my own review three times: _assertions get written against the
-artifact the author just wrote, not against a behavior an implementation must produce_. Its signature is
-one-directional verification — every claim made gets checked, nothing gets checked against what was not claimed. It
-produced the inert gate mechanism, the undriveable `MIRI-CONSUMER-052`, and a semantics change no machine could
-detect, all in work I had reported as done.
+All three are now closed, and all three were the same shape: a rule a server could satisfy by declaring
+nothing. §3.2 has the server declare `command_line` — object, `null` or absent, mapping to applies, excluded and
+forfeited — and each tool declare `miri.command`. §6.2 has the plan declare `reads`, because the plan is what the
+person approved. One clause stays normative and ungraded: a linter cannot see a read the plan never declared.
 
-**The core loop is structurally complete.** Every actor has a specification, a weighted check family, an ordered map,
-executable fixtures, and goldens — though the CLI fixtures grade nothing until `expected/` is populated:
+**Issue 33's remaining questions are answered and it can close.** §6 narrows the gate line to spending, running
+project code, and destroying — accepting the reporters' argument that gating routine writes teaches agents to
+approve without reading — and closes the escape that opens by deciding gatedness from behavior rather than from
+`destructiveHint`. Spending is the limb that cannot be decided by watching, and is recorded as such.
+`destructiveHint` is scoped to the tool's environment, so a tool driving an application under test is
+destructive and therefore gated; that contradicts the reading its implementers proposed and is stated rather
+than left implicit. An application is not a path, so §5.1 does not reach it. §7 gains a second rule: a check
+never calls an open-world tool against the network, and a tool left out forfeits rather than passing.
 
-| Actor | Spec | Checks | Ordered map | Fixtures |
-| --- | --- | --- | --- | --- |
-| Wheel producer | Python suite | 40 | Production Map | 10 build variants |
-| CLI producer | CLI suite | 43 | Production Map (CLI) | `greetctl`, 4 arms |
-| Surface | Discovery Contract | 18 | Contract §3 | shared |
-| Consumer | Consumer Conformance | 17 | Consumption Map | shared + 16 A-goldens |
-| Binding | Agent Integration Contract | (scored via consumer) | Contract §3 | 8 E-goldens |
+**The error envelope became its own specification.** It had lived in the CLI document since 0.1, and the Discovery
+Contract had been citing it across directories since 0.3-draft for a surface with no command line. The five codes
+are now a floor rather than a table, and `schemas/error-envelope-v1.json` is the first schema the envelope has
+ever had. CLI §2.6 keeps its number and became the command-line binding, so every existing citation still
+resolves.
+
+A new mechanism came out of it. The floor as proposed would have made this standard's own Discovery Contract
+non-conforming, because that contract raises `INVALID_INPUT` where `VALIDATION` applies and `UNAUTHENTICATED`
+where `AUTH` does. Rather than rename either on the wire, §6 lets a document declare a narrower code as
+**refining** a standard one, and a consumer that does not recognize it treats it as the parent. A client that
+knows only the five now branches correctly on every Miri error ever defined.
+
+**A wheel declares its kind.** `artifact_kind` is `library` or `tool`, and five `MIRI-PY` checks that judge an
+import API became conditional on being a library. Absent means library, so no wheel published before this moved.
+It is deliberately NOT the product-level declaration, which is answered by purl.
+
+**A family judges an artifact, not a product (35).** The question of who declares a product's artifact list was
+answered by declining the premise. Hand a linter a wheel and `MIRI-PY` applies because the thing in front of it is
+a wheel. No manifest is defined, and a linter MUST NOT look for one; it judges what it was given and says what
+that was.
+
+**`MIRI-MCP` is the fifth family**, eleven checks under `standards/mcp/`, judging an MCP server in any language.
+It is behavioral: every rule is decided by starting the server, reading what it declares, calling tools, and
+comparing a workspace before and after. Base protocol conformance stays with the SDKs and the MCP Inspector.
+
+Two decisions in it are worth remembering. **§7 binds the linter rather than the artifact**: a check never calls
+a gated tool with a token, because a linter holding a valid one has everything it needs to spend money or write
+into a project whose author asked only to be scored. Every gated-tool clause is decided from the refusal side.
+And **`010` binds the token to the contents of the files the planned run reads**, not only to its arguments,
+because what a person approved was the effect they were shown rather than the command they were shown.
+
+It shipped at 0.10.0 with **no fixture** — eleven checks and 100 weight with nothing to run them against, the
+largest uncovered family in the standard at the time. `greetmcp` closed that in 0.11.0, which is where this
+release opened.
+
+**`describe-v2.json`** adds `uses_model`, `open_world` and `error_codes`, and loses the `cli-` prefix, because a
+server shipping no command line should not validate against a file called `cli-describe` and adopting v2 already
+forces a `$schema` change. `miri_describe` is reserved in Discovery Contract §6.4 as the tool a server serves that
+document from. It is not a row in the §6.1 table: the eight there bind contract operations and this binds none.
+
+**Every figure is now drawn, not rendered.** Sixteen committed SVG files under `assets/figures/`, produced by
+`tools/build_figures.py`, replace the mermaid pipeline, which is gone along with `tools/render_diagrams.py`,
+`website/mermaid-theme.json` and the renderings under `website/static/diagrams/`. The reason was aesthetic first:
+mermaid brought its own typeface and its own idea of the palette, and its auto-layout could not be told to stop.
+The figures are typographic rather than boxes-and-arrows, and they use the site's tokens as literals because an
+SVG that GitHub serves cannot reach a stylesheet.
+
+The reason it is a script rather than sixteen hand-drawn files is different. Several figures state a check count,
+and `make consistency` scans prose: it has never been able to see inside an SVG, so a figure could have stated a
+number no document stated. The counts are read from the check YAML at draw time, and `make figures-current` (in
+`make check`) fails when a committed figure disagrees with what the generator would now draw. The lifecycle PDFs
+are generated too, by `make lifecycle-pdf`, through the site's own renderer and stylesheets.
+
+## The applicability audit (0.11.0)
+
+Four rules in `MIRI-MCP` turned out to be satisfiable by declaring nothing, and all four were found by building a
+fixture rather than by reading. The obvious question was how much else in the corpus has that shape. The answer:
+
+- **29 of the 40 conditional checks stated no applicability predicate in `fires_when`**, and 25 of those stated
+  none in the `long_description` either. Ten CLI checks worth 26 points, fifteen Python checks worth 39 and four
+  consumer checks worth 12 — 77 points of weight whose gate a linter had to infer from the triggers. This is a
+  scoring defect, not a documentation one: an exclusion removes weight from the **denominator**, so two conformant
+  linters inferring differently report different scores for the same artifact, which is the comparability
+  `check-v3.json` claims explicitly. Every conditional check now carries the predicate as its first `fires_when`
+  entry, marked `APPLICABILITY`, stating whether failing it **excludes** (out of the denominator) or **forfeits**
+  (reported, conformance undetermined), and `make consistency` enforces the marker in both directions.
+- **`MIRI-PY-019` and `MIRI-CLI-016` each fired on the artifact's "actual install channel"**, which nothing in a
+  wheel or a binary reveals, with no capability declared that would let a linter find out. Both are now decided
+  from the artifact: a wheel's type must be `pkg:pypi` or `pkg:generic`, and a CLI's purl type must agree with the
+  OSV ecosystem it declares for itself. Whether either declaration matches reality is now explicitly unscored.
+- **Rejected, and worth not re-finding:** `MIRI-CLI-023`'s `distribution: private` predicate looks escapable by
+  omitting the field, but `MIRI-CLI-019` fires on exactly that omission. It is guarded, not open.
+- **Recorded rather than changed:** `MIRI-CLI-013` and `MIRI-CLI-041` each have a trigger that fires only on a
+  describe-v2 document, and nothing requires adopting v2. That is a deliberate migration ramp — a v2 field cannot
+  be demanded of a v1 schema — and the CLI checklist now says so, because an absence nobody writes down gets
+  re-litigated.
+
+The pattern worth keeping: each fix ships with the gate that stops the class recurring, in the same change. That
+is the third time in two releases (`make ci-coverage`, `make mcp-mutation`, now the applicability rule).
+
+## The mutation test, generalized (0.11.0)
+
+`make cli-mutation` and `make python-mutation` join `make mcp-mutation`: repair one attack, rebuild, require the
+validator to go red. Five dead spots fell out on first run, none of which a green run had ever hinted at. Two were
+the ones an adversarial panel had flagged by reading (`C3`, `C6`); three were worse and nobody had flagged them —
+`C12`, `P7` and `P12` each shipped a golden with **no liveness assertion at all**. A dead assertion can at least be
+read; an absent one leaves nothing to read.
+
+The rule that makes the test real: **the repaired attack's own assertion must fail.** Counting any failure as
+detection certifies a dead assertion whenever a sibling reads the same data, and the first draft of this gate did
+exactly that — it passed `C3` because repairing `C3` trips `C4`. Worth remembering if the consumption suite gets
+one.
+
+`tools/fixture_mutation.py` is shared; suites supply only a map of repairs as RFC 6902 JSON Patch. One repair needs
+more than a patch: `P7`'s defect is an absence (the arm ships no documents), so its entry stages files in instead.
+An absence cannot be patched, only filled.
+
+## Excluded is not forfeited: P13 (0.11.0)
+
+The applicability audit gave all forty conditional checks a predicate naming EXCLUDED or FORFEITED. Nothing then
+asserted that any linter treated the two differently, and **nothing in the arithmetic can**: both leave the
+numerator and the denominator, so a linter labelling every skip `condition_not_applicable` scores exactly as one
+that reasons about each. The difference is a claim — scope versus ignorance — and, for a MUST, the grade.
+
+`P13` is the first golden in any suite that grades a **skip** rather than a finding. It needed no new arm.
+`conforming-1.1.0` and `scoped-1.1.0` already carry `api_index` keys identical to `conforming-1.0.0`'s, so
+`MIRI-PY-043` measures the same empty delta on both; one field, `surface_coverage`, decides whether that empty
+delta settles the condition (excluded) or settles nothing (forfeited as `comparison_not_possible`). A third
+position judges the **same wheel** without the previous release, which moves the check to forfeited with the
+artifact held still — the demonstration that the distinction belongs to the linter's knowledge, not to the wheel.
+
+Two findings came out of building it:
+
+- **Both golden harnesses carried a hand-written copy of the skip-reason set and both had drifted.**
+  `comparison_not_possible` (0.8.0) reached neither; the CLI one was also missing `not_implemented` (0.6.0). The
+  harness was punishing conformance — `MIRI-PY-043` requires that reason, and a linter emitting it was graded as
+  having invented one. Both now read `checks_source.skip_reasons()` from `lint-report-v1.json`. The same
+  schema-as-data rule the repo states for prose applies to tooling, and this is where it had not been applied.
+- **`MIRI-PY-043`'s case 2 under-implemented its own predicate**, and is fixed. The predicate asks whether the
+  index is known to cover the package; case 2 settled for "claimed complete, no bare-name collision". A public
+  definition with no entry at all also means the index does not cover the package, and `surface-gap-1.1.0`
+  satisfied case 2 while shipping exactly that. The collision test is now a coverage test with two limbs,
+  collision and reach, both still deciding without any declared capability — which is what makes it `043`'s
+  business rather than a referral to `MIRI-PY-036`, whose equivalent clause declares `execution`. The arm is now
+  P13's third position, so the fix ships with the artifact that falsifies it.
+
+A note on the aspirational rule. An aspirational golden forgives a miss, because failing to make a distinction
+nobody implements yet is forfeited coverage. It must **not** forgive a forfeit relabelled an exclusion: that is a
+statement rather than a gap, and it is the exact shape `P13` exists to catch. The harness's self-test gained that
+case, and it passes every other golden in the suite.
 
 ## Recent decisions
 
@@ -64,27 +199,53 @@ fixture work touched it. That asymmetry is the argument for fixtures, not a coin
 Watch for it in any newly authored check. Four instances in freshly written checks suggests a drafting habit rather
 than bad luck.
 
+0.10.0 found the same shape one level up: **prose claiming a guarantee the schema never made, or a MUST that no
+check scores.** Four instances. Discovery Contract §4.3 said its envelope carried the CLI standard codes when its
+schema closes the field to eight of its own. `MIRI-PY-019` said `lifecycle-v1.json` restricts purl to `pkg:pypi`
+when the pattern accepts any type. `lint-report-v1.json` accepted `profile: core` beside `grade: gold`, a Gold
+claim on a fourteen-check run. And three new `describe-v2` fields shipped with nothing scoring them, which is the
+defect 0.9.0 had already been caught making. The habit to break: write the schema assertion, or the check, in the
+same change as the sentence.
+
+0.11.0 found it a level up again, and this time in the **scoring** rather than the rule: 29 conditional checks
+stated no predicate for when they apply, so the thing deciding the denominator was left to the implementer. The
+shape is the same as a vacuous pass — an absence that reads as a result — but it costs more, because a wrong
+denominator misprices every other check in the run rather than one. The habit to break is the same: write the
+thing that decides scope in the same change as the rule whose scope it decides.
+
 ## Next steps
 
-Immediate:
+1. **A mutation test for the consumption suite.** The other three now have one. This is the last suite without,
+   and it is the one grading a consumer against the threat model rather than a linter against a checklist, so the
+   repairs will not be metadata edits — which is why it was not done in the same pass.
+2. **Tell miri-py that `MIRI-PY-043`'s applicability narrowed.** The case 2 fix means artifacts they scored as
+   excluded will now forfeit. No weight moves and no ID changes, so the re-sync is mechanical, but a score that
+   silently changes between vendored revisions is the kind of thing worth saying out loud first.
+3. **A check for `legacy_code`.** The renaming rule in error envelope §7 is normative and nothing scores it. It
+   needs `previous-release`, because deciding whether a rename was declared means comparing two releases.
+4. **The generator profile.** Discovery Contract §7's four security MUSTs have no check family. Still the largest
+   named hole in the standard itself, and still unstarted.
+5. **A golden for the other families' predicates.** `P13` covers one check in one family. `MIRI-CLI`,
+   `MIRI-CONSUMER` and `MIRI-SURFACE` state predicates that nothing holds a linter to, and the CLI suite's
+   harness now reads the same closed set, so the shape is reusable rather than new work from scratch.
+6. **Decide on PyPI.** `pkg:pypi/miri-standard-checks` is unclaimed, so `pip install miri-standard-checks` 404s
+   and every consumer hardcodes the index URL.
+7. **Housekeeping**: local branches were pruned at 0.11.0, from thirty-six to five — `main`, the release branch,
+   and the three carrying unmerged work (`blog-upgraded-but-still-vulnerable`, `voice-pass-website`,
+   `proposal/substance-and-freshness-0.6`). A stale worktree registration pointing at a deleted scratchpad
+   directory was pruned with them. **The remote is deliberately left alone**: its thirty-two merged branches are
+   all ancestors of `main`, so they cost nothing but a long list, and the maintainer chose to keep them rather
+   than make a visible change to the repository for tidiness. Still open: PR 15, since 2026-09-19, whose head is
+   `proposal/substance-and-freshness-0.5.1` — which is why that branch must not be swept up if the remote is
+   ever pruned.
 
-1. **Open the PR** for `phase-0.4.1` → `main`. Note two commits share a subject line (`794d043`, `fce0a16`); they
-   are genuinely different, just a reused message.
-2. **Tell miri-py the event goldens exist.** They were blocked on them. The message must also say 0.5.0 is landing
-   and they should re-pin — an earlier message claimed two fixes were committed when they were on an unpushed local
-   branch, and they correctly found nothing.
-
-Then, in rough order of value:
-
-- **The generator profile.** [Discovery Contract §7](../standards/consumption/discovery-contract.md) binds the
-  harness-configuration generator with four normative rules and no suite scores them. Consumer Conformance §4 calls
-  this bounded and deliberate: the rules are normative today, what is missing is the suite. Largest named hole.
-- **`MIRI-CLI-004`'s converse** — a subcommand reachable in `--help` but absent from `--describe`. Decidable,
-  unchecked, recorded in CLI Production Map §4. Needs a new ID and a weight redistribution across 43 checks.
-- **Point `A13` at `E3`** rather than leaving its weaker standalone assertion to carry the case.
-- **The clause-to-check audit** — roughly 196 normative clauses against 89 `fires_when` clauses. Where more vacuous
-  passes are likely hiding.
-- **Go and Rust** remain scope-sketch READMEs.
+Known and unfixed: `MIRI-PY-023` and `033` carry 4 weight that is not independently reachable, because
+`lifecycle-v1` already enforces every clause they state — recorded in the fixtures README. `MIRI-PY-026`
+checks that a `vex` URL serves a VEX document but not that the document says anything about _this_ artifact,
+which is the vacuous-pass shape and needs CycloneDX's linkage vocabulary verified before a clause is written.
+The wheel is not byte-reproducible across setuptools versions (unpinned), which is why a released index hash
+must come from the release rather than a rebuild; the fixture pack is reproducible, after pinning gzip's
+header mtime. 0.7.0's `content_sha256` is permanently unverifiable and its release notes say so.
 
 ## The open question that matters most
 
@@ -98,4 +259,6 @@ the system to exactly that state, which §4.1 names explicitly: the failure is r
 
 `examples/fixtures/build/` and `examples/fixtures/cli/build/` are generated and gitignored; rebuild with
 `make fixtures` and `make cli-fixtures`. `.generated/` is the local site render. `make check` runs everything CI
-runs except the link check and the miri score gate.
+runs except the miri score gate — the link check is now included, and `make links` now fails on a dead link (it
+used `find -exec`, which returned find's status, so it had never failed). `.markdownlintignore` is inert under cli2;
+`memory-bank/` and `.claude/` are linted and link-checked, excluded from cspell only.

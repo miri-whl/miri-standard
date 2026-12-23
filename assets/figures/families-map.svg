@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 362" width="720" height="362" role="img"
+     aria-label="Each artifact a project ships and the family that judges it. A discovery server is the one artifact judged twice, by MIRI-SURFACE for what it answers and MIRI-MCP for how it behaves.">
+  <style>
+    .s     { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#424141 }
+    .hd    { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#232322; font-weight:600 }
+    .eyebrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:10px; fill:#808180; letter-spacing:.09em }
+    .verb  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68 }
+    .note  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68; font-style:italic }
+    .warn  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#9E2E24 }
+    .chip  { fill:#F5EFD5; stroke:#D1CBBB }
+    .chipt { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#5E5016; font-weight:600 }
+    .ids   { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#808180 }
+    .mono  { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#6B6A68 }
+    .rule  { stroke:#D1CBBB; stroke-width:1 }
+    .wire  { stroke:#A7A49B; stroke-width:1; fill:none }
+    .dot   { fill:#F5EFD5; stroke:#8A7420; stroke-width:1 }
+    .arrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#A7A49B }
+  </style>
+  <text class="eyebrow" x="0" y="16">WHAT A PROJECT SHIPS</text>
+  <text class="eyebrow" x="340" y="16">WHICH FAMILY JUDGES IT</text>
+  <line class="rule" x1="0" y1="28" x2="720" y2="28"/>
+  <text class="s" x="272" y="62" text-anchor="end">a built Python wheel</text>
+  <path class="wire" d="M284 58 H332"/>
+  <rect class="chip" x="340" y="48" width="67" height="20" rx="2"/>
+  <text class="chipt" x="348" y="62">MIRI-PY</text>
+  <text class="verb" x="419" y="63">reads the file</text>
+  <text class="ids" x="712" y="63" text-anchor="end">43 checks</text>
+  <text class="s" x="272" y="112" text-anchor="end">a command-line program</text>
+  <path class="wire" d="M284 108 H332"/>
+  <rect class="chip" x="340" y="98" width="74" height="20" rx="2"/>
+  <text class="chipt" x="348" y="112">MIRI-CLI</text>
+  <text class="verb" x="426" y="113">runs the program</text>
+  <text class="ids" x="712" y="113" text-anchor="end">43 checks</text>
+  <text class="s" x="272" y="162" text-anchor="end">an MCP server</text>
+  <path class="wire" d="M284 158 H332"/>
+  <rect class="chip" x="340" y="148" width="74" height="20" rx="2"/>
+  <text class="chipt" x="348" y="162">MIRI-MCP</text>
+  <text class="verb" x="426" y="163">drives the server</text>
+  <text class="ids" x="712" y="163" text-anchor="end">11 checks</text>
+  <text class="s" x="272" y="203" text-anchor="end">a server answering</text>
+  <text class="s" x="272" y="221" text-anchor="end">the Discovery Contract</text>
+  <path class="wire" d="M284 208 H332"/>
+  <rect class="chip" x="340" y="198" width="103" height="20" rx="2"/>
+  <text class="chipt" x="348" y="212">MIRI-SURFACE</text>
+  <text class="verb" x="455" y="213">asks the operations</text>
+  <text class="ids" x="712" y="213" text-anchor="end">18 checks</text>
+  <path class="wire" d="M284 258 H332"/>
+  <rect class="chip" x="340" y="248" width="74" height="20" rx="2"/>
+  <text class="chipt" x="348" y="262">MIRI-MCP</text>
+  <text class="verb" x="426" y="263">also, for how it behaves</text>
+  <text class="ids" x="712" y="263" text-anchor="end">11 checks</text>
+  <text class="s" x="272" y="303" text-anchor="end">a program that reads</text>
+  <text class="s" x="272" y="321" text-anchor="end">metadata for an agent</text>
+  <path class="wire" d="M284 308 H332"/>
+  <rect class="chip" x="340" y="298" width="110" height="20" rx="2"/>
+  <text class="chipt" x="348" y="312">MIRI-CONSUMER</text>
+  <text class="verb" x="462" y="313">drives the reader</text>
+  <text class="ids" x="712" y="313" text-anchor="end">18 checks</text>
+  <path class="wire" d="M284 208 V258"/>
+</svg>

@@ -1,0 +1,65 @@
+# MIRI-MCP-001 — generated with the checklist table; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-MCP-001
+name: Tool annotations declared
+target: mcp-server
+status: active
+added_in: 0.1-draft
+level: MUST
+category: Tool Declarations
+weight: 10
+conditional: false
+severity:
+  default: HIGH
+  violation_unit: each tool missing one or more of the four annotations
+  population_unit: all tools the server lists
+short_description: Every listed tool declares `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`
+long_description: >-
+  An agent reads a tool's annotations before it calls the tool, and routes on them: whether to confirm first,
+  whether a retry is safe, whether the call leaves the machine. This check verifies that all four are declared on
+  every tool the server lists, rather than omitted and left to a consumer's default.
+rationale: >-
+  An omitted annotation is not a neutral value, and treating it as one is where the harm starts. A consumer cannot
+  tell a tool whose author considered the question and answered `false` from a tool whose author never considered
+  it, and those two call for different handling: the first can be acted on, the second is unknown and needs a
+  human. A harness that defaults an absent `destructiveHint` to `false` will invoke a deleting tool with
+  ordinary-write caution; one that defaults it to `true` will stop and ask on every call and be turned off for
+  being noisy. The standard already states this rule for `truncated` and `matched` in the Discovery Contract, and
+  for `uses_model` in the CLI describe document. This applies it to the declaration an agent reads earliest.
+fires_when:
+- A tool returned by `tools/list` omits `readOnlyHint`, `destructiveHint`, `idempotentHint` or `openWorldHint`
+- 'A tool that can destroy data in something it drives - an application under test, a running service - answers
+  `destructiveHint` false because the workspace is untouched. The hint is scoped to the tool''s ENVIRONMENT,
+  which is the base protocol''s own word, not to a directory'
+- A tool carries an `annotations` object that is present but empty, or that names only some of the four
+- An annotation is present with a non-boolean value, so a consumer branching on it cannot
+remediation:
+- Add all four annotations to every tool's definition, answering each one rather than copying a neighbor's
+- 'Decide `readOnlyHint` from what the tool does to the workspace, not from its name: a tool called `inspect` that
+  executes project code is not read-only (MCP Conformance §3.3)'
+- Where the product also ships a command line, derive both the annotations and the describe marks from one source,
+  so the two cannot drift (MIRI-MCP-002)
+examples:
+  violation: |
+    tools/list:
+    {"name": "build_project", "description": "Build the project",
+     "annotations": {"readOnlyHint": false}}
+
+    Three of the four are absent. A harness cannot tell whether the author decided `build_project` is
+    non-destructive or never asked, and both readings are defensible from this document.
+  compliant: |
+    tools/list:
+    {"name": "build_project", "description": "Build the project",
+     "annotations": {"readOnlyHint": false, "destructiveHint": true,
+                     "idempotentHint": false, "openWorldHint": false}}
+suggested_fix: Declare all four MCP tool annotations on every tool the server lists.
+references:
+- title: MCP Conformance §3.1
+  url: mcp-conformance.md
+  type: spec
+- title: 'Model Context Protocol: Tools'
+  url: https://modelcontextprotocol.io/specification/2025-06-18/server/tools
+  type: external
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/mcp/checks/MIRI-MCP-001.yaml
+  html: https://miri-whl.github.io/checks/mcp/MIRI-MCP-001.html

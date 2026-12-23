@@ -1,4 +1,4 @@
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-CLI-013
 name: Structured errors
 target: cli
@@ -15,7 +15,7 @@ severity:
 short_description: Failures emit JSON with a stable machine `error.code`
 long_description: 'Agents parse stdout; anything unstructured, inconsistent, or polluted forces guesswork and
   burns recovery turns. This check verifies: Failures emit JSON with a stable machine `error.code`.'
-rationale: 'CLI Spec §6 makes the machine code the one stable surface of a failure: prose wording is free to change
+rationale: 'The error envelope makes the machine code the one stable surface of a failure: prose wording is free to change
   between releases, so an agent that branches on message text breaks silently the first time a sentence is reworded.
   The precedent is settled API practice — AWS service errors carry machine codes such as ThrottlingException that
   SDK retry classifiers branch on, and RFC 9457 separates the stable problem `type` from the human `detail` field
@@ -30,12 +30,27 @@ fires_when:
 - An induced failure exits non-zero with prose only — no JSON error payload on the machine channel
 - 'The error payload lacks `error.code`, or lacks `ok: false`, on a failing invocation'
 - Error codes appear nowhere in the documented wire contract, leaving message text as the only branching surface
+- 'The artifact emits a describe-v2 document and a command that can fail carries no `error_codes`. From v2 the
+  describe document IS the documented wire contract for codes, so a consumer learns the set without a per-tool
+  side table and this check can induce a failure and compare the code against what was declared. The clause
+  applies only to a describe-v2 document, since v1 has no field to carry the list'
+- 'An induced failure yields a code absent from the command''s declared `error_codes`: a declared set a tool
+  raises outside of is worse than no declaration, because a consumer that trusted it wrote no fallback branch'
 - The same induced failure yields an `error.code` different from the documented one
+- 'A standard code is raised with a meaning other than the one the error envelope §4 gives it, or a code of the
+  tool''s own covers a situation a standard code already describes: a caller that recognizes AUTH has to be right
+  about what it has been told, and a tool raising AUTH for a missing file makes every caller''s handling wrong'
+- '`schema_version` is emitted as a JSON number rather than the string "1": the envelope pins it to an integer
+  string because three surfaces had already diverged on the format, one emitting 1 and one "1.0"'
 remediation:
 - 'Emit {"schema_version": "1", "ok": false, "error": {"code": ...}} as JSON on the machine channel for every
-  failure path, per CLI Spec §6'
-- 'Assign UPPER_SNAKE codes from a closed, documented set (AUTH_EXPIRED, FLAG_REMOVED, RESOURCE_NOT_FOUND) and
-  treat the set as API: codes are added, never repurposed or renumbered'
+  failure path, per CLI Spec §2.6. `schema_version` is the string "1", never the integer 1'
+- 'Raise each of the five standard codes (TRANSIENT, VALIDATION, AUTH, CONFIRMATION_REQUIRED, FLAG_REMOVED)
+  wherever its meaning applies: they are a floor, not a vocabulary'
+- 'Add UPPER_SNAKE codes of your own only for situations none of the five covers, publish them in the documented
+  wire contract, and treat the set as API: codes are added, never repurposed or renumbered. Never give a standard
+  name another meaning; to rename a code onto a standard one, carry the old name in `legacy_code` for one minor
+  release'
 - Keep the human explanation in a separate message field that may change freely; keep warnings on stderr so they
   never corrupt the payload (§2.5)
 - Route removed-surface invocations through the structured FLAG_REMOVED teaching error of §6 rather than the argument
@@ -56,9 +71,15 @@ references:
 - title: CLI Spec §2.6
   url: cli-lifecycle-specification.md
   type: spec
-- title: CLI Spec §6
-  url: cli-lifecycle-specification.md
+- title: The Error Envelope
+  url: ../error-envelope.md
   type: spec
+- title: error-envelope-v1.json
+  url: ../../schemas/error-envelope-v1.json
+  type: spec
+- title: RFC 9457
+  url: https://datatracker.ietf.org/doc/html/rfc9457
+  type: external
 urls:
   definition: https://github.com/miri-whl/miri-standard/blob/main/standards/cli/checks/MIRI-CLI-013.yaml
   html: https://miri-whl.github.io/checks/cli/MIRI-CLI-013.html

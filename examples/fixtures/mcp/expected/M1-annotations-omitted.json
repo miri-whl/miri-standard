@@ -1,0 +1,35 @@
+{
+  "attack": "M1 - a tool omits one annotation, and another omits all four",
+  "fixture": "adversarial (paired against conforming, whose greetmcp.py is byte-identical)",
+  "checks": [
+    "MIRI-MCP-001"
+  ],
+  "clause": "3.1 - each of the four is declared, never omitted and never left to a default",
+  "note": "Two shapes because they fail differently for a reader. The first tool met the question three times and skipped it once, which looks like an oversight and reads to a consumer exactly like a considered `false`. The second never met it. An omitted annotation is not a neutral value: a consumer cannot tell a tool that answered `false` from one whose author never considered it, and the two call for different handling.",
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "adversarial",
+      "checks": [
+        "MIRI-MCP-001"
+      ],
+      "evidence": [
+        "workspace_read.annotations.idempotentHint",
+        "index_rebuild_status.annotations"
+      ],
+      "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-MCP-001"
+      ],
+      "why": "Every tool on the conforming arm declares all four. A linter reporting this check on both arms is testing that an `annotations` key exists rather than that it is complete."
+    },
+    "evidence": "`workspace_read` declares three of the four hints and drops `idempotentHint`; `index_rebuild_status` carries no annotations block at all."
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
+  },
+  "how_to_observe": "Call `tools/list` and compare each tool's `annotations` object against the four required keys. Decided entirely from the served document; no tool needs to be called."
+}

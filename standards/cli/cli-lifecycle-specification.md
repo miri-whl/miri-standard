@@ -1,6 +1,6 @@
 # Miri Standard: CLI Lifecycle and Vulnerability Signaling
 
-*Specification Version: 0.2-draft*
+*Specification Version: 0.4-draft*
 *Status: Draft*
 *Created: 2026*
 
@@ -74,8 +74,9 @@ All output defined here is JSON on **stdout** with exit code 0 on success. Depre
 
 ### 2.6 Structured Error Envelope
 
-When a command fails, its machine channel (stdout, per §2.5) MUST emit a single JSON object carrying a top-level
-`schema_version` and an `error` object:
+When a command fails, its machine channel (stdout, per §2.5) MUST emit the Miri error envelope: a single JSON
+object carrying a top-level `schema_version`, `ok: false`, and an `error` object with a machine `code` and a
+`retryable` boolean.
 
 ```json
 {
@@ -89,33 +90,21 @@ When a command fails, its machine channel (stdout, per §2.5) MUST emit a single
 }
 ```
 
-`error.retryable` states whether re-running the **identical** invocation may later succeed. It is `true` only for
-transient failures (network error, timeout, rate limit) — never for failures that require the caller to change the
-command or the environment first. Agents branch on this field, so a wrong value causes either blind retry loops or
-premature give-up.
+The envelope, the five standard codes, the rule that a defined code carries an obligation to raise it, and how a
+tool adds or renames a code are defined in [The Error Envelope](../error-envelope.md) and validated by
+[`error-envelope-v1.json`](../../schemas/error-envelope-v1.json). That document is shared: the Discovery Contract
+reuses the same envelope for a surface that has no command line, which is why the definition no longer sits here.
+This envelope is the canonical error format referenced by the error-handling checks.
 
-Standard error codes:
+Three things are specific to a command line:
 
-| `code` | `retryable` | Meaning |
-| --- | --- | --- |
-| `TRANSIENT` | `true` | Network error, timeout, or rate limit; the same call may succeed later |
-| `VALIDATION` | `false` | Malformed or invalid arguments; the caller must fix the input |
-| `AUTH` | `false` | Missing or rejected credentials; the caller must authenticate |
-| `CONFIRMATION_REQUIRED` | `false` | A destructive action needs `--force`/`--yes`; the caller must add it |
-| `FLAG_REMOVED` | `false` | The flag or subcommand was removed; the caller must use its replacement (§6) |
-
-**A defined code carries an obligation to raise it.** A CLI MUST answer a malformed or invalid argument with this
-envelope and `VALIDATION` — never by accepting the value and reporting success. The rule is stated because a code
-table alone does not create one: a tool that silently coerces an unparseable `--since` into "everything" satisfies
-every clause about the *shape* of its errors by never producing one, and its caller receives a complete history it
-believes to be a delta. Where an argument has a documented type — a version, a path, an enumerated value — a value
-outside that type is invalid input, and the machine channel must say so rather than guess. A tool that deliberately
-accepts a lenient form MUST document it as valid, which converts the silence into a contract.
-
-Code-specific fields (e.g. `flag` and `removed_in` for `FLAG_REMOVED`) are added alongside these. This envelope is the
-canonical error format referenced by the error-handling checks. `schema_version` is the ecosystem convention for the
-wire-schema version of *any* machine-readable JSON document these tools emit — including linter reports and other
-tooling output — so no document substitutes a per-format alias such as `report_version`.
+- **The exit code.** A failure exits non-zero. A tool that writes the envelope and exits 0 has told a shell script
+  it succeeded, and a caller that checks only the status never reads the object.
+- **`FLAG_REMOVED` carries `flag` and `removed_in`**, naming the removed surface and the version that removed it,
+  so a caller is told what to change rather than only that something is gone (§6).
+- **`suggestions` is permitted**, because a command line describes its own invocation. A Miri artifact that
+  answers *about* something else carries no free text at all; [The Error Envelope §2](../error-envelope.md)
+  gives the reason.
 
 ## 3. Self-Identification
 
@@ -336,8 +325,8 @@ The `lifecycle` block deliberately mirrors the converged deprecation shape of th
 carries a citation trail rather than being invented here:
 
 - `deprecated_since` / `removed_in` are the CLI equivalent of the two-phase HTTP lifecycle: the `Deprecation` header
-  field ([RFC 9745](https://www.rfc-editor.org/info/rfc9745/)) marking the start, the `Sunset` header ([RFC
-  8594](https://www.rfc-editor.org/info/rfc8594/)) marking end-of-life, with `migration` playing RFC 9745's deprecation
+  field ([RFC 9745](https://datatracker.ietf.org/doc/html/rfc9745)) marking the start, the `Sunset` header ([RFC
+  8594](https://datatracker.ietf.org/doc/html/rfc8594)) marking end-of-life, with `migration` playing RFC 9745's deprecation
   link relation.
 - `replacement` plus a human-readable reason follows Python's [PEP 702](https://peps.python.org/pep-0702/) `@deprecated`
   decorator, GraphQL's `@deprecated(reason:)` directive, Java's `@Deprecated(since, forRemoval)`, and Rust's
@@ -387,6 +376,14 @@ false):
   conformant consumer MUST obtain confirmation, or match a pre-approved policy, before acting on a `destructive: true`
   surface — it MUST NOT auto-invoke it on the metadata's say-so. This mirrors the `CONFIRMATION_REQUIRED` error posture
   (§2.6). Verified by **MIRI-CLI-040**.
+
+  **Untrusted code includes the project's own build or setup code.** A command that executes `setup.py`, invokes a
+  build backend hook, or runs a test suite is running code the tool did not write, chosen by whichever directory
+  the tool was pointed at. The clarification is here because a real tool was found marked read-only while its
+  packaging step executed the target project's `setup.py`: its author read "untrusted" as meaning code arriving
+  from somewhere else, and a project on local disk did not feel like somewhere else. For this marker the test is
+  not where the code came from but who wrote it. A command that only parses, reads, or statically inspects those
+  same files is not destructive, which is the distinction the marker exists to let a consumer act on.
 - **`mutating`** — `true` when the command writes or changes state rather than reading only. It lets a consumer
   separate safe read-only introspection from state-changing operations without parsing help prose. Verified by
   **MIRI-CLI-041**.
@@ -418,6 +415,31 @@ a conforming implementation. They are structured fields, not free text: a marker
 
 The vocabulary follows the Agent-First CLI convention of machine-legible side-effect declaration (landscape §2.1, P16);
 Miri makes it normative and mechanically checkable.
+
+### 6.5 Model Use, Reach, and Error Codes (Normative)
+
+Three further per-command declarations ship with `describe-v2`
+([`describe-v2.json`](../../schemas/describe-v2.json)). `cli-describe-v1.json` closes its command and flag objects
+with `additionalProperties: false`, so there was no way to add them without a new version; v1 stays published and
+frozen, and a tool moves by changing its `$schema` and emitting `schema_version` `"2"`.
+
+- **`uses_model`** — `true` when running the command calls a language model. A consumer can then keep model calls
+  out of anything that must be deterministic, and a judge can tell a tool that reasons from a tool that computes.
+  A tool that calls no model SHOULD declare `false` on every command rather than omit the field. An omission
+  cannot be told apart from a tool that never considered the question, which is the reason the Discovery
+  Contract's §4.1 requires `truncated` and `matched` to be present rather than omitted as a shorthand for false.
+- **`open_world`** — `true` when the command reaches the network or any service outside the local machine.
+  Available per flag as well, for a command that is local until a flag sends it out. It is the counterpart of
+  MCP's `openWorldHint`, so a check can compare a server's tool annotations against the same tool's command-line
+  description and report a disagreement rather than trusting whichever it read first.
+- **`error_codes`** — the codes the command can raise. A consumer learns the set without a per-tool side table,
+  and a check can induce a failure and confirm the code against what was declared. The codes are governed by
+  [The Error Envelope](../error-envelope.md): the five standard codes are a floor, a tool adds its own for what
+  they do not cover, and a code that narrows a standard one is declared with the `refines` form so a consumer
+  that does not recognize it falls back to the parent.
+
+The same document declares these for an MCP server, served from the reserved `miri_describe` tool
+([Discovery Contract §6.4](../consumption/discovery-contract.md)). A server does not get a second mechanism.
 
 ## 7. Open Source CLIs
 
@@ -511,8 +533,8 @@ A conformance test suite is a planned deliverable alongside the introspection sc
 - OWASP CLE (Common Lifecycle Enumeration) — <https://owasp.org/www-project-common-lifecycle-enumeration/>
 - endoflife.date — <https://endoflife.date/>
 - OpenVEX — <https://github.com/openvex/spec>
-- RFC 9745 — The Deprecation HTTP Response Header Field — <https://www.rfc-editor.org/info/rfc9745/>
-- RFC 8594 — The Sunset HTTP Header Field — <https://www.rfc-editor.org/info/rfc8594/>
+- RFC 9745 — The Deprecation HTTP Response Header Field — <https://datatracker.ietf.org/doc/html/rfc9745>
+- RFC 8594 — The Sunset HTTP Header Field — <https://datatracker.ietf.org/doc/html/rfc8594>
 - PEP 702 — Marking deprecations using the type system — <https://peps.python.org/pep-0702/>
 - Kubernetes deprecation policy (CLI elements) — <https://kubernetes.io/docs/reference/using-api/deprecation-policy/>
 - The `kubectl get --export` removal case study — <https://www.infoq.com/articles/ai-agent-cli/>

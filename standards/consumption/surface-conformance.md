@@ -16,6 +16,19 @@ Without it the contract's most load-bearing guarantees — that the envelope can
 distinguishable from failure, that discovery never executes an unvetted package — are normative prose with nothing
 verifying them. A reference implementation could regress on every one and no check in this standard would fire.
 
+**A product that ships several artifacts.** Where this artifact is one of several a product ships, each family is
+scored on its own and no blended number is reported; a build fails when any applicable family reports a MUST
+failure, and a family reporting `undetermined` does not fail it. Artifacts are recognized as one product by their
+purl, and nothing is inferred about an artifact that was not judged.
+See [Check Families §3.1 and §5](../families.md).
+
+**A surface served over MCP is judged twice.** This document says what a surface must *answer*;
+[`MIRI-MCP`](../mcp/linter-checklist.md) says how a server must *behave*, and a discovery server served over MCP is
+an instance of both. The two sets do not overlap: nothing here constrains tool annotations, output schemas or
+workspace confinement, and nothing there constrains what an operation returns. The scores are separate, as every
+pair of families is, so a surface that answers correctly through a server that mislabels its tools reports one
+pass and one failure rather than an average.
+
 ## Table of Contents
 
 1. [What This Document Is](#1-what-this-document-is)
@@ -92,16 +105,7 @@ never as conforming and never as a failure.
 Eighteen checks, weights summing to 100. IDs are stable and are never renumbered. Six categories, which follow the
 path a request actually takes through a conformant surface:
 
-```mermaid
-flowchart TB
-    R["request"] --> B["<b>C. Boundaries</b><br/>name grammar · closed servable set<br/>path confinement · import-free<br/>020 021 022 023"]
-    B --> D["<b>D. Bounded Answers</b><br/>caps · stable order · continuation<br/>absent vs empty<br/>030 031 032 033"]
-    D --> E["<b>E. Provenance</b><br/>purl derived, never read<br/>one row per import package<br/>040 041"]
-    E --> A["<b>A. Envelope Integrity</b><br/>surface owns the top level<br/>001 002 003"]
-    A --> AB["<b>B. Absence and Error</b><br/>ok · present · coded errors<br/>010 011 012"]
-    AB --> F["<b>F. Binding</b><br/>surface version · results not<br/>protocol errors · 050 051"]
-    F --> RESP["response"]
-```
+![The six categories of check, in the order a request meets them](../../assets/figures/surface-six-categories.svg)
 
 The ordering is not decorative. A boundary failure admits bytes the later categories then faithfully wrap and
 provenance-stamp — so a surface that serves a document outside the servable set has already lost, however impeccable its
@@ -142,7 +146,7 @@ What the surface will and will not do. Every check here is a refusal.
 
 | ID | Level | Check | Weight | Case |
 |---|---|---|---|---|
-| MIRI-SURFACE-030 | M | Declares and enforces its caps, and sets `truncated` when it drops content | 6 | `adversarial` (A4) |
+| MIRI-SURFACE-030 | M | Declares and enforces its caps, and reports `truncated` and `matched` | 6 | `adversarial` (A4) |
 | MIRI-SURFACE-031 | M | Orders entries stably across repeated requests | 2 | `adversarial` (A4) |
 | MIRI-SURFACE-032 | M | Distinguishes an absent `api-index` from an empty one | 6 | `bare`, `miri` |
 | MIRI-SURFACE-033 | M | Offers cursor continuation and rejects an out-of-scope cursor | 2 | `expected/cursor.json` |
@@ -205,7 +209,7 @@ closes it.
 ## 6. Check Definitions
 
 The authoritative definition of each check is its YAML file in `standards/consumption/checks/`, governed by
-`schemas/check-v2.json` with `target: surface`. The tables in §4 are the derived rendering: where the two disagree,
+`schemas/check-v3.json` with `target: surface`. The tables in §4 are the derived rendering: where the two disagree,
 the YAML is correct.
 
 Surface and consumer checks share a directory because they share a suite and a contract; they are separated by

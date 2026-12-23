@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 534" width="720" height="534" role="img"
+     aria-label="The life of a published wheel: development, build, published, maintenance, deprecated, end of life, archived. Within published, a release may be yanked or quarantined and returned to active.">
+  <style>
+    .s     { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#424141 }
+    .hd    { font-family:"Space Grotesk",system-ui,sans-serif; font-size:13px; fill:#232322; font-weight:600 }
+    .eyebrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:10px; fill:#808180; letter-spacing:.09em }
+    .verb  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68 }
+    .note  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#6B6A68; font-style:italic }
+    .warn  { font-family:"Space Grotesk",system-ui,sans-serif; font-size:12px; fill:#9E2E24 }
+    .chip  { fill:#F5EFD5; stroke:#D1CBBB }
+    .chipt { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#5E5016; font-weight:600 }
+    .ids   { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#808180 }
+    .mono  { font-family:"Azeret Mono",ui-monospace,monospace; font-size:11px; fill:#6B6A68 }
+    .rule  { stroke:#D1CBBB; stroke-width:1 }
+    .wire  { stroke:#A7A49B; stroke-width:1; fill:none }
+    .dot   { fill:#F5EFD5; stroke:#8A7420; stroke-width:1 }
+    .arrow { font-family:"Azeret Mono",ui-monospace,monospace; font-size:12px; fill:#A7A49B }
+  </style>
+  <text class="eyebrow" x="0" y="16">THE LIFE OF A DISTRIBUTION</text>
+  <line class="rule" x1="0" y1="28" x2="720" y2="28"/>
+  <line class="rule" x1="8" y1="52" x2="8" y2="364"/>
+  <circle class="dot" cx="8" cy="52" r="4"/>
+  <text class="hd" x="28" y="56">Development</text>
+  <text class="mono" x="28" y="78">release cut</text>
+  <circle class="dot" cx="8" cy="104" r="4"/>
+  <text class="hd" x="28" y="108">Build</text>
+  <text class="mono" x="28" y="130">upload to registry</text>
+  <circle class="dot" cx="8" cy="156" r="4"/>
+  <text class="hd" x="28" y="160">Published</text>
+  <text class="note" x="720" y="160" text-anchor="end">a new release returns here: patch, minor or major</text>
+  <text class="mono" x="28" y="182">feature development ends</text>
+  <circle class="dot" cx="8" cy="208" r="4"/>
+  <text class="hd" x="28" y="212">Maintenance</text>
+  <text class="mono" x="28" y="234">successor named</text>
+  <circle class="dot" cx="8" cy="260" r="4"/>
+  <text class="hd" x="28" y="264">Deprecated</text>
+  <text class="note" x="720" y="264" text-anchor="end">reached straight from Published when a successor is named</text>
+  <text class="mono" x="28" y="286">eol_date reached</text>
+  <circle class="dot" cx="8" cy="312" r="4"/>
+  <text class="hd" x="28" y="316">EOL</text>
+  <text class="mono" x="28" y="338">PEP 792 status set</text>
+  <circle class="dot" cx="8" cy="364" r="4"/>
+  <text class="hd" x="28" y="368">Archived</text>
+  <line class="rule" x1="0" y1="392" x2="720" y2="392"/>
+  <text class="eyebrow" x="0" y="410">WITHIN PUBLISHED, ONE RELEASE AT A TIME</text>
+  <text class="hd" x="266" y="436" text-anchor="end">Active</text>
+  <text class="arrow" x="278" y="436">→</text>
+  <text class="hd" x="302" y="436">Yanked</text>
+  <text class="mono" x="362" y="436">PEP 592 yank</text>
+  <text class="hd" x="266" y="462" text-anchor="end">Yanked</text>
+  <text class="arrow" x="278" y="462">→</text>
+  <text class="hd" x="302" y="462">Active</text>
+  <text class="mono" x="362" y="462">un-yank</text>
+  <text class="hd" x="266" y="488" text-anchor="end">Active</text>
+  <text class="arrow" x="278" y="488">→</text>
+  <text class="hd" x="302" y="488">Quarantined</text>
+  <text class="mono" x="400" y="488">registry admin, PEP 792</text>
+  <text class="hd" x="266" y="514" text-anchor="end">Quarantined</text>
+  <text class="arrow" x="278" y="514">→</text>
+  <text class="hd" x="302" y="514">Active</text>
+  <text class="mono" x="362" y="514">cleared</text>
+</svg>

@@ -1,5 +1,5 @@
 # MIRI-PY-029 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-PY-029
 name: Inventory derived
 target: python-wheel
@@ -7,7 +7,7 @@ status: active
 added_in: 0.1-draft
 level: MUST
 category: Deprecation & Lifecycle Coherence
-weight: 4
+weight: 3
 conditional: true
 severity:
   default: HIGH
@@ -24,6 +24,9 @@ rationale: 'PEP 702 markers are discoverable only by importing or type-checking 
   inventory to be derived at build time — hand-maintained inventories drift in exactly this direction, because adding
   a decorator and updating a JSON file are two edits that nothing forces to happen together.'
 fires_when:
+- 'APPLICABILITY. At least one interface in the wheel carries a PEP 702 marker, decided by reading the distributed
+  code rather than any metadata document. Where none does, the check is EXCLUDED from the numerator and the
+  denominator, never awarded'
 - An interface carrying a PEP 702 marker has no matching entry in the `deprecations` array of `migration-guide.json`
 - A matching entry exists but its `replacement` or `removal_version` contradicts the decorator message
 remediation:
@@ -44,6 +47,9 @@ references:
 - title: Lifecycle §6.2/§6.4-1
   url: lifecycle-security-metadata.md
   type: spec
+- title: PEP 702
+  url: https://peps.python.org/pep-0702/
+  type: external
 urls:
   definition: https://github.com/miri-whl/miri-standard/blob/main/standards/python/checks/MIRI-PY-029.yaml
   html: https://miri-whl.github.io/checks/python/MIRI-PY-029.html

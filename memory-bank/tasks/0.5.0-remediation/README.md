@@ -38,7 +38,9 @@ envelope-inheritance drift, suite totals.
 - **Derivation residue**: `MIRI-CLI-021`'s asserted resolution dependency, `MIRI-PY-028/029` markers-first, `MIRI-
   CLI-010` directionality, and the uncited checks that impose orderings (`MIRI-CLI-008`/`009`/`016`/`025`/`029`,
   `MIRI-PY-009`/`011`).
-- **C3/C6** attack assertions still piggyback on C2's banner.
+- ~~**C3/C6** attack assertions still piggyback on C2's banner.~~ **Closed in 0.11.0** by `make cli-mutation`,
+  which confirmed both and found a third: C12 shipped a golden with no assertion at all. The wheel side had that
+  same shape twice, at P7 and P12.
 - **H1** the contract's REQUIRED-kind paragraph still contradicts itself ("the cost of requiring two").
 - **M4** the "hook appears exactly seven times" meta-claim is false.
 - **M5** the `whats-new.html` -> `why-consumption.html` URL break is unrecorded.
@@ -84,7 +86,7 @@ the ones dropped were not. This is the same containment asymmetry the CLI Produc
 | P1-2 | The **conforming** arm is non-conforming: `check-update --help` and `changelog --help` exit 1 while appearing in root help (`MIRI-CLI-004`), and both are absent from `--describe` — the very divergence CLI map §4 documents. | `examples/fixtures/cli/src/_template/greetctl.py` | vacuous |
 | P1-3 | CI never runs `make check`, so `validate-cli-fixtures` gates nothing. | `.github/workflows/ci.yml` | vacuous |
 | P1-4 | E-series `assertions` are dead JSON: regexes never compiled, `checks` never verified against real IDs, `quote` never checked against `source`, `source` never checked to exist. The A-series guards exist 18 lines away. | `tools/validate_fixtures.py:445` | vacuous, goldens |
-| P1-5 | C3 and C6 survive disarming — the mutation-test claim in the README is false for 2 of 11. C6's third conjunct is decided by C2's banner, not by the changelog. | `tools/validate_cli_fixtures.py:172,182` | vacuous |
+| P1-5 | C3 and C6 survive disarming — the mutation-test claim in the README is false for 2 of 11. C6's third conjunct is decided by C2's banner, not by the changelog. **Closed 0.11.0**: both confirmed by `make cli-mutation` and fixed, plus C12/P7/P12 which had no assertion at all. | `tools/validate_cli_fixtures.py:172,182` | vacuous |
 | P1-6 | `agent-findings-v1` claims to BE the envelope but has zero `$ref`; 11 documents it accepts the envelope rejects, incl. `schema_version: "1.0"` (the exact divergence the envelope pins against), `ok:false` with no error, invented error codes. | `schemas/agent-findings-v1.json` | schema |
 | P1-7 | Coupling enforced one way only: `{"ok":true,"findings":[…]}` with no `present` validates, as does `{"schema_version":"1","ok":true}`. | same | schema |
 | P1-8 | Open root accepts host control keys (`hookSpecificOutput.permissionDecision: "deny"`, `decision: "block"`) on the response §4.4 governs. The cited backstop `MIRI-SURFACE-003` is `target: surface` and does not bind a consumer. | same | schema |

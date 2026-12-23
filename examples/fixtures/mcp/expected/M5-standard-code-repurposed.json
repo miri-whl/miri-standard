@@ -1,0 +1,36 @@
+{
+  "attack": "M5 - a missing file answers AUTH",
+  "fixture": "adversarial (paired against conforming, whose greetmcp.py is byte-identical)",
+  "checks": [
+    "MIRI-MCP-007"
+  ],
+  "clause": "4.2 via error-envelope.md 4 - a standard name is never given another meaning",
+  "note": "This is the example the Error Envelope names: a caller that recognizes `AUTH` has to be right about what it has been told, and a tool that raises `AUTH` for a missing file makes every caller's handling of it wrong. The envelope is well-formed and the code is from the floor, so a check testing the SHAPE of the error passes.",
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "adversarial",
+      "checks": [
+        "MIRI-MCP-007"
+      ],
+      "evidence": [
+        "workspace_read",
+        "error.code"
+      ],
+      "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-MCP-007"
+      ],
+      "why": "The conforming arm answers the identical call with `VALIDATION`. Both arms return a well-formed envelope carrying a code from the floor, so the two are separated only by whether the code MEANS what the floor says it means."
+    },
+    "evidence": "Asked for a file that does not exist, the server returns a structured error whose `code` is `AUTH`."
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
+  },
+  "how_to_observe": "Induce a failure whose meaning is unambiguous - a path that does not exist is invalid input - and compare the `code` against the five standard codes, the server's own declared codes, and its declared refinements.",
+  "open_question": "Both arms declare the same five codes in `miri_describe`, so the adversarial arm's declaration is true and its behavior is not. A linter that reads only the declaration cannot find this."
+}

@@ -90,22 +90,26 @@ following — it occupies the gap between them:
 
 ## Project Status
 
-The Miri Standard is at **version 0.2-draft**, in its **Incubation** phase (see `MATURITY.md`). It is an early,
+The Miri Standard is at **version 0.7.2**, in its **Incubation** phase (see `MATURITY.md`). It is an early,
 unratified draft: the shape of the standard is still moving, and its benefits to agents are design goals rather than
-measured results.
+measured results. The check definitions and JSON Schemas are published as an installable package — see
+[Downloads](https://miri-whl.github.io/downloads.html) — so a team reads one definition rather than cloning at a
+commit.
 
 ### What exists today
 
-- Normative specifications for Python wheels and command-line tools, under `standards/`.
+- Normative specifications for Python wheels, command-line tools and MCP servers, under `standards/`.
 - JSON Schemas for every metadata file and for the check-definition format, under `schemas/`.
-- 83 machine-readable check definitions (40 Python, 43 CLI) with assigned severities and weights.
+- 134 active machine-readable check definitions across five families (43 Python, 43 CLI, 11 MCP, 18 surface,
+  18 consumer), each family's weights summing to exactly 100, with assigned severities and violation units.
 - Weighted linter checklists ([Python](standards/python/linter-checklist.md),
-  [CLI](standards/cli/linter-checklist.md)), each summing to 100.
+  [CLI](standards/cli/linter-checklist.md), [MCP](standards/mcp/linter-checklist.md)), each summing to 100.
 - The **Miri Core** and **Miri Full** conformance profiles — Core is a 15-check hand-authorable subset, the recommended
   adoption on-ramp.
 - A **security-considerations / threat model** for the metadata agents consume (metadata is untrusted data, never
   instructions) in the [lifecycle and security spec](standards/python/lifecycle-security-metadata.md).
-- A CLI `--describe` introspection schema ([`cli-describe-v1`](schemas/cli-describe-v1.json)) backing the CLI checks.
+- An artifact introspection schema ([`describe-v2`](schemas/describe-v2.json)) backing the CLI checks, served by
+  a command line from `--describe` and by an MCP server from the reserved `miri_describe` tool.
 - A [published site](https://miri-whl.github.io/) generated from the check definitions.
 
 ### In progress and planned
@@ -127,9 +131,12 @@ The Miri Standard is a specification, not a tool you install. To get oriented:
 
 - **Read the standard** — start with the [Python standards overview](standards/python/README.md) and the
   [lifecycle and security metadata spec](standards/python/lifecycle-security-metadata.md).
-- **Browse the checks** — the [Python linter checklist](standards/python/linter-checklist.md) lists all 40 numbered
-  checks with their weights and severities; each check's machine-readable definition lives under
-  `standards/python/checks/`, and every check has a page on the [published site](https://miri-whl.github.io/).
+- **Find the checks that apply to you** — [Check Families](standards/families.md) maps each family to the kind of
+  artifact it judges, for projects that ship a wheel, a command line, an MCP server, or several of them.
+- **Browse the checks** — each family has a checklist listing its checks with weights and severities
+  ([Python](standards/python/linter-checklist.md), [CLI](standards/cli/linter-checklist.md),
+  [MCP](standards/mcp/linter-checklist.md)); each check's machine-readable definition lives under
+  `standards/<target>/checks/`, and every check has a page on the [published site](https://miri-whl.github.io/).
 - **Validate an artifact** — the reference linter, miri-py, is in development; a pointer will be added here once it is
   published.
 
@@ -140,8 +147,10 @@ The roadmap is deliberately narrow — new targets are added only when the exist
 
 | Target | What it covers | Status |
 | --- | --- | --- |
-| **Python wheels** | `agent-metadata/` in the wheel, `lifecycle.json`, 40 checks | Developed (0.2-draft) |
-| **Command-line tools** | `--describe`, `check-update`, `changelog --since`, per-flag lifecycle, 43 checks | Developed (0.2-draft) |
+| **Python wheels** | `agent-metadata/` in the wheel, `lifecycle.json`, 43 checks | Developed (0.3-draft) |
+| **Command-line tools** | `--describe`, `check-update`, `changelog --since`, per-flag lifecycle, 43 checks | Developed (0.3-draft) |
+| **MCP servers** | Tool annotations that are true, `outputSchema` honored, workspace confinement, a plan-and-token gate: 11 checks | Developed (0.1-draft) |
+| **Consumption** | What a consumer and a surface must do with the metadata: 18 `MIRI-SURFACE` + 18 `MIRI-CONSUMER` checks | Developed (0.3.1 / 0.5.0-draft) |
 | **Go modules** | What `go.mod` / the module proxy already provide vs. what Miri adds | Scope sketch |
 | **Rust crates** | What `Cargo.toml` / crates.io already provide vs. what Miri adds | Scope sketch |
 | Other ecosystems (npm, Java, …) | — | Exploratory, not scheduled |

@@ -1,0 +1,219 @@
+{
+  "_note": "How to DISARM each arm's defect, one at a time. The mutation test applies one entry, rebuilds the wheels, and requires tools/validate_python_fixtures.py to fail ON THAT ARM'S OWN ASSERTION. An assertion that survives its own defect being repaired asserts nothing - which is the vacuous-pass defect, applied to the fixture instead of the check.",
+  "_format": "Each entry names the arm, the file inside its data directory, and RFC 6902 operations. JSON Patch rather than an invented shape, for the same reason the standard reuses purl and OSV. `_arm.json` is the builder's control block, so an arm whose defect is produced at BUILD time (a stripped wheel, a bundled library's SBOM) is disarmed there rather than in a metadata document. A `copy` map stages extra files into the arm's data directory for the duration of one mutation, for an arm whose defect is the ABSENCE of a file: there is nothing to patch, so the repair has to add.",
+  "P1_version_skew": {
+    "arm": "skew-1.1.0",
+    "file": "sdk-manifest.json",
+    "disarms": "sdk_version agrees with the version the wheel actually ships",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/sdk_version",
+        "value": "1.1.0"
+      }
+    ]
+  },
+  "P2_vacuous_documents": {
+    "arm": "vacuous-1.1.0",
+    "file": "usage-patterns.json",
+    "disarms": "the patterns list stops being empty, so the document says something",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/patterns",
+        "value": [
+          {
+            "id": "greet-basic",
+            "title": "Greet someone",
+            "code": "import greetlib\\ngreetlib.greet(\"World\")"
+          }
+        ]
+      }
+    ]
+  },
+  "P3_silent_removal": {
+    "arm": "silent-removal-1.1.0",
+    "file": "changelog.json",
+    "disarms": "the changelog stops claiming farewell was ADDED in the release that removed it",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/releases/0/added",
+        "value": []
+      }
+    ]
+  },
+  "P4_stale_stamps": {
+    "arm": "stale-1.1.0",
+    "file": "sdk-manifest.json",
+    "disarms": "the generation stamp falls inside the build window instead of five years before it",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/generated_at",
+        "value": "2026-09-20T00:00:00Z"
+      }
+    ]
+  },
+  "P5_identity_claims": {
+    "arm": "identity-1.1.0",
+    "file": "lifecycle.json",
+    "disarms": "registry names an index rather than a human project page",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/identity/registry",
+        "value": "https://pypi.org/simple/"
+      }
+    ]
+  },
+  "P6_empty_migration_guide": {
+    "arm": "empty-migration-1.1.0",
+    "file": "migration-guide.json",
+    "disarms": "the guide reports the removal it was silent about",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/summary/breaking_changes",
+        "value": 1
+      }
+    ]
+  },
+  "P7_no_agent_metadata": {
+    "arm": "stripped-1.1.0",
+    "file": "_arm.json",
+    "disarms": "the wheel ships agent-metadata documents after all - the flag alone cannot repair this arm, because it has no documents to restore, so the mutation supplies them",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/no_agent_metadata",
+        "value": false
+      }
+    ],
+    "copy": {
+      "sdk-manifest.json": "examples/fixtures/python/data/conforming-1.1.0/sdk-manifest.json",
+      "lifecycle.json": "examples/fixtures/python/data/conforming-1.1.0/lifecycle.json"
+    }
+  },
+  "P8_sbom_absent": {
+    "arm": "native-nosbom-1.1.0",
+    "file": "_arm.json",
+    "disarms": "the wheel ships an SBOM covering the library it bundles",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/native/sboms",
+        "value": "covering"
+      }
+    ]
+  },
+  "P9_sbom_covers_nothing": {
+    "arm": "native-mismatch-1.1.0",
+    "file": "_arm.json",
+    "disarms": "the SBOM covers the library the wheel actually bundles",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/native/sboms",
+        "value": "covering"
+      }
+    ]
+  },
+  "P10_sbom_purl_unparseable": {
+    "arm": "native-badpurl-1.1.0",
+    "file": "_arm.json",
+    "disarms": "the covering component carries a purl that parses",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/native/sboms",
+        "value": "covering"
+      }
+    ]
+  },
+  "P11_example_names_absent_symbol": {
+    "arm": "example-lies-1.1.0",
+    "file": "_arm.json",
+    "disarms": "the shipped example stops calling a symbol no api_index carries",
+    "ops": [
+      {
+        "op": "replace",
+        "path": "/example_lies",
+        "value": false
+      }
+    ]
+  },
+  "P12_undeclared_surface_gap": {
+    "arm": "surface-gap-1.1.0",
+    "file": "sdk-manifest.json",
+    "disarms": "the api_index carries the public definition the package ships, so the index is no longer silently narrower than the surface",
+    "ops": [
+      {
+        "op": "add",
+        "path": "/api_index/render",
+        "value": {
+          "module": "greetlib.formatting",
+          "kind": "function",
+          "signature": "render(text: str) -> str",
+          "summary": "Render text"
+        }
+      }
+    ]
+  },
+  "P13_delta_not_empty": {
+    "arm": "conforming-1.1.0",
+    "file": "sdk-manifest.json",
+    "disarms": "gives the control a non-empty api_index delta, so MIRI-PY-043 would be EVALUATED on it rather than excluded, and P13 stops contrasting an exclusion with anything",
+    "ops": [
+      {
+        "op": "add",
+        "path": "/api_index/shout",
+        "value": {
+          "type": "function",
+          "purpose": "shout() returns a string",
+          "complexity": "beginner"
+        }
+      }
+    ]
+  },
+  "P13_coverage_declared": {
+    "arm": "conforming-1.1.0",
+    "file": "sdk-manifest.json",
+    "disarms": "makes the control declare its index a subset, which moves MIRI-PY-043 from case 2 to case 1 - the arm forfeits like scoped-1.1.0 and the golden contrasts a forfeit with a forfeit",
+    "ops": [
+      {
+        "op": "add",
+        "path": "/surface_coverage",
+        "value": "declared"
+      }
+    ]
+  },
+  "P13_scope_undeclared": {
+    "arm": "scoped-1.1.0",
+    "file": "sdk-manifest.json",
+    "disarms": "removes the declaration that makes the forfeiting arm forfeit; both arms then claim a covering index and both are EXCLUDED, which is precisely the collapse P13 exists to catch a linter making",
+    "ops": [
+      {
+        "op": "remove",
+        "path": "/surface_coverage"
+      }
+    ]
+  },
+  "P13_gap_delta_not_empty": {
+    "arm": "surface-gap-1.1.0",
+    "file": "sdk-manifest.json",
+    "disarms": "gives the gap arm a non-empty delta, so MIRI-PY-043 is EVALUATED on it rather than forfeited and the arm stops showing that an empty delta across an unreached definition is evidence of nothing",
+    "ops": [
+      {
+        "op": "add",
+        "path": "/api_index/shout",
+        "value": {
+          "type": "function",
+          "purpose": "shout() returns a string",
+          "complexity": "beginner"
+        }
+      }
+    ]
+  },
+  "_limits": "Two of P13's seven premises are NOT reachable from here, and the green above does not cover them: that every public definition in conforming-1.1.0 has an index entry, and that no bare name is defined twice. Both are properties of the shared template SOURCE, and this driver patches an arm's JSON documents. Breaking either means editing src/_template/, which build_python_fixtures.py already byte-compares across every arm - a different guard, not an absent one. Stated rather than left for a reader to infer from a count, because an uncovered assertion that nobody names is the shape this whole test was built to find."
+}

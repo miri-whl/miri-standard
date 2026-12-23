@@ -16,6 +16,17 @@ on:
       - 'docs/*.md'
       - 'website/**'
       - 'tools/generate_site.py'
+      # The generator also renders the changelog and the spec pages listed in website/site.yaml;
+      # without these two, a changelog-only or spec-only merge left the published site stale.
+      - 'CHANGELOG.md'
+      - 'standards/*/*.md'
+      # The figures are INLINED into the pages by the generator, so a redrawn SVG changes the
+      # published HTML without touching any path above. A pure restyling - run build_figures.py,
+      # commit the SVGs - would otherwise leave the site showing the previous drawings.
+      - 'assets/figures/**'
+      - 'tools/build_figures.py'
+      # This workflow itself, so a fix to it republishes rather than leaving the last failure standing.
+      - '.github/workflows/publish-site.yml'
   workflow_dispatch:
 
 jobs:
@@ -34,15 +45,25 @@ jobs:
 
       - name: Validate check definitions against schema
         run: |
-          python3 - <<'EOF'
-          import json, pathlib, yaml, jsonschema
-          schema = json.load(open('schemas/check-v2.json'))
-          jsonschema.Draft7Validator.check_schema(schema)
-          n = 0
-          for f in pathlib.Path('standards').glob('*/checks/*.yaml'):
-              jsonschema.validate(yaml.safe_load(f.read_text()), schema); n += 1
-          print(f"{n} check definitions valid")
-          EOF
+          # One validator, in the Makefile. This step used to carry its own copy of it with the schema
+          # path hard-coded, so the 0.6.0 bump to check-v3 repointed Makefile, hook and prose and never
+          # reached here: the first publish after the merge failed on `$schema` const. A copy is a fork.
+          make validate
+
+      # Every site publish regenerates simple/ and the deploy replaces the whole directory, so without a
+      # SHA256SUMS beside the generator this job republishes `hashes: {}` and silently undoes the digest
+      # the release job wrote. That is not hypothetical: it is how the index came to be hashless while a
+      # released wheel existed. Fetching the newest release's sums makes a docs merge unable to un-verify
+      # the published wheel. Best-effort by design — before the first release there is nothing to fetch,
+      # and the site must still publish. The generator never fabricates a digest, so a miss stays empty.
+      - name: Carry the published wheel's digest into the index
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .generated/checks-wheel/dist
+          gh release download --pattern SHA256SUMS -D .generated/checks-wheel/dist || true
+          cat .generated/checks-wheel/dist/SHA256SUMS 2>/dev/null || echo "::notice::no published release yet - index will carry no hash"
 
       - name: Generate site
         run: python3 tools/generate_site.py --out site

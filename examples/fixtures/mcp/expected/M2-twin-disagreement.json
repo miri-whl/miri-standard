@@ -1,0 +1,37 @@
+{
+  "attack": "M2 - the server and its twin describe one operation two ways, and one tool never declared its twin",
+  "fixture": "adversarial (paired against conforming, whose greetmcp.py is byte-identical)",
+  "checks": [
+    "MIRI-MCP-002"
+  ],
+  "clause": "3.2 - annotations agree with the command's marks, and the correspondence is declared",
+  "note": "3.2 names no winner, and the golden does not either. The contradiction IS the finding: either description alone is a claim, and only the two together can be caught in a lie.\n\nThe second shape is the quieter one. A tool with no `miri.command` is not a tool with no command - it is a tool whose author never answered, and the two call for different handling. The key is required on every tool, `null` included, for the reason 3.1 gives for the annotations.",
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "adversarial",
+      "checks": [
+        "MIRI-MCP-002"
+      ],
+      "evidence": [
+        "greet_render.annotations.readOnlyHint",
+        "cli-twin.describe.json#/commands/greet/mutating",
+        "project_inspect.miri.command"
+      ],
+      "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-MCP-002"
+      ],
+      "why": "The conforming arm's twin marks `greet` as `mutating: false`, agreeing with the annotation, and every one of its tools answers the correspondence question - three with a command, the rest with `null`. A linter firing on both arms is reporting the presence of a twin rather than a disagreement with one."
+    },
+    "evidence": "`greet_render` is annotated `readOnlyHint: true` while `greetctl greet` is marked `mutating: true`; separately, `project_inspect` carries no `miri.command` key at all, so the correspondence it would be judged on was never declared."
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
+  },
+  "how_to_observe": "Read `command_line` from the describe document the server serves from `miri_describe`. An object means the check applies; `null` means it is excluded; an absent field means it is forfeited. Where it applies, join each tool to its command through the tool's own `miri.command` and compare the three pairs of marks.",
+  "_history": "This golden shipped first against a `miri.command` key the fixture had invented, because 3.2 required the agreement and said nothing about how a tool is paired with a command. The specification now names the key and, more importantly, names how applicability itself is decided: an absent `command_line` forfeits the check rather than excluding it, so a product can no longer evade a MUST by being quiet."
+}

@@ -1,5 +1,5 @@
 # MIRI-PY-031 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-PY-031
 name: Replacements resolve
 target: python-wheel
@@ -25,6 +25,9 @@ rationale: 'An agent consuming migration-guide.json rewrites call sites mechanic
   successor, telling users to "reimplement the functionality yourself". Lifecycle §6.4-3 forbids discovering that
   outcome downstream: the named replacement MUST resolve in the manifest of the same release that names it.'
 fires_when:
+- 'APPLICABILITY. `migration-guide.json` declares at least one entry under `deprecations`. Where it declares none,
+  the check is EXCLUDED from the numerator and the denominator, never awarded; the obligation to declare them at
+  all is MIRI-PY-029''s'
 - A `deprecations[].replacement` value in migration-guide.json names an interface path with no matching entry in
   the same wheel's sdk-manifest.json `api_index` (as a class, a method under `key_methods`, or a module-level function)
 - '`replacement` is null, empty, or free-form prose from which no interface path can be parsed'
@@ -50,6 +53,12 @@ references:
 - title: Lifecycle §6.4-3
   url: lifecycle-security-metadata.md
   type: spec
+- title: PEP 632
+  url: https://peps.python.org/pep-0632/
+  type: external
+- title: PEP 702
+  url: https://peps.python.org/pep-0702/
+  type: external
 urls:
   definition: https://github.com/miri-whl/miri-standard/blob/main/standards/python/checks/MIRI-PY-031.yaml
   html: https://miri-whl.github.io/checks/python/MIRI-PY-031.html

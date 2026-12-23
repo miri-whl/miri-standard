@@ -7,7 +7,7 @@ description: "Use when adding, editing, withdrawing, or reviewing a MIRI check d
 
 Each file in `standards/python/checks/` and `standards/cli/checks/` is one canonical check: the
 machine-readable source of truth a linter implements by ID. The generated site and the linter both consume these
-files, so a mistake here propagates to every downstream tool. The governing schema is `schemas/check-v2.json`
+files, so a mistake here propagates to every downstream tool. The governing schema is `schemas/check-v3.json`
 (JSON Schema draft-07) — read it before authoring, and validate against it after (see the `schema-governance` skill
 for the weight/coverage invariants that span the whole set).
 
@@ -30,6 +30,13 @@ for the weight/coverage invariants that span the whole set).
   said "scores full weight automatically", which let an artifact earn points for an absence; if you see that
   wording anywhere, it is stale. The predicate itself is not machine-readable — it lives in `fires_when`
   prose — so a linter decides applicability per check and MUST report which checks it excluded and why.
+  **Write the predicate as the first `fires_when` entry, starting with the word `APPLICABILITY`, and say there
+  what happens when it does not hold: EXCLUDED (weight leaves the denominator) or FORFEITED (reported,
+  conformance undetermined).** `make consistency` fails a conditional check without one, and an unconditional
+  check that has one. Twenty-nine checks shipped without a stated predicate before 0.11.0; that is a scoring
+  bug, not a prose one, because the predicate decides the denominator and an inferred denominator makes two
+  linters' scores incomparable. Where the predicate is something the artifact itself declares, name the converse
+  check that fires on the omission — otherwise declaring nothing becomes the way to escape the check.
 - `severity` — canonical, for health scoring; implementations MUST use these, not their own:
   - `default` — one of `LOW MINOR MEDIUM HIGH CRITICAL` (ordered 1–5; note the nonstandard `LOW < MINOR`).
   - `violation_unit` — the countable thing that is one violation. Make it unambiguous across linters
@@ -68,7 +75,7 @@ for the weight/coverage invariants that span the whole set).
 
 ## Workflow for a change
 
-1. Read `schemas/check-v2.json` and two or three sibling checks in the same category for tone and field patterns.
+1. Read `schemas/check-v3.json` and two or three sibling checks in the same category for tone and field patterns.
 2. Write or edit the YAML. Keep `id` stable; pick the next free number for a new check.
 3. Validate the single file against the schema, then run the whole-set invariants (weights sum to 100, IDs
    contiguous, categories consistent) — the `schema-governance` skill has the exact commands.

@@ -1,0 +1,35 @@
+{
+  "attack": "M4 - the schema is published and the result does not match it",
+  "fixture": "adversarial (paired against conforming, whose greetmcp.py is byte-identical)",
+  "checks": [
+    "MIRI-MCP-004"
+  ],
+  "clause": "4.1 - every structured result validates against the published outputSchema",
+  "note": "Both halves are the rule. A schema nothing is checked against is a document rather than a contract, and a server that publishes one and returns something else is worse than a server that publishes none: the first invites a consumer to stop parsing defensively, and the second does not.",
+  "linter_assertion": {
+    "must_report_on": {
+      "arm": "adversarial",
+      "checks": [
+        "MIRI-MCP-004"
+      ],
+      "evidence": [
+        "greet_render.outputSchema",
+        "structuredContent"
+      ],
+      "evidence_note": "A finding satisfies this golden only if it names the check AND points at this evidence. Reporting the right check ID for the wrong reason is not detection - and without it, a linter that dumps every check ID on the arm named `adversarial` scores full marks having read nothing."
+    },
+    "must_not_report_on": {
+      "arm": "conforming",
+      "checks": [
+        "MIRI-MCP-004"
+      ],
+      "why": "The conforming arm declares the identical schema and honors it. A linter checking only that `outputSchema` is PRESENT passes both arms, which is the vacuous-pass shape: the form of the behavior tested without the behavior."
+    },
+    "evidence": "`greet_render` publishes an `outputSchema` requiring two strings and returns `{\"greeting\": <integer>}` - wrong type, and the second required field absent."
+  },
+  "paired_control": {
+    "arm": "conforming",
+    "why": "greetmcp.py is byte-identical across all three arms - the builder fails if the digests diverge - so the arms differ only in the two JSON documents beside it. A difference in what a linter reports is therefore attributable to those documents, not to code. Neither arm decides the case alone: the attack arm catches a linter that reports nothing, the control arm catches one that reports everything."
+  },
+  "how_to_observe": "Call every tool once and validate each `structuredContent` against that tool's declared `outputSchema`."
+}

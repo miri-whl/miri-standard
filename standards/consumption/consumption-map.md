@@ -44,20 +44,7 @@ Each read-step below is labelled with the delivery vehicle that supplies it
 ([Discovery Contract §1](discovery-contract.md)). The label records **what a consumer must possess** to perform the
 step, which is what decides whether the step is skipped:
 
-```mermaid
-flowchart TB
-    C["<b>consumer</b>"]
-    C -->|"needs nothing<br/>but a connection"| S["<b>(S)</b> Served<br/><i>a Discovery Contract operation</i>"]
-    C -->|"needs nothing<br/>but a connection"| SQ["<b>(S?)</b> Served, may be declined<br/><i>a provisional document</i>"]
-    C -->|"needs read access to<br/>site-packages"| F["<b>(F)</b> Filesystem<br/><i>the installed tree</i>"]
-    C -->|"needs to execute<br/>installed code"| X["<b>(X)</b> External<br/><i>e.g. the CLI's --describe</i>"]
-    C -->|"already has it"| W["<b>(C)</b> Consumer workspace<br/><i>the calling project's own source</i>"]
-
-    S --> N["every step a consumer<br/>cannot perform is<br/><b>skipped and reported</b>,<br/>never synthesized"]
-    SQ --> N
-    F --> N
-    X --> N
-```
+![The five vehicles, and what each one costs the consumer](../../assets/figures/consumption-five-vehicles.svg)
 
 A **server-only consumer** — no filesystem, no execution — holds **(S)**, **(S?)** and **(C)**, and neither
 **(F)** nor **(X)**. That is the
@@ -150,7 +137,8 @@ reference tool. It is the prohibitions that keep a consumer honest, and no claus
 
 ## 3. The Task-to-Document Map
 
-Six tasks, each a read-order plus a set of prohibitions. The routing is the substance of this document.
+Six tasks, each a read-order plus a set of prohibitions. The read-order decides which operations a surface-only
+consumer can complete and which it must refuse.
 
 Each task also has a **trigger** — the observable moment at which it becomes actionable. A trigger is what a task
 answers *when*, as a vehicle (§1.1) answers *how* and the read-order answers *what*. The triggers are specified in
@@ -177,33 +165,7 @@ can fire on it and a check can assert it did.
 
 The routing:
 
-```mermaid
-flowchart LR
-    subgraph T["the six tasks"]
-        direction TB
-        t1["3.1 First use"]
-        t2["3.2 Scaffolding"]
-        t3["3.3 Upgrading"]
-        t4["3.4 Diagnosing"]
-        t5["3.5 Security"]
-        t6["3.6 Writing tests"]
-    end
-    subgraph D["what each reads first"]
-        direction TB
-        d1["api-index · usage-patterns"]
-        d2["templates · usage-patterns"]
-        d3["migration-guide · resolve"]
-        d4["patterns · antipatterns"]
-        d5["lifecycle · advisory sources"]
-        d6["test-patterns · api-index"]
-    end
-    t1 --> d1
-    t2 --> d2
-    t3 --> d3
-    t4 --> d4
-    t5 --> d5
-    t6 --> d6
-```
+![The six tasks, and what each reads first](../../assets/figures/consumption-six-tasks.svg)
 
 Every read-step carries a vehicle (§1.1) and every prohibition is a MUST. Where the two disagree — a step whose
 document this consumer cannot reach — the step is skipped and *said* to be skipped; the prohibitions never lapse,
@@ -629,7 +591,7 @@ generator's code — the "an author who builds strictly to the documents writes 
   the fields would mean every future metadata element
   silently arrives unguarded until someone remembers to add it here, which is how this class of bug is normally
   shipped. The paths in 0.3-draft are `api_index`'s `file`,
-  `api-graph` nodes' `file`/`module`, `test-patterns`' `source_file`. These are **publisher-authored strings**, and a
+  `test-patterns`' `source_file`, and `code_index`'s `path`. These are **publisher-authored strings**, and a
   consumer that opens one is acting on untrusted input. Before dereferencing any such pointer a consumer MUST resolve
   it against the package's own root, take the fully resolved path, and confirm the result is a regular file
   **physically inside that root** — rejecting symbolic links, absolute paths, and traversal sequences. A pointer that
@@ -737,8 +699,9 @@ failure:
 
 1. **Element → task.** Every element the standard defines MUST be reachable by at least one read-step in §3, or be
    marked **reserved**. This keeps the standard from accreting elements nothing ever reads. It was applied to
-   `api-graph.json` during review, which survived by being given a defined consumption role (§3.2 step 4); an element
-   that cannot be given one is a removal candidate.
+   `api-graph.json` during review, which survived then by being given a defined consumption role (§3.2 step 4)
+   and was **withdrawn at 0.7.3** when that role turned out to be servable from a published index instead — the
+   rule working as intended, one release later than the first application of it.
 2. **Task → element.** Every task in §3 MUST have at least one element that answers it, and — conversely — **a
    question a developer demonstrably asks, with no element to answer it, is a gap the audit MUST record** as a row
    with no element rather than leaving it invisible.
@@ -756,7 +719,7 @@ outcome, and no clause of this standard depends on them.
 | --- | --- | --- | --- |
 | `sdk-manifest.json` (`api_index` + caller params) | "What exists, where, and what does it take?" | Routing (name → purpose → file) and a starting point for surface verification before writing a call | Agent greps serially, or invents plausible symbols that do not exist |
 | `usage-patterns.json` | "How do calls compose in practice?" | Idiomatic sequences from real examples/tests, complexity-labeled — a matching pattern instead of one derived from signatures. Carries **both halves** of usage guidance: `explanation.*` for what to do, `antipatterns` for the author-declared ways to get it wrong | Calls chained in orders the package never intended; misuse that still type-checks |
-| `api-graph.json` | "What relates to what?" | The map to `api_index`'s phone book: extends/returns/uses edges for reasoning about blast radius and planning multi-file changes without loading all source | Structure discovered file by file — context burned on archaeology, relationships guessed |
+| Code index (`code_index`, *optional*) | "What relates to what, and did it change shape?" | The map to `api_index`'s phone book: extends/returns/uses edges **with signatures**, for reasoning about blast radius and planning multi-file changes without loading all source. Read one symbol at a time through `graph` (Discovery Contract §6) rather than whole, so the saving is real; a consumer without a decoder keeps using `api_index` and loses nothing it had | Structure discovered file by file — context burned on archaeology, relationships guessed. Worse for the half of API change that keeps a name and alters a signature, which a name-keyed index cannot see at all |
 | `lifecycle.json` | "Is this alive, and whom do I ask?" | Decision-time trust: support status, advisory *pointers*, update check — before building on the package | Health assumed; integration against an abandoned or advisory-laden dependency |
 | `migration-guide.json` + deprecation inventory | "What changed, and what replaces what?" | Structured `{surface, removed_in, replacement}` for mechanical cross-reference against the consumer's call sites | Upgrades by prose changelog or trial-and-error; deprecated surfaces linger until removal breaks them |
 | `AGENT_EXAMPLES.json` + `examples/` (quickstart) | "Show me working code" | A runnable learning path (MIRI-PY-015 gates it). **(F) only** — `AGENT_EXAMPLES.json` lives in `.dist-info/` and `examples/` is package source, so neither is servable; `usage-patterns.json` is the served path to working code | Agent learns from snippets that may never have run |

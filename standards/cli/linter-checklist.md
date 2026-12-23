@@ -68,6 +68,25 @@ Deprecation Coherence, awarded for never having deprecated anything, which lifte
 
 The two profiles share one check corpus and one weighting; Core is a named subset, not a separate standard.
 
+**A product that ships several artifacts.** Where this artifact is one of several a product ships, each family is
+scored on its own and no blended number is reported; a build fails when any applicable family reports a MUST
+failure, and a family reporting `undetermined` does not fail it. Artifacts are recognized as one product by their
+purl, and nothing is inferred about an artifact that was not judged.
+See [Check Families §3.1 and §5](../families.md).
+
+A report MUST name the profile it judged. `lint-report-v1.json` requires `scores.profile`, because an omitted
+profile cannot be told apart from a linter that does not implement profiles: a reader cannot tell a Core pass from
+a Full one, and a tool that targets Core gets failed on checks it never claimed.
+
+**A Core-scoped run reports no Bronze/Silver/Gold grade.** The bands above are defined over the Full set, so a
+grade computed over Core would be a different quantity wearing the same name. The schema refuses a report
+carrying both `profile: "core"` and a `grade`. A Core run answers Core-conforming or not, which the conformance
+score and the MUST-failure list already carry.
+
+A report SHOULD also record the `sha256` and `filename` of the bytes it scored. A score is a claim about one
+specific file, and a version string does not identify one: a wheel rebuilt from the same version is a different
+artifact, and without the digest a report cannot be matched back to what was actually judged.
+
 ## The Checks
 
 ### A. Baseline Conventions (12 points)
@@ -99,7 +118,7 @@ The two profiles share one check corpus and one weighting; Core is a named subse
 | # | Level | Check | What it verifies | Reference | Weight |
 |---|---|---|---|---|---|
 | MIRI-CLI-015 | M | --describe implemented | Machine-readable introspection output exists and is valid JSON | [CLI Spec §3](cli-lifecycle-specification.md) | 3 |
-| MIRI-CLI-016 | M | Identity purl | `identity.purl` present, well-formed, matches distribution channel | [CLI Spec §3.1](cli-lifecycle-specification.md) / [purl spec](https://github.com/package-url/purl-spec) | 3 |
+| MIRI-CLI-016 | M | Identity purl | `identity.purl` present, well-formed, agreeing with the advisory ecosystem it declares | [CLI Spec §3.1](cli-lifecycle-specification.md) / [purl spec](https://github.com/package-url/purl-spec) | 3 |
 | MIRI-CLI-017 | M | Version coherence | `identity.version` equals the binary's actual `--version` | [CLI Spec §9-1](cli-lifecycle-specification.md) | 2 |
 | MIRI-CLI-018 | M | Wire schema versioned | Top-level `schema_version` is independent of the release version | [CLI Spec §3.1](cli-lifecycle-specification.md) | 1 |
 | MIRI-CLI-019 | M | Distribution declared | `identity.distribution` is `open-source` or `private` | [CLI Spec §3.1](cli-lifecycle-specification.md) | 1 |
@@ -125,7 +144,7 @@ The two profiles share one check corpus and one weighting; Core is a named subse
 | # | Level | Check | What it verifies | Reference | Weight |
 |---|---|---|---|---|---|
 | MIRI-CLI-031 | M | Lifecycle blocks | Every deprecated flag/subcommand carries a `lifecycle` object (*conditional*: no deprecated surfaces to check)| [CLI Spec §6](cli-lifecycle-specification.md) | 3 |
-| MIRI-CLI-032 | M | Two-phase fields | `deprecated_since` and `removed_in`/`replacement` populated (*conditional*: no deprecated surfaces to check)| [CLI Spec §6.1](cli-lifecycle-specification.md) / [RFC 9745](https://www.rfc-editor.org/info/rfc9745/) + [RFC 8594](https://www.rfc-editor.org/info/rfc8594/) | 2 |
+| MIRI-CLI-032 | M | Two-phase fields | `deprecated_since` and `removed_in`/`replacement` populated (*conditional*: no deprecated surfaces to check)| [CLI Spec §6.1](cli-lifecycle-specification.md) / [RFC 9745](https://datatracker.ietf.org/doc/html/rfc9745) + [RFC 8594](https://datatracker.ietf.org/doc/html/rfc8594) | 2 |
 | MIRI-CLI-033 | M | Teaching errors | Invoking a removed surface yields the structured error (code, `retryable: false`, `suggestions`) — not a generic parse failure (*conditional*: no removed surfaces to invoke)| [CLI Spec §6/§6.3-4](cli-lifecycle-specification.md) | 4 |
 | MIRI-CLI-034 | M | Warnings on stderr | Grace-period deprecation warnings never touch stdout (*conditional*: no deprecated surfaces to check)| [CLI Spec §2.5](cli-lifecycle-specification.md) / [Signaling §3.3-5](update-and-vulnerability-signaling.md) | 2 |
 | MIRI-CLI-035 | M | Grace period | Deprecated surfaces function for ≥1 minor release before removal (*conditional*: needs a prior release)| [CLI Spec §7.3](cli-lifecycle-specification.md) / [K8s deprecation policy](https://kubernetes.io/docs/reference/using-api/deprecation-policy/) *(informative)* | 3 |
@@ -142,6 +161,21 @@ The two profiles share one check corpus and one weighting; Core is a named subse
 | MIRI-CLI-041 | M | Read/write visible | The read-vs-write nature of each command is determinable from `--describe`/`--help` alone | [Landscape §2.2 (anc.dev)](landscape-and-prior-art.md) | 2 |
 | MIRI-CLI-042 | S | Safe retries | Mutations support idempotency keys or optimistic-lock version guards | [Landscape §2.3 (desk) / §2.4 (Docker)](landscape-and-prior-art.md) | 2 |
 | MIRI-CLI-043 | S | Graceful cancellation | SIGINT/SIGTERM cleans up partial state before exit | [Landscape §2.1 P11](landscape-and-prior-art.md) | 1 |
+
+## Extension Checks
+
+Extension checks carry **weight 0** and are reported for health only. They never move a conformance score, and a
+linter MUST report them separately from the weighted set so that neither is mistaken for the other.
+
+The namespace exists so that a rule can be defined and reported before it is weighted. The weighted set sums to
+exactly 100, so funding a new check means taking weight from one that has been scoring real artifacts for
+releases. Doing that for a field no tool emits yet would move every artifact's score to make room for an
+obligation nothing can currently satisfy. An extension check puts the rule on the record, lets a maintainer act on
+it, and leaves the decision to weight it for a release where the evidence of adoption exists.
+
+| # | Level | Check | What it verifies | Reference | Weight |
+|---|---|---|---|---|---|
+| MIRI-CLIX-001 | S | Model use declared | Every command in a `describe-v2` document carries `uses_model`, `false` included (*conditional*: needs a v2 document) | [CLI Spec §6.5](cli-lifecycle-specification.md) / [schema](../../schemas/describe-v2.json) | 0 |
 
 ## Category Summary
 
@@ -161,7 +195,7 @@ The standard's vocabulary: each *requirement* in a spec is verified by a *check*
 *violation*. (The word "alert" is deliberately unused, left to tooling layers such as code-scanning dashboards.)
 
 Every check in this table has a canonical definition file in [`checks/`](checks/) — one YAML document per check
-(`checks/MIRI-CLI-NNN.yaml`), validated against [check-v2.json](../../schemas/check-v2.json). Each file carries the check's
+(`checks/MIRI-CLI-NNN.yaml`), validated against [check-v3.json](../../schemas/check-v3.json). Each file carries the check's
 name, level, category, weight, short and long descriptions, an example violation, a suggested fix, the standards
 references, versioning (`added_in`/`withdrawn_in`), canonical
 URLs (`urls.definition` on GitHub, `urls.html` on the published site — for linter reports to link), and — critically —
@@ -191,6 +225,18 @@ This table is the human rendering of the same data; the YAML files are authorita
 - References marked *(informative)* cite community practice (clig.dev, anc.dev, Agent-First CLI principles) that has no
   normative authority — the normative source for those checks is the Miri CLI specification itself; the citation records
   lineage per the [landscape survey](landscape-and-prior-art.md).
+- A conditional check states the predicate that decides whether it applies as the first clause of its `fires_when`
+  list, marked `APPLICABILITY`, and that clause says whether failing the predicate *excludes* the check (its weight
+  leaves the denominator) or *forfeits* it (reported, and the artifact's conformance is undetermined). Read it before
+  anything else in the check: an exclusion moves weight out of the score's denominator, so two linters that draw the
+  line differently report different scores for the same CLI. `make consistency` fails a conditional check that states
+  no such clause.
+- Two checks carry a trigger that fires only on a describe-v2 document: 013's `error_codes` clause and 041's
+  `open_world` clause. Nothing in this checklist requires adopting v2, so a CLI still emitting v1 never trips either,
+  and the obligations are in that sense escapable. This is deliberate and not a gap being left open by accident: a v2
+  field cannot be demanded of a document whose schema does not define it, and the alternative - making v2 adoption
+  itself a MUST - would fail every conforming CLI released before v2 existed. The checks remain unconditional because
+  their other triggers apply to both versions; only those two clauses wait for the migration.
 - Machine-readable form: the [`checks/`](checks/) directory is the per-check source of truth; an aggregated
   `checklist.json` remains a planned convenience deliverable — this document and the
   JSON must be generated from one source.

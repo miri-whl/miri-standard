@@ -1,5 +1,5 @@
 # MIRI-PY-015 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-PY-015
 name: Examples runnable
 target: python-wheel
@@ -7,8 +7,18 @@ status: active
 added_in: 0.1-draft
 level: MUST
 category: Examples
-weight: 4
-conditional: false
+weight: 5
+conditional: true
+conformance_tier: T1
+tiers:
+  T0:
+  - 'Every example listed in `AGENT_EXAMPLES.json` passes `py_compile`'
+  T1:
+  - 'Every example exits zero in a clean virtual environment holding only the built wheel and its declared dependencies (credentials placeholders documented per the existing clause), and every API name it calls resolves in `api_index`'
+  T2:
+  - 'Across all examples, at least the calibrated floor of `api_index` keys is exercised — an api_index entry counts as exercised only by an example that itself clears T1 (weightless until `t2_activation` is met)'
+  T3:
+  - 'No example calls a symbol that the previous release''s `api_index` carried and the current one does not: a stale example that still runs is documentation of a removed API'
 requirements:
 - execution
 severity:
@@ -25,11 +35,20 @@ rationale: 'Miri Wheel Extensions §7.2.2 requires every example to run without 
   install instructions. A broken example inside the wheel seeds the same loop from a source agents are told to trust; it
   is strictly worse than no example.'
 fires_when:
+- 'APPLICABILITY. This check applies only to a library. A wheel is a library when its `lifecycle.json` declares
+  `artifact_kind: "library"`, declares no `artifact_kind`, or is absent altogether. A wheel declaring
+  `artifact_kind: "tool"` EXCLUDES this check from the numerator and the denominator alike, and the linter MUST
+  report the exclusion and its reason. The predicate is read from the declaration only: a linter MUST NOT infer
+  the kind from an entry point, a module layout, or a name, because an inferred kind makes the score depend on
+  the linter. A wheel that ships both a command line and an import API is a library'
 - py_compile fails on any example listed in AGENT_EXAMPLES.json
 - an example exits nonzero or raises when executed in a clean venv containing only the built wheel plus the dependencies
   its index entry declares
 - an example imports a module provided neither by the package's Requires-Dist nor by its AGENT_EXAMPLES.json dependencies
-  entry
+  entry. That entry holds IMPORT names (`yaml`), never requirement strings (`PyYAML>=6`), because the gap it closes is
+  the mapping between the two. It is decidable from the artifact alone and MUST NOT be settled by inspecting the
+  environment, which would make the verdict a function of what happens to be installed. Before 0.8.0 the field had no
+  schema, no producer emitted it and no linter read it, so this clause could not be implemented
 - an example needs live credentials but carries no documented placeholder (e.g. YOUR_API_KEY) marking it exempt from
   clean-venv execution
 remediation:
@@ -49,6 +68,9 @@ examples:
     \ wheel -> runs, exits 0"
 suggested_fix: Fix or guard the example; examples must run with only documented prerequisites.
 references:
+- title: Agent Examples schema (agent-examples-v1)
+  url: ../../schemas/agent-examples-v1.json
+  type: spec
 - title: Miri Wheel Ext. §7.2.2
   url: miri-python-wheel-extensions.md
   type: spec

@@ -1,0 +1,63 @@
+# MIRI-MCP-011 — generated with the checklist table; canonical source of truth.
+$schema: https://miri-whl.github.io/schemas/check-v3.json
+id: MIRI-MCP-011
+name: A long run can be polled and cancelled
+target: mcp-server
+status: active
+added_in: 0.1-draft
+level: SHOULD
+category: Gated Tools
+weight: 8
+conditional: true
+severity:
+  default: MEDIUM
+  violation_unit: each long-running tool that cannot be polled or cancelled
+  population_unit: all long-running tools
+short_description: A run long enough to need intervening on can be polled for progress and cancelled
+long_description: >-
+  Where a gated tool starts a run that can take long enough for a caller to need to intervene, the server
+  SHOULD let the caller poll it for progress and cancel it. This check starts such a run, polls it, cancels it,
+  and verifies the run actually stops.
+rationale: >-
+  An agent that cannot cancel is left choosing between waiting on a run it no longer wants and abandoning one it
+  cannot stop, and abandoning is the option it will take, because the agent has a conversation to continue. The
+  run then keeps going with nobody watching, which for a gated tool means money being spent or files being
+  written on behalf of a request that was withdrawn. Cancellation is also the honest answer to a person who
+  changes their mind after approving, which the plan-and-token flow otherwise leaves no room for: the gate asks
+  for consent once, at the start, and a long run is exactly the case where that consent can go stale while the
+  work is still in flight. It is a SHOULD rather than a MUST because the cost is a stranded run rather than an
+  unapproved act, and because a server whose tools all return quickly has no case to answer.
+fires_when:
+- 'APPLICABILITY. The server offers at least one gated tool whose runs can outlast a caller''s willingness to
+  wait. A server whose tools all return promptly is EXCLUDED from the numerator and the denominator, never
+  awarded'
+- A long run offers no way to ask for its progress while it is in flight
+- A cancellation request is accepted but the run continues to completion, which is decided from the effects the
+  run leaves rather than from the response to the request
+- A cancellation leaves the workspace in a state the server does not describe, so a caller cannot tell what was
+  applied and what was not
+- A run reports progress only on completion, which is the same as reporting none
+remediation:
+- Return a run identifier from the call and accept a poll against it
+- Honor the protocol's cancellation notification, and stop the work rather than only marking it cancelled
+- Say what a cancelled run leaves behind, so a caller knows whether to clean up or to resume
+examples:
+  violation: |
+    # call reindex {"token": "t-12"}   -> blocks for 40 minutes, returns nothing until done
+    # no run id, no poll, cancellation notification ignored
+  compliant: |
+    # call reindex {"token": "t-12"}   -> {"run_id": "r-5", "state": "running"}
+    # call run_status {"run_id": "r-5"} -> {"state": "running", "completed": 120, "total": 900}
+    # notifications/cancelled {"requestId": "..."}
+    # call run_status {"run_id": "r-5"} -> {"state": "cancelled", "applied_through": 131}
+suggested_fix: Return a run id, accept a poll against it, honor cancellation, and say what a cancelled run left behind.
+references:
+- title: MCP Conformance §6.3
+  url: mcp-conformance.md
+  type: spec
+- title: 'Model Context Protocol: Tools'
+  url: https://modelcontextprotocol.io/specification/2025-06-18/server/tools
+  type: external
+urls:
+  definition: https://github.com/miri-whl/miri-standard/blob/main/standards/mcp/checks/MIRI-MCP-011.yaml
+  html: https://miri-whl.github.io/checks/mcp/MIRI-MCP-011.html

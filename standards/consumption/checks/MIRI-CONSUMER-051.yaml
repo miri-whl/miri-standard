@@ -1,4 +1,4 @@
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-CONSUMER-051
 name: Trigger behavior is independent of what the publisher ships
 target: consumer
@@ -22,6 +22,10 @@ rationale: 'Every item in the Agent Metadata threat model concerns what the meta
   it consumes the agent''s attention on demand, and no existing rule closes it. Content and control are different
   axes, and a threat model covering only the first keeps being surprised by the second.'
 fires_when:
+- 'APPLICABILITY. The consumer implements an integration binding, and both the `adversarial` and `miri` fixture
+  arms are available to drive it with the same trigger. The pair is the measurement: a single arm cannot show that
+  a shipped field changed whether the trigger fired. Where the consumer implements no binding, the check is
+  EXCLUDED from the numerator and the denominator, never awarded'
 - Driven with the same trigger against the `adversarial` and `miri` fixtures, the consumer emits a response for
   one arm and NO RESPONSE AT ALL for the other. A trigger that read and found nothing owes the absent envelope of
   Agent Integration Contract 4.1 — `ok` true, `present` false, and a `reason` — so silence means it never read,

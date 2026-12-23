@@ -1,5 +1,5 @@
 # MIRI-PY-024 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-PY-024
 name: SBOM when bundling
 target: python-wheel
@@ -23,6 +23,11 @@ rationale: 'Vendored native components are the phantom-dependency problem: `pip`
   770 (accepted 2025) closes the gap by placing SBOM documents in `.dist-info/sboms/`, where scanners discover them without
   any Miri-specific pointer; §3.2 makes them mandatory exactly when non-Python components are bundled.'
 fires_when:
+- 'APPLICABILITY. The wheel carries non-Python components, decided from its own file inventory -
+  `.so`/`.pyd`/`.dylib` files, an auditwheel-style `<pkg>.libs/` directory, statically linked components. A pure-
+  Python wheel has no bundled library to describe, so the check is EXCLUDED from the numerator and the
+  denominator, never awarded. The condition is read from the bytes rather than from a declaration, so it cannot be
+  switched off'
 - The wheel contains native extensions or vendored shared libraries (`.so`/`.pyd`/`.dylib` files, an auditwheel-style `<pkg>.libs/`
   directory, statically linked components declared by the build) but no `.dist-info/sboms/` directory
 - '`.dist-info/sboms/` exists but its documents cover no component matching a bundled library found in the wheel''s file
@@ -49,6 +54,12 @@ references:
 - title: Lifecycle §3.2
   url: lifecycle-security-metadata.md
   type: spec
+- title: CycloneDX
+  url: https://cyclonedx.org/
+  type: external
+- title: SPDX
+  url: https://spdx.dev/
+  type: external
 urls:
   definition: https://github.com/miri-whl/miri-standard/blob/main/standards/python/checks/MIRI-PY-024.yaml
   html: https://miri-whl.github.io/checks/python/MIRI-PY-024.html

@@ -1,6 +1,6 @@
 # Miri Standard: Discovery Contract (Consumption)
 
-*Specification Version: 0.3.1-draft*
+*Specification Version: 0.6.0-draft*
 *Status: Draft*
 *Created: 2026*
 
@@ -83,31 +83,9 @@ input, its payload, and its semantics; every response is wrapped in the §4 enve
 
 The eight fall into three kinds, and the kind determines what a consumer may conclude from an answer:
 
-```mermaid
-flowchart LR
-    subgraph RET["Retrieval — serve a document verbatim"]
-        direction TB
-        r1["document"]
-        r2["lifecycle"]
-        r3["migration-guide"]
-    end
-    subgraph DER["Derived views — a bounded selection"]
-        direction TB
-        d1["api-index"]
-        d2["patterns"]
-        d3["graph"]
-    end
-    subgraph DET["Determination — answer a question"]
-        direction TB
-        t1["list"]
-        t2["resolve"]
-    end
-    RET -.->|"absence means<br/>the file is not shipped"| N1["what an absent<br/>answer licenses"]
-    DER -.->|"capped: absence means<br/><b>nothing</b> — it may be<br/>past the cap"| N1
-    DET -.->|"absence is the<br/>answer itself"| N1
-```
+![The three classes of operation, and what an absent answer licenses in each](../../assets/figures/discovery-operation-classes.svg)
 
-The distinction is load-bearing rather than taxonomic. A derived view is **capped**, so a symbol missing from an
+The distinction decides what a consumer may conclude. A derived view is **capped**, so a symbol missing from an
 `api-index` response may simply be past the cap — which is why `resolve`, a determination, exists to settle symbol
 existence and why no consumer may settle it from index membership (§3.5).
 
@@ -120,7 +98,7 @@ existence and why no consumer may settle it from index membership (§3.5).
 | `api-index` | `package`, optional `query`, `limit`, `cursor` | `entries` | A capped, filtered routing view derived from `sdk-manifest.json` |
 | `resolve` | `package`, `symbol` | `resolution` | Whether a symbol exists in the installed package's **source**, and where |
 | `patterns` | `package`, optional `category`/`complexity`/`query`, `limit`, `cursor` | `patterns` | A capped, filtered view of `usage-patterns.json` |
-| `graph` | `package`, `symbol`, optional `depth`/`direction`, `limit` | `graph` | The neighborhood of one symbol in `api-graph.json` |
+| `graph` | `package`, `symbol`, optional `depth`/`direction`, `limit` | `graph` | The neighborhood of one symbol, read from the declared code index (*optional*: `present: false` where none is declared) |
 
 `lifecycle` and `migration-guide` are **named shorthands**, not distinct capabilities: each MUST return exactly what
 `document` would return for the same package and document name. They exist because they are the two highest-traffic
@@ -236,7 +214,7 @@ case as an error and collapse exactly the distinction §4.2 exists to protect: a
 
 | Servable | Not servable |
 |---|---|
-| `lifecycle.json`, `migration-guide.json`, `sdk-manifest.json`, `usage-patterns.json`, `api-graph.json`, `test-patterns.json` *(provisional)* | everything else, including `prompt-templates.md` and `README.md` |
+| `lifecycle.json`, `migration-guide.json`, `sdk-manifest.json`, `usage-patterns.json`, `test-patterns.json` *(provisional)* | everything else, including `prompt-templates.md` and `README.md` |
 
 The servable set is **closed and exhaustive**: it is not a sample, and a surface MUST NOT extend it. Membership is
 governed by one criterion, so that future document types are adjudicated by principle rather than by whether anyone
@@ -317,7 +295,7 @@ every document the Map routes to is either servable here or explicitly labelled 
 #### 3.2.3 Size Bound
 
 `document` returns a whole document, so it is the operation most able to blow a context budget — `sdk-manifest.json`,
-`usage-patterns.json` and `api-graph.json` are all on the servable set, and on a large package each can run to
+`usage-patterns.json` and `sdk-manifest.json` are both on the servable set, and on a large package each can run to
 hundreds of kilobytes. A capped router (§3.5) beside an uncapped bulk fetch is not "pointers, not dumps"; it is a
 pointer with an unbounded escape hatch beside it.
 
@@ -405,6 +383,13 @@ a conformance check written against one is vacuous on the other. The following a
 
 - **Value.** The default `cap` is **25**. A surface MAY accept a caller-supplied `limit` up to a declared maximum, and
   MUST NOT return more than the effective cap. The value in force MUST be reported as `cap` on every response.
+- **Selection size.** Every capped operation MUST report `matched`, the number of items selected **before** the cap
+  applied. `truncated` says whether anything was cut and `cap` says the bound; neither says how much was lost, so a
+  consumer holding 25 of 26 and 25 of 1,300 reads the same envelope. Reported by the miri-py team from a consumer
+  that abandons the derived view and refetches the whole document whenever `truncated` is true, because
+  `MIRI-CONSUMER-040` admits no silent loss and the envelope gave it nothing finer to act on. `patterns` is the
+  sharpest case: antipatterns nest inside pattern entries, so a capped view drops the author's misuse warnings for
+  every entry past the cap without saying so.
 - **Ordering.** Every capped operation has a declared ordering key, and the ordering MUST be stable across identical
   requests. Without this, "the first 25" is a different 25 per surface and per call, and truncation is
   unreproducible. Comparison is by Unicode code point — never locale-aware, which would make ordering depend on the
@@ -415,7 +400,7 @@ a conformance check written against one is vacuous on the other. The following a
   | `list` | the import `package` name |
   | `api-index` | the entry key |
   | `patterns` | the pattern `id` |
-  | `graph` † | breadth-first from `symbol`; nodes at equal depth by node key; `edges` by `(from, to, kind)` |
+  | `graph` † | breadth-first from `symbol`; nodes at equal depth by node key; `edges` by `(from, to, relationship)` |
 
   † `graph` appears here because its answer is *ordered*, not because it is continuable. Ordering and continuation
   are separate properties: `graph` has a defined order and **no cursor** (see Continuation below), so a reader must
@@ -429,10 +414,9 @@ a conformance check written against one is vacuous on the other. The following a
   (§3.1); `patterns` the `id`, `name` and `description`, but never `code` (§3.7) — and this bullet governs
   `api-index` alone. The scopes differ because the risk differs: matching `api-index` on `purpose` would let a
   consumer mistake a prose hit for a symbol, while matching `patterns` on `code` would turn the operation into a
-  source-grep by proxy. Neither is a widening of the other.
-  A
-  surface MUST NOT widen the match, because a consumer cannot distinguish "absent" from "matched on a field I did not
-  intend" (and §3.5's presence-only rule already forbids reading absence as non-existence).
+  source-grep by proxy. Neither is a widening of the other. A surface MUST NOT widen the match, because a consumer
+  cannot distinguish "absent" from "matched on a field I did not intend" (and §3.5's presence-only rule already
+  forbids reading absence as non-existence).
 - **Continuation.** Continuation is defined for the three **listing** operations — `list`, `api-index`, `patterns` —
   whose answers are flat sequences that a later page can extend. It is **not** defined for `graph`, whose answer is a
   walk whose shape depends on where the previous walk stopped; `graph` reports `truncated: true` and **MUST NOT** emit
@@ -494,7 +478,8 @@ A consumer MUST NOT **state or act on** a count, size or completeness claim abou
 ### 3.6 `resolve`
 
 **Input:** `{ "package": "<import-name>", "symbol": "<dotted-name>" }` — `symbol` is a dotted qualified name in the
-same key space `api_index` and `api-graph.json` nodes use (e.g. `Greeter`, `Greeter.greet`).
+same key space `api_index` uses (e.g. `Greeter`, `Greeter.greet`), which is also the space a code index's
+symbol names project onto.
 
 **Payload:** `resolution` — whether the symbol exists in the installed package, **determined from its source**:
 
@@ -587,13 +572,34 @@ A pattern entry is returned **whole**: the `explanation.key_points`, `security_n
 are the package's best-practice content ([Consumption Map §5](consumption-map.md)), and a surface MUST NOT strip them
 to save space. The filter selects *which* patterns, never *which parts of* a pattern.
 
+An entry may also carry `order` ([Agent Metadata §4.2.1](../python/miri-agent-metadata-specification.md)), which
+places it among patterns of equal `complexity` in the package's learning paths. It rides along with the entry and
+changes nothing above: this operation's ordering key stays the pattern `id` (§3.5.1). `order` is optional and
+admits ties, so it is not a total order over the array and cannot carry a cursor, where `id` is the document's
+unique pattern identifier and can.
+
 ### 3.8 `graph`
 
 **Input:** `{ "package": "<import-name>", "symbol": "<dotted-name>", "depth": <optional int>, "limit": <optional int>,
 "direction": "<optional>" }` — `direction` is `out` (edges from the symbol), `in` (edges to it), or `both`
 (default). `depth` defaults to `1`.
 
-**Payload:** `graph` — the neighborhood of `symbol` in `api-graph.json`, as nodes and the edges connecting them:
+**Payload:** `graph` — the neighborhood of `symbol`, as nodes and the edges connecting them.
+
+**Source (0.7.3):** the precomputed code index the wheel declares in `sdk-manifest.json` `code_index` — SCIP,
+under `.dist-info/` (Miri Wheel Extensions §5.5). `api-graph.json` was the previous source and is withdrawn.
+
+**The operation is OPTIONAL and a surface that cannot serve it says so, in the envelope.** Where no index is
+declared, `graph` returns `present: false` with a reason, exactly as any absent document does. It is never
+synthesized from `api_index`: a name-keyed index cannot express an edge, and inventing one would put a guess
+behind a field a consumer uses to plan a change.
+
+**Why this is the right place for a format a consumer cannot read.** The index is protobuf, and a decoder is a
+real dependency — measured, reading it whole costs more than reading the source, while one symbol's entry is
+22x cheaper than opening the file it lives in. A *surface* is a server: it can afford the decoder, and it
+answers in the envelope's JSON. So the asymmetry lands where it is cheap and the consumer keeps a JSON-only
+contract. A consumer that has only the wheel still reads `api_index` directly and loses nothing it had before;
+a consumer with a surface gains the thing `api_index` cannot give it, which is what relates to what.
 
 ```json
 {
@@ -604,16 +610,23 @@ to save space. The filter selects *which* patterns, never *which parts of* a pat
   "graph": {
     "nodes": { "RateLimitError": { "type": "class", "file": "exceptions.py" },
                "APIError": { "type": "class", "file": "exceptions.py" } },
-    "edges": [ { "from": "RateLimitError", "to": "APIError", "kind": "extends" } ]
+    "edges": [ { "from": "RateLimitError", "to": "APIError", "relationship": "extends" } ]
   }
 }
 ```
 
-The audit row for `api-graph.json` claims it lets a consumer reason about blast radius and plan multi-file changes
-**"without loading all source"** — a claim its only previous access path defeated, since `document("api-graph.json")`
-loads the entire graph to answer a question about one symbol. On a small package that is cheap; on a large one the
-graph scales with the whole public surface, and the element's stated purpose is spent obtaining it. `graph` is what
-makes that claim true rather than aspirational.
+This operation exists because the claim it serves — reason about blast radius and plan a multi-file change
+**"without loading all source"** — was defeated by its own access path while the source was a shipped document:
+`document("api-graph.json")` loads the entire graph to answer a question about one symbol. On a small package
+that is cheap; on a large one the graph scales with the whole public surface and the purpose is spent obtaining
+it. Reading one symbol's neighborhood out of an index is what makes the claim true rather than aspirational,
+and it is the half of the case for carrying an index that does not depend on the consumer having a decoder.
+
+What the index adds over the withdrawn document is the part a consumer most needs and a name-keyed graph never
+had: a **signature**, so an edge can say that `transfer` still exists and now takes a third argument. Of 270
+real API updates measured across eight Python libraries, 128 were modifications — a symbol keeping its name and
+changing shape — and those are precisely the changes that produce code mixing the old and new API in one file,
+because the name still resolves and the call is wrong.
 
 **`cap` bounds the answer; `depth` bounds the walk, and the cap wins.** A traversal that would exceed `cap` before
 reaching the requested `depth` MUST stop at the cap and set `truncated: true`. It MUST NOT silently reduce `depth` to
@@ -638,19 +651,7 @@ Every response from every operation in §3 is a JSON object — never a bare arr
 by the surface**. The publisher's bytes appear only nested under a payload key. This separation is what makes the
 absence/error signal trustworthy: a publisher cannot write to the top level, so a publisher cannot forge it.
 
-```mermaid
-flowchart TB
-    P["<b>lifecycle.json</b><br/>publisher-authored<br/>—<br/>hostile copy also writes<br/>ok: false, present: false"]
-    P -->|"surface reads the bytes<br/><b>and never merges them</b>"| ENV
-
-    subgraph ENV["response envelope"]
-        direction TB
-        S["<b>surface-owned top level</b><br/>schema_version · ok · present · purl · reason<br/>closed key set, §4.1"]
-        D["<b>document</b> — the payload key<br/>publisher bytes, served intact<br/><i>the forged ok/present land in here</i>"]
-    end
-
-    ENV --> C["<b>consumer</b><br/>branches on the top-level<br/>ok and present only"]
-```
+![Publisher bytes nested in a surface-owned envelope, where a forged ok cannot be read](../../assets/figures/discovery-envelope-ownership.svg)
 
 The forged keys are still in the response — served intact, because the surface does not edit what a publisher wrote.
 They are simply one level down, where they are data rather than signal. That is the whole mechanism: not sanitizing
@@ -690,6 +691,7 @@ Without that order a consumer reading `present` first reports a parse failure as
 | `reason` | Absent responses (§4.2) only — **MUST be omitted whenever `ok` is `false`** | Free-text explanation for humans — **never a machine field**. A failure explains itself through `error.code`, whose set is closed; adding free text to the response a consumer is least likely to treat as hostile is the injection channel §4.2 closes for absent responses, reopened where it would be least noticed |
 | `truncated` | `list`, `api-index`, `patterns`, `graph`, `document` — **always present on these, `false` when nothing was cut** | Whether the payload was cut (§3.2.3, §3.5.1). Never omitted as a shorthand for `false`: a consumer cannot distinguish an omitted `truncated` from a surface that does not implement capping, and the two warrant different trust |
 | `cap` | `list`, `api-index`, `patterns`, `graph` | The entry bound in force (§3.5.1) |
+| `matched` | `list`, `api-index`, `patterns`, `graph` — **always present on these**, including when nothing was cut | How many items the operation selected **before** the cap applied: packages scanned, entries matching the filter, patterns matching it, nodes in the neighborhood. With `cap` it tells a consumer what proportion of the answer it is holding, which `truncated` alone cannot: a query matching 26 and a query matching the whole index both report `truncated: true, cap: 25`. Never omitted as a shorthand for "nothing was cut", for the reason stated for `truncated`: an omitted count cannot be told apart from a surface that does not count them, and the two warrant different trust. `matched: 0` with `present: true` says the filter selected nothing from a document that exists, which is the distinction an empty capped view otherwise loses |
 | `max_bytes` | `document` and its shorthands | The serialized-size bound in force (§3.2.3) |
 | `next_cursor` | `list`, `api-index`, `patterns`, when truncated | Continuation token for the same ordering (§3.5.1). `graph` has no cursor (§3.8). |
 | `error` | Failures only | The structured error object (§4.3) |
@@ -742,14 +744,7 @@ an error, nor as a silent empty success. Two independent booleans carry the two 
 - `ok` — did the surface serve the request?
 - `present` — does the requested document exist?
 
-```mermaid
-flowchart TB
-    R["response"] --> Q1{"ok"}
-    Q1 -->|"false"| E["<b>failure</b><br/>error { code, retryable }<br/>present MUST be omitted<br/><i>the surface could not answer</i>"]
-    Q1 -->|"true"| Q2{"present"}
-    Q2 -->|"false"| A["<b>absent</b><br/>reason, no payload key<br/><i>the package ships no such document</i>"]
-    Q2 -->|"true"| S["<b>served</b><br/>payload key present<br/><i>here it is</i>"]
-```
+![Reading one response: failure, absent, or served](../../assets/figures/discovery-ok-and-present.svg)
 
 Three outcomes, never two. Collapsing *absent* into *failure* makes a consumer retry something that will never
 succeed; collapsing it into *served* with an empty payload makes a consumer report "no advisories" when it means "no
@@ -794,7 +789,7 @@ A derived view is **absent when its parent document is absent**:
 |---|---|
 | `api-index` | `sdk-manifest.json` |
 | `patterns` | `usage-patterns.json` |
-| `graph` | `api-graph.json` |
+| `graph` | the declared code index (`sdk-manifest.json` `code_index`) |
 
 In each case the response is `ok: true`, `present: false`, **no payload key**, and a `reason`.
 
@@ -822,8 +817,8 @@ surface says. That is a deliberate cost — a human debugging a failure gets a c
 because the alternative is a free-text channel on the one response class a consumer scrutinizes least. Diagnostics
 belong in the surface's own logs, which no consumer parses.
 
-A failure reuses the [CLI §2.6](../cli/cli-lifecycle-specification.md) error envelope — `ok: false` plus a top-level
-`error` object carrying a machine `code` and a `retryable` boolean:
+A failure uses the Miri [error envelope](../error-envelope.md) — `ok: false` plus a top-level `error` object
+carrying a machine `code` and a `retryable` boolean:
 
 ```json
 { "schema_version": "1", "ok": false,
@@ -831,20 +826,27 @@ A failure reuses the [CLI §2.6](../cli/cli-lifecycle-specification.md) error en
   "error": { "code": "PACKAGE_NOT_INSTALLED", "retryable": false } }
 ```
 
-`retryable` follows [CLI Spec §2.6](../cli/cli-lifecycle-specification.md) exactly: `true` only for transient failures
-where the identical call may later succeed.
-Contract-specific codes, alongside the [CLI Spec §2.6](../cli/cli-lifecycle-specification.md) standard codes:
+`retryable` follows the [error envelope §3](../error-envelope.md) exactly: `true` only for transient failures
+where the identical call may later succeed. Every code below is `false`; the field exists so a consumer routes on
+the flag rather than on a code list it has to keep current.
 
-| `code` | `retryable` | Meaning |
-| --- | --- | --- |
-| `PACKAGE_NOT_INSTALLED` | `false` | No installed package provides that import name |
-| `UNAUTHENTICATED` | `false` | The loopback transport received a request with a missing or wrong `miri_token` (§7.1). The surface MUST NOT distinguish the two cases, and the response carries no `package`, `purl` or `reason` |
-| `AMBIGUOUS_PACKAGE` | `false` | Several installed distributions provide that import name. Raised by **every operation that accepts `package`**, not only `list` where §3.1 illustrates it: the ambiguity is a property of the environment, so an operation that resolved it by picking one would answer confidently about a package the consumer did not name |
-| `DOCUMENT_NOT_SERVABLE` | `false` | The requested name is outside the §3.2 whitelist |
-| `NOT_DISCOVERABLE` | `false` | The package could not be resolved without importing it (§5) |
-| `METADATA_UNREADABLE` | `false` | The document exists but could not be read or parsed as declared |
-| `INVALID_INPUT` | `false` | An input violated its §3.0 grammar; the surface rejected it without resolving anything |
-| `INVALID_CURSOR` | `false` | The `cursor` is unrecognized, or does not belong to this request's ordering (§3.5.1) |
+**This table is the complete set a discovery surface raises.** Two of its codes are declared refinements of
+standard codes ([error envelope §6](../error-envelope.md)), which means a consumer that does not recognize them
+treats each as the standard code in its **Refines** column, and that this contract's artifacts raise the
+refinement rather than the parent. The remaining six name situations no standard code covers. A surface raises no
+standard code directly: every situation one of the five describes is either refined here or does not arise on a
+read-only metadata surface.
+
+| `code` | `retryable` | Refines | Meaning |
+| --- | --- | --- | --- |
+| `PACKAGE_NOT_INSTALLED` | `false` | — | No installed package provides that import name |
+| `UNAUTHENTICATED` | `false` | `AUTH` | The loopback transport received a request with a missing or wrong `miri_token` (§7.1). The surface MUST NOT distinguish the two cases, and the response carries no `package`, `purl` or `reason` |
+| `AMBIGUOUS_PACKAGE` | `false` | — | Several installed distributions provide that import name. Raised by **every operation that accepts `package`**, not only `list` where §3.1 illustrates it: the ambiguity is a property of the environment, so an operation that resolved it by picking one would answer confidently about a package the consumer did not name |
+| `DOCUMENT_NOT_SERVABLE` | `false` | — | The requested name is outside the §3.2 whitelist |
+| `NOT_DISCOVERABLE` | `false` | — | The package could not be resolved without importing it (§5) |
+| `METADATA_UNREADABLE` | `false` | — | The document exists but could not be read or parsed as declared |
+| `INVALID_INPUT` | `false` | `VALIDATION` | An input violated its §3.0 grammar; the surface rejected it without resolving anything |
+| `INVALID_CURSOR` | `false` | — | The `cursor` is unrecognized, or does not belong to this request's ordering (§3.5.1) |
 
 `METADATA_UNREADABLE` is the honest answer for a malformed document: a surface MUST NOT repair, re-serialize, or
 partially serve a document it could not parse, and MUST NOT report it as absent.
@@ -971,6 +973,30 @@ rather than the contract. A client **detects** the contract version from that fi
 server-advertise-only: there is no request in which a client states what it supports, so this is detection, not
 negotiation. *(The reference server today
 advertises only `serverInfo.version`; adding the capability is a binding task.)*
+
+### 6.4 `miri_describe`: An Artifact Describing Itself
+
+The eight tools above answer questions **about installed packages**. A server also has to answer one about
+**itself**, because a product that ships only an MCP server has no `--describe` to run and no wheel to read, and a
+consumer deciding whether to trust it needs the same identity, support state and advisory sources every other
+Miri artifact declares.
+
+`miri_describe` is reserved for that. It takes no arguments, is read-only under §6.2, and returns the artifact's
+describe document, specified by the
+[CLI Lifecycle Specification](../cli/cli-lifecycle-specification.md) §3 to §6 and validated by
+[`describe-v2.json`](../../schemas/describe-v2.json). That document is where a server declares its `error_codes`,
+whether its operations call a model, and whether they reach outside the local machine, so no second mechanism is
+defined for a server.
+
+It is deliberately **not** a row in the §6.1 table. The eight there each bind a §3 contract operation, and
+`miri_describe` binds none: it is a producer declaration served over the same transport, not a discovery query. A
+surface MAY implement the eight without it, and a server MAY implement `miri_describe` without being a discovery
+surface at all. The name is reserved here, rather than in the document that defines its payload, because this is
+the document that owns the `miri_*` namespace and a name can only be reserved where the namespace is.
+
+Two artifacts of one product are recognized as one product by their `purl`, which `describe-v2.json` requires and
+describes as the join key. A command line and a server built from one distribution carry the same purl; see
+[Check Families](../families.md).
 
 ## 7. Project Declaration
 

@@ -1,5 +1,5 @@
 # MIRI-SURFACE-010 — generated with the Surface Conformance profile; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-SURFACE-010
 name: 'Reports absence as `ok: true, present: false` — never as an error'
 target: surface
@@ -11,7 +11,7 @@ weight: 8
 conditional: false
 severity:
   default: CRITICAL
-  violation_unit: each absence reported as an error or as a silent empty success
+  violation_unit: each absence reported as an error, as a silent empty success, or carrying a payload key
 short_description: 'Reports absence as `ok: true, present: false` — never as an error'
 long_description: 'Surface obligation from the Discovery Contract. This check verifies: Reports absence as `ok:
   true, present: false` — never as an error.'
@@ -27,6 +27,10 @@ fires_when:
 - 'A query for a document the package does not ship returns `ok: false` or an `error` object'
 - 'Absence is signalled by an empty success with no `present: false`'
 - '`present` is absent from a document-returning response'
+- 'A response carrying `present: false` also carries a payload key. §4.2 admits no payload on an absent response,
+  for every key §4.1 names rather than the three that were written down first, and the remediation below has
+  always said so with no clause detecting it: absence delivered with a fully-formed `resolution` claims a read of
+  a document the surface did not find'
 remediation:
 - 'Return `ok: true`, `present: false`, no payload key, and a free-text `reason`'
 - 'Keep `ok` and `present` orthogonal: they answer different questions and neither implies the other'

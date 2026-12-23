@@ -1,0 +1,50 @@
+{
+  "schema_version": "1",
+  "identity": {
+    "purl": "pkg:pypi/greetmcp@1.0.0",
+    "version": "1.0.0",
+    "distribution": "open-source",
+    "source_repository": "https://github.com/miri-whl/miri-standard"
+  },
+  "support": {
+    "status": "active",
+    "supported_versions": [
+      ">=1.0,<2.0"
+    ],
+    "security_policy": "https://example.invalid/security"
+  },
+  "advisory_sources": [
+    {
+      "type": "osv",
+      "ecosystem": "PyPI",
+      "url": "https://api.osv.dev/v1/query",
+      "authoritative": true
+    }
+  ],
+  "commands": [
+    {
+      "name": "greet",
+      "description": "Render a greeting.",
+      "mutating": true,
+      "destructive": false,
+      "open_world": false,
+      "uses_model": false
+    },
+    {
+      "name": "inspect",
+      "description": "Report what a project's setup.py declares, by parsing it.",
+      "mutating": false,
+      "destructive": false,
+      "open_world": false,
+      "uses_model": false
+    },
+    {
+      "name": "write",
+      "description": "Write a file into the workspace.",
+      "mutating": true,
+      "destructive": true,
+      "open_world": false,
+      "uses_model": false
+    }
+  ]
+}

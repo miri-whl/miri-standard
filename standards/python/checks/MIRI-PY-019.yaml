@@ -1,4 +1,4 @@
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-PY-019
 name: purl coherence
 target: python-wheel
@@ -6,7 +6,7 @@ status: active
 added_in: 0.1-draft
 level: MUST
 category: Identity & Security
-weight: 4
+weight: 3
 conditional: false
 severity:
   default: CRITICAL
@@ -25,14 +25,29 @@ rationale: 'identity.purl is the join key for every advisory lookup (Lifecycle �
 fires_when:
 - the purl name does not equal the PEP 503 normalization of METADATA Name (re.sub(r'[-_.]+', '-', name).lower())
 - the purl @version does not equal METADATA Version exactly
-- the purl lacks an @version component, or fails the pkg:pypi/... pattern of lifecycle-v1.json
-- the purl type is not pkg:pypi for a wheel distributed through a Python index (type/channel mismatch)
+- 'the purl lacks an @version component, or fails the purl pattern of lifecycle-v1.json, which is
+  `^pkg:[a-z][a-z0-9.+-]*/.+@.+` and admits any purl type. Until 0.10.0 this clause said the pattern was
+  `pkg:pypi/...`, attributing to the schema a restriction the schema never imposed'
+- 'the purl type is neither `pkg:pypi` nor `pkg:generic`. The artifact under test is a wheel, and that settles by itself
+  the question the clause used to ask: until 0.11.0 it fired when the type was "not pkg:pypi for a wheel distributed
+  through a Python index", which asks where the wheel was actually fetched from - not decidable from the wheel, and no
+  capability was declared that would make it so. A `.whl` is installed by an index client or directly from its repository,
+  so `pkg:pypi` (including a private index, which purl spells with a `repository_url` qualifier and not a different type)
+  and `pkg:generic` are the only types that can name its channel. A wheel declaring `pkg:npm` or `pkg:golang` names a
+  channel that cannot carry it, whatever it was really fetched from'
+- 'the purl type is pkg:generic and it carries no `repository_url` qualifier. A wheel no index distributes, built
+  from its repository by `pipx install git+...` or `pip install` from a VCS URL, declares the repository as its
+  channel the way the CLI specification does (§3.1). Without the qualifier the purl names no channel at all, and
+  the advisory join it exists for has nothing to join against'
 remediation:
 - 'Generate the purl at build time from the same variables that populate METADATA: f"pkg:pypi/{normalized_name}@{version}"
   with the name normalized per PEP 503'
 - Assert purl name and version against the built wheel's METADATA in CI and treat any mismatch as release-blocking
-- For private packages, keep the standard pkg:pypi type and carry the internal index as a repository_url qualifier
-  (Lifecycle §5.1) rather than inventing a private purl type
+- For private packages served from a private index, keep the standard pkg:pypi type and carry the internal index as
+  a repository_url qualifier (Lifecycle §5.1) rather than inventing a private purl type
+- 'For a wheel no index distributes, use pkg:generic/<org>/<name>@<version>?repository_url=<repo URL>, matching the
+  CLI specification §3.1. Do not stand up an index only to satisfy this check: the purl states the actual
+  distribution channel, and for this wheel the channel is the repository'
 examples:
   violation: "METADATA:        Name: Example_SDK\n                 Version: 2.1.1\nlifecycle.json:  \"purl\":\
     \ \"pkg:pypi/Example_SDK@2.1.0\"\n  <- non-normalized name never matches OSV's key, and the version is one\
@@ -48,6 +63,9 @@ references:
 - title: Lifecycle §8 (Conformance Requirements), item 2
   url: lifecycle-security-metadata.md
   type: spec
+- title: PEP 503
+  url: https://peps.python.org/pep-0503/
+  type: external
 urls:
   definition: https://github.com/miri-whl/miri-standard/blob/main/standards/python/checks/MIRI-PY-019.yaml
   html: https://miri-whl.github.io/checks/python/MIRI-PY-019.html

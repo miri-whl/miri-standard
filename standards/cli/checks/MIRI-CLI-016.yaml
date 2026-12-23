@@ -1,5 +1,5 @@
 # MIRI-CLI-016 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-CLI-016
 name: Identity purl
 target: cli
@@ -12,7 +12,7 @@ conditional: false
 severity:
   default: CRITICAL
   violation_unit: the identity declaration
-short_description: '`identity.purl` present, well-formed, matches distribution channel'
+short_description: '`identity.purl` present, well-formed, agreeing with the advisory ecosystem it declares'
 long_description: 'A CLI must be able to say who it is and what it offers, so scanners can join it against advisory databases
   and agents can trust the surface they see. This check verifies: `identity.purl` present, well-formed, matches distribution
   channel.'
@@ -26,8 +26,13 @@ rationale: 'Every scanner runs the same loop — build inventory, normalize to p
 fires_when:
 - '`identity.purl` is absent from the --describe output'
 - The value fails purl grammar — no `pkg:` scheme, missing type or name, or no `@version` segment
-- The purl type contradicts the actual install channel (an npm-distributed tool declaring pkg:generic; a crates.io-published tool
-  declaring pkg:npm)
+- 'The purl type and the OSV ecosystem the CLI declares for itself in `advisory_sources` name different channels, so the
+  pair cannot join: `pkg:npm/...` against ecosystem `crates.io`, `pkg:cargo/...` against ecosystem `npm`. Until 0.11.0 this
+  clause read "the purl type contradicts the ACTUAL install channel", which is not decidable from the artifact: a linter
+  cannot see where a binary on disk came from, and the check declared no capability that would let it find out. Two
+  conformant linters could therefore reach opposite verdicts on the same CLI. The pairing the artifact itself declares is
+  decidable, and it is the thing the purl exists for - whether the declared type matches where the binary was really
+  fetched from remains unscored, because nothing the linter can observe settles it'
 - The type is pkg:generic without a `repository_url` qualifier locating the release source
 remediation:
 - 'Choose the purl type of the real distribution channel: pkg:npm/, pkg:pypi/, pkg:cargo/, pkg:golang/; use pkg:generic/<org>/<name>@<version>?repository_url=<releases

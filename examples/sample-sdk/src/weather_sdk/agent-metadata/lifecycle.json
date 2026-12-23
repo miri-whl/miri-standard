@@ -2,6 +2,7 @@
   "$schema": "https://miri-whl.github.io/schemas/lifecycle-v1.json",
   "miri_lifecycle_version": "0.1",
   "generated_at": "2026-08-21T12:00:00Z",
+  "artifact_kind": "library",
   "identity": {
     "purl": "pkg:pypi/weather-sdk@1.2.0",
     "distribution": "open-source",

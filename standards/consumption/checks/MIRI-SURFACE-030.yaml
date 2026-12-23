@@ -1,6 +1,6 @@
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-SURFACE-030
-name: Declares and enforces its caps, and sets `truncated` when it drops content
+name: Declares and enforces its caps, and reports `truncated` and `matched`
 target: surface
 status: active
 added_in: 0.3-draft
@@ -10,14 +10,17 @@ weight: 6
 conditional: false
 severity:
   default: MEDIUM
-  violation_unit: each capped response that omits its cap or its truncation flag
-short_description: Declares and enforces its caps, and sets `truncated` when it drops content
-long_description: 'Surface obligation from the Discovery Contract. This check verifies: Declares and enforces
-  its caps, and sets `truncated` when it drops content.'
+  violation_unit: each capped response that omits its cap, its truncation flag, or its matched count
+short_description: Declares and enforces its caps, and reports `truncated` and `matched`
+long_description: 'Surface obligation from the Discovery Contract (3.5.1). This check verifies: Declares and
+  enforces its caps, and reports `truncated` and `matched`. The three fields answer three different questions.
+  `cap` is the bound in force, `truncated` says whether anything was dropped, and `matched` says how many items
+  the operation selected before the cap applied. None substitutes for another, and none may be omitted as a
+  shorthand.'
 examples:
-  violation: '{"entries": {...25 of 2060...}, "ok": true}   # no cap, no truncated'
+  violation: '{"entries": {...25 of 2060...}, "ok": true}   # no cap, no truncated, no matched'
   compliant: "{\"schema_version\": \"1\", \"ok\": true, \"present\": true, \"cap\": 25, \"truncated\": true,\n\
-    \ \"next_cursor\": \"…\", \"entries\": {...}}"
+    \ \"matched\": 2060, \"next_cursor\": \"…\", \"entries\": {...}}"
 rationale: 'A consumer cannot tell a complete answer from a cut one unless the surface says. Silence here is what
   lets a hostile package hide a symbol by padding its index past the cap: the consumer sees a plausible list,
   no truncation flag, and concludes the missing surface does not exist.'
@@ -25,11 +28,20 @@ fires_when:
 - A capped operation returns without `cap`
 - 'Entries or bytes are dropped without `truncated: true`'
 - More than `cap` entries are returned
+- 'A capped operation returns without `matched`, including when nothing was cut: an omitted count cannot be told
+  apart from a surface that does not count them, which is the reason §4.1 forbids omitting `truncated` as a
+  shorthand for false'
+- 'A reported `matched` contradicts `truncated`: `matched` exceeds `cap` exactly when `truncated` is true. The
+  envelope schema states that and cannot enforce it, because draft-07 cannot compare two properties of one
+  object, so it falls to this check'
 remediation:
 - Report `cap` on every response from `list`, `api-index`, `patterns` and `graph`; `document` is bounded by bytes
   rather than entries and reports `max_bytes` instead
 - 'Set `truncated: true` whenever anything was dropped, including when the surface cannot continue'
-suggested_fix: Report `cap` on every response from `list`, `api-index`, `patterns`, `graph`, and `document`
+- Report `matched` on every response from `list`, `api-index`, `patterns` and `graph`, including when nothing was
+  cut
+suggested_fix: Report `cap`, `truncated` and `matched` on every capped response; `document` is bounded by bytes
+  and reports `max_bytes`
 references:
 - title: Discovery Contract
   url: discovery-contract.md

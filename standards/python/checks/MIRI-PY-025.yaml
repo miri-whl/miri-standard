@@ -1,5 +1,5 @@
 # MIRI-PY-025 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-PY-025
 name: SBOM purls resolvable
 target: python-wheel
@@ -23,6 +23,9 @@ rationale: 'SBOM components join against advisory and end-of-life data by purl (
   wheel look fully covered. One malformed purl converts MIRI-PY-024''s guarantee back into the phantom-dependency gap it
   exists to close.'
 fires_when:
+- 'APPLICABILITY. The wheel ships at least one document under `.dist-info/sboms/`. Where it ships none, the check
+  is EXCLUDED from the numerator and the denominator, never awarded - and a wheel with non-Python components and
+  no SBOM at all is MIRI-PY-024''s finding, not an exclusion here'
 - Any component in a `.dist-info/sboms/` document lacks a purl
 - Any component purl fails parsing under the purl specification grammar (`pkg:` scheme, type, name, optional version and
   qualifiers)

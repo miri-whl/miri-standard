@@ -1,5 +1,5 @@
 # MIRI-PY-028 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-PY-028
 name: PEP 702 markers
 target: python-wheel
@@ -7,7 +7,7 @@ status: active
 added_in: 0.1-draft
 level: MUST
 category: Deprecation & Lifecycle Coherence
-weight: 4
+weight: 3
 conditional: true
 severity:
   default: HIGH
@@ -26,6 +26,10 @@ rationale: 'The PEP 702 `@deprecated` decorator (`warnings.deprecated` on Python
   — each leaves at least one consumer class calling the interface until it vanishes. Without the replacement and
   removal version in the message, the warning says stop but not what to do instead or by when.'
 fires_when:
+- 'APPLICABILITY. `migration-guide.json` lists at least one entry under `deprecations`. Where it lists none, the
+  check is EXCLUDED from the numerator and the denominator, never awarded - and an interface carrying a PEP 702
+  marker that the guide omits is MIRI-PY-029''s finding, so omitting the list to escape this check fails there
+  instead'
 - A function, class, method, or overload listed in `migration-guide.json` `deprecations` carries no `@deprecated`
   decorator (neither `warnings.deprecated` nor `typing_extensions.deprecated`); module-level attributes and constants
   — which cannot carry the decorator — are exempt and are deprecated via a module `__getattr__` (MIRI-PY-035, Lifecycle
@@ -52,6 +56,12 @@ references:
 - title: Lifecycle §6.1
   url: lifecycle-security-metadata.md
   type: spec
+- title: PEP 387
+  url: https://peps.python.org/pep-0387/
+  type: external
+- title: PEP 565
+  url: https://peps.python.org/pep-0565/
+  type: external
 urls:
   definition: https://github.com/miri-whl/miri-standard/blob/main/standards/python/checks/MIRI-PY-028.yaml
   html: https://miri-whl.github.io/checks/python/MIRI-PY-028.html

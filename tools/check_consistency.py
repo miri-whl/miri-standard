@@ -207,7 +207,8 @@ def check_check_urls():
     generator's actual output. Linter reports link findings to these URLs, so every consumption
     finding pointed at a missing page, and nothing in the repo would ever have noticed."""
     import yaml
-    tdir = {"python-wheel": "python", "cli": "cli", "consumer": "consumer", "surface": "surface"}
+    tdir = {"python-wheel": "python", "cli": "cli", "mcp-server": "mcp",
+            "consumer": "consumer", "surface": "surface"}
     for f in sorted(REPO.glob("standards/*/checks/*.yaml")):
         d = yaml.safe_load(f.read_text())
         if d.get("status") != "active":
@@ -242,6 +243,7 @@ def check_fields_against_schemas():
         "entry_points", "console_scripts",                 # wheel metadata, not Miri documents
         "update_available", "install_hint",                # check-update payload: no schema yet
         "next_cursor", "max_bytes",                        # Discovery Contract envelope: no schema yet
+        "miri_describe",                                   # a reserved MCP tool name, not a field
     }
 
     declared = set()
@@ -276,7 +278,7 @@ def check_glossary():
 
       1. Every closed vocabulary it quotes matches its authoritative source. Trigger kinds come from
          agent-event-v1.json, error codes and payload keys from discovery-envelope-v1.json, vehicle
-         labels from the Consumption Map, severity from check-v2.json.
+         labels from the Consumption Map, severity from check-v3.json.
       2. Every defined term carries a link to where it is normatively defined, so a reader who needs
          the rule rather than the explanation can reach it in one click.
       3. No term is defined that the standard does not use, and the terms the standard defines in
@@ -398,6 +400,31 @@ def check_findings_inherits_envelope():
         bad("agent-findings-v1.json", "does not carry the envelope's allOf rules verbatim as its prefix")
 
 
+def check_site_versions():
+    """website/site.yaml mirrors each spec's version header by hand, and nothing checked they agree.
+
+    The site is the published face of the standard, so a stale `status:` there tells every reader a
+    specification is at a version it left releases ago. The header inside the document is the source of
+    truth; this asserts the copy still matches it. The pair had been kept in step by hand since the site existed.
+    """
+    y = (REPO / "website/site.yaml").read_text()
+    blocks = re.findall(r"- source: (\S+)\n(?:\s+slug: \S+\n)?\s+title: [^\n]+\n\s+status: (\S+)", y)
+    if not blocks:
+        bad("website/site.yaml", "no spec entries parsed - the status mirror is unchecked")
+        return
+    for src, status in blocks:
+        doc = REPO / src
+        if not doc.exists():
+            bad("website/site.yaml", f"{src} is listed but does not exist")
+            continue
+        m = re.search(r"\*Specification Version: ([^*]+)\*", doc.read_text())
+        actual = m.group(1).strip() if m else None
+        if actual is None:
+            bad(src, "no `*Specification Version: ...*` header, but site.yaml states one")
+        elif actual != status:
+            bad("website/site.yaml", f"{src}: site says {status}, the document says {actual}")
+
+
 def check_checklist_coherence():
     """Both producer checklists claim "coherence between the two (IDs, levels, weights, and the 100-point
     sum) is verified mechanically". The only mechanism was .githooks/pre-commit, which is opt-in, was never
@@ -405,9 +432,12 @@ def check_checklist_coherence():
     mechanism nobody runs is the defect this repo exists to name, so the check lives here too, where CI
     reaches it.
     """
-    ROW = re.compile(r"^\|\s*(MIRI-(?:PY|CLI)-\d+)\s*\|\s*([MS])\s*\|.+?\|.+?\|.+?\|\s*(\d+)\s*\|\s*$", re.M)
+    # The X namespaces are extension (health-only) checks at weight 0. They have checklist rows and
+    # definitions like any other, and contribute nothing to the sum, so one regex covers both sets.
+    ROW = re.compile(r"^\|\s*(MIRI-(?:PY|CLI|MCP|PYX|CLIX|MCPX)-\d+)\s*\|\s*([MS])\s*\|.+?\|.+?\|.+?\|\s*(\d+)\s*\|\s*$", re.M)
     for target, cl in (("python", "standards/python/linter-checklist.md"),
-                       ("cli", "standards/cli/linter-checklist.md")):
+                       ("cli", "standards/cli/linter-checklist.md"),
+                       ("mcp", "standards/mcp/linter-checklist.md")):
         text = (REPO / cl).read_text()
         table = {m.group(1): (m.group(2), int(m.group(3))) for m in ROW.finditer(text)}
         total = sum(w for _, w in table.values())
@@ -441,7 +471,7 @@ def check_gate_coherence():
         if d.get("status") != "active":
             continue
         cid, w, sc = d["id"], d["weight"], d.get("scoring", "scored")
-        is_ext = "X-" in cid or any(cid.startswith(f"MIRI-{p}X-") for p in ("PY", "CLI", "CONSUMER", "SURFACE"))
+        is_ext = "X-" in cid or any(cid.startswith(f"MIRI-{p}X-") for p in ("PY", "CLI", "MCP", "CONSUMER", "SURFACE"))
         if sc == "gate" and w != 0:
             bad(f.name, f"{cid} is scoring: gate but carries weight {w}; a gate contributes to neither side")
         if sc != "gate" and w == 0 and not is_ext:
@@ -467,6 +497,7 @@ def check_category_totals():
         ("standards/python/linter-checklist.md", "MIRI-PY", "standards/python/checks"),
         ("standards/cli/linter-checklist.md", "MIRI-CLI", "standards/cli/checks"),
         ("standards/consumption/consumer-conformance.md", "MIRI-CONSUMER", "standards/consumption/checks"),
+        ("standards/mcp/linter-checklist.md", "MIRI-MCP", "standards/mcp/checks"),
     ):
         w = collections.Counter()
         for f in (REPO / checkdir).glob("*.yaml"):
@@ -478,6 +509,38 @@ def check_category_totals():
             cat, claimed = m.group(1).strip(), int(m.group(2))
             if cat in w and w[cat] != claimed:
                 bad(doc, f"heading '{cat}' claims {claimed} points; its checks total {w[cat]}")
+
+
+def check_conditional_applicability():
+    """A conditional check must state the predicate that decides whether it applies.
+
+    `check-v3.json` says the predicate "is stated in fires_when prose" and that a linter "MUST
+    report which checks it excluded and why". Twenty-nine conditional checks stated no predicate
+    anywhere, and twenty-five did not state one in the long_description either - the scope was
+    inferable only by reading the triggers and guessing. That is not a cosmetic gap: an exclusion
+    moves weight out of the DENOMINATOR, so two conformant linters drawing the line differently
+    report different scores for the same artifact, which is exactly the comparability the schema
+    claims. The predicate is now the first fires_when clause, marked APPLICABILITY, so a linter
+    reads it in the same place for every check and a reviewer sees its absence immediately.
+    """
+    for f in sorted(REPO.glob("standards/*/checks/*.yaml")):
+        d = yaml.safe_load(f.read_text())
+        if not d.get("conditional"):
+            # The converse is also a defect: an unconditional check has no scope to state, so an
+            # APPLICABILITY clause there is a condition nothing honours at scoring time.
+            for t in d.get("fires_when", []):
+                if t.strip().upper().startswith("APPLICABILITY"):
+                    bad(f.name, "states an APPLICABILITY clause but is not conditional: true, "
+                                "so the exclusion it describes never happens")
+            continue
+        first = d["fires_when"][0].strip()
+        if not first.upper().startswith("APPLICABILITY"):
+            bad(f.name, "is conditional: true but its first fires_when clause states no "
+                        "APPLICABILITY predicate, so what excludes it - and what that does to the "
+                        "denominator - is left to the linter")
+        elif "EXCLUD" not in first.upper() and "FORFEIT" not in first.upper():
+            bad(f.name, "states an APPLICABILITY predicate that never says what happens when it "
+                        "does not hold; say EXCLUDED (out of the denominator) or FORFEITED")
 
 
 def main():
@@ -497,9 +560,11 @@ def main():
     check_glossary()
     check_schema_index()
     check_findings_inherits_envelope()
+    check_site_versions()
     check_checklist_coherence()
     check_gate_coherence()
     check_category_totals()
+    check_conditional_applicability()
 
     if fails:
         print(f"{len(fails)} consistency failure(s):\n")

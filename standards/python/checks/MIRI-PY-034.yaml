@@ -1,5 +1,5 @@
 # MIRI-PY-034 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-PY-034
 name: Grace period
 target: python-wheel
@@ -26,6 +26,9 @@ rationale: 'PEP 387 fixes the floor this check enforces: a deprecation warning m
   NumPy''s removal of the `np.float` aliases (warned from 1.20, removed in 1.24) still produced mass downstream `AttributeError`
   failures despite a four-release window — evidence that two releases is a minimum, not a target.'
 fires_when:
+- 'APPLICABILITY. The `previous-release` capability is available and at least one interface was removed in this
+  release or newly listed under `deprecations`. Where neither holds, the check is EXCLUDED from the numerator and
+  the denominator, never awarded; where the capability is unavailable, the check FORFEITS and is reported'
 - 'Comparing against the previous release (requirement: `previous-release`): a public interface absent from the current
   sdk-manifest.json first appeared in a `deprecations` inventory only one release before its removal'
 - A new `deprecations` entry declares a `removal_version` that is the release immediately following the one introducing

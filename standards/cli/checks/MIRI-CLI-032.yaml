@@ -1,5 +1,5 @@
 # MIRI-CLI-032 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-CLI-032
 name: Two-phase fields
 target: cli
@@ -24,6 +24,9 @@ rationale: 'The two-phase shape carries a citation trail rather than invention (
   is half a contract: consumers know to leave, but neither when the door closes nor where to go — so migration can
   be neither scheduled nor automated.'
 fires_when:
+- 'APPLICABILITY. At least one `--describe` entry carries a `lifecycle` object whose `status` is `deprecated`.
+  Where none does, the check is EXCLUDED from the numerator and the denominator, never awarded - and a surface
+  that behaves as deprecated while carrying no such block is MIRI-CLI-031''s finding, not an exclusion here'
 - 'a `lifecycle` block with `status: "deprecated"` lacks `deprecated_since`'
 - neither `removed_in` nor `replacement` is populated on a deprecated surface
 - populated fields are unusable — `removed_in` is not a valid version, or `replacement` is an empty string
@@ -44,10 +47,13 @@ references:
   url: cli-lifecycle-specification.md
   type: spec
 - title: RFC 9745
-  url: https://www.rfc-editor.org/info/rfc9745/
+  url: https://datatracker.ietf.org/doc/html/rfc9745
   type: external
 - title: RFC 8594
-  url: https://www.rfc-editor.org/info/rfc8594/
+  url: https://datatracker.ietf.org/doc/html/rfc8594
+  type: external
+- title: PEP 702
+  url: https://peps.python.org/pep-0702/
   type: external
 urls:
   definition: https://github.com/miri-whl/miri-standard/blob/main/standards/cli/checks/MIRI-CLI-032.yaml

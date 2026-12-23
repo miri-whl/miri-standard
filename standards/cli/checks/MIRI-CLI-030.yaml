@@ -1,5 +1,5 @@
 # MIRI-CLI-030 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-CLI-030
 name: Changelog coverage
 target: cli
@@ -24,6 +24,10 @@ rationale: '§5.2 makes five categories normative — added, removed, and deprec
   and still breaks on the payload shape that went unreported, restoring the exact blind spot the command exists to remove.
   Ecosystem prior art (towncrier-style CI bots) only enforces that *an entry exists*, never that it is complete (§6.3).'
 fires_when:
+- 'APPLICABILITY. A published prior release exists to diff the current `--describe` against, and the `previous-
+  release` capability is available. A first release has no delta to cover, so the check is EXCLUDED from the
+  numerator and the denominator, never awarded. Where a prior release exists and the capability does not, the
+  check FORFEITS and is reported rather than excluded'
 - diffing the previous release's `--describe` against the current one yields an added, removed, or deprecated surface absent
   from the `changelog --since <previous>` output
 - a `schema_version` transition or an exit-code meaning change occurred between the releases but does not appear in the

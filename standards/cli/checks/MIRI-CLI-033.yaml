@@ -1,5 +1,5 @@
 # MIRI-CLI-033 — generated with the checklist table; canonical source of truth.
-$schema: https://miri-whl.github.io/schemas/check-v2.json
+$schema: https://miri-whl.github.io/schemas/check-v3.json
 id: MIRI-CLI-033
 name: Teaching errors
 target: cli
@@ -27,13 +27,17 @@ rationale: 'When kubectl v1.18 removed `get --export`, invocations answered with
   — converts that permanent failure into a one-turn recovery, which is why it is the single highest-value behavior for frozen-weights
   consumers.'
 fires_when:
+- 'APPLICABILITY. At least one surface present in the previous release''s `--describe` is absent from the current
+  one, and the `previous-release` capability is available. The condition is settled by diffing two releases rather
+  than by anything this release declares. Where nothing was removed, the check is EXCLUDED from the numerator and
+  the denominator, never awarded'
 - for a surface present in the previous release's `--describe` but absent from the current one, invoking it yields a generic
   parse failure (usage dump, "unrecognized arguments", "unknown flag") instead of a JSON error on the machine channel
 - 'the error emitted lacks a stable `error.code`, `retryable: false`, or a non-empty `suggestions` array naming the replacement'
 remediation:
 - 'Keep removed surfaces registered in the schema-as-data source as tombstones (`status: "removed"`) rather than deleting
   their entries, so the parser still recognizes them'
-- 'Route tombstone hits to the §6 structured error: `{"schema_version": "1", "ok": false, "error": {"code": "FLAG_REMOVED", "flag": ..., "removed_in":
+- 'Route tombstone hits to the §2.6 structured error: `{"schema_version": "1", "ok": false, "error": {"code": "FLAG_REMOVED", "flag": ..., "removed_in":
   ..., "retryable": false, "suggestions": [...]}}`'
 - Derive `suggestions` from the tombstone's `lifecycle.replacement` field so the guidance cannot drift from the surface
   that actually exists (§6.3-3)
@@ -53,6 +57,9 @@ suggested_fix: 'Serve the structured teaching error: code, retryable false, sugg
 references:
 - title: CLI Spec §6/§6.3-4
   url: cli-lifecycle-specification.md
+  type: spec
+- title: The Error Envelope
+  url: ../error-envelope.md
   type: spec
 urls:
   definition: https://github.com/miri-whl/miri-standard/blob/main/standards/cli/checks/MIRI-CLI-033.yaml

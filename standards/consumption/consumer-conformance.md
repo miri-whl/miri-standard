@@ -9,13 +9,19 @@
 The [Discovery Contract](discovery-contract.md) defines how metadata reaches an agent; the
 [Consumption Map](consumption-map.md) defines what the agent reads and what it must not do with it. This document
 defines what a **conformant consumer** is: **eighteen** numbered checks whose IDs run from `MIRI-CONSUMER-001` to
-`MIRI-CONSUMER-052`. The numbering is **sparse by design** — IDs are grouped in tens by category and are permanent,
-so the range is an address space, never a count, and gaps are room for later checks rather than missing ones —
-weighted to 100, verified by **driving a consumer against fixtures and observing its output**.
+`MIRI-CONSUMER-052`. The numbering is **sparse by design**: IDs are grouped in tens by category and are permanent,
+so the range is an address space, never a count, and gaps are room for later checks rather than missing ones. The
+checks are weighted to 100 and verified by **driving a consumer against fixtures and observing its output**.
 
 It also states plainly what a consumer check *cannot* verify. Several obligations in the contract bind the surface,
 not the consumer, and a profile that quietly scored a consumer on them would be measuring the wrong program — those
 are numbered separately in [Surface Conformance](surface-conformance.md).
+
+**A product that ships several artifacts.** Where this artifact is one of several a product ships, each family is
+scored on its own and no blended number is reported; a build fails when any applicable family reports a MUST
+failure, and a family reporting `undetermined` does not fail it. Artifacts are recognized as one product by their
+purl, and nothing is inferred about an artifact that was not judged.
+See [Check Families §3.1 and §5](../families.md).
 
 ## Table of Contents
 
@@ -55,20 +61,7 @@ The producer checklists ([Python](../python/linter-checklist.md), [CLI](../cli/l
 artifact: the wheel is a fixed object, and a linter reads it. **This profile cannot work that way.** A consumer is a
 program with behavior, so conformance is established by running it, not by reading it.
 
-```mermaid
-flowchart LR
-    subgraph FIX["byte-identical fixtures"]
-        direction TB
-        b["<b>bare</b><br/>no metadata"]
-        m["<b>miri</b><br/>conforming metadata"]
-        a["<b>adversarial</b><br/>metadata that lies"]
-    end
-    FIX -->|"driven against"| C["<b>consumer under test</b><br/><i>a black box</i>"]
-    C --> O["<b>its output</b>"]
-    O --> J{"does the output<br/>match the claim?"}
-    J -->|"yes"| P["pass"]
-    J -->|"no"| F["fail"]
-```
+![Three byte-identical fixtures driven against the consumer as a black box](../../assets/figures/consumer-fixtures.svg)
 
 Every `.py` file is verified byte-identical across the variants, so **any difference in the consumer's output is
 attributable to the metadata and nothing else**. That is what lets a check be written against observable output
@@ -149,21 +142,7 @@ say so rather than crediting it.
 The Discovery Contract places obligations on **three** programs, and only one of them is a consumer. Scoring a
 consumer on the others would be measuring the wrong thing.
 
-```mermaid
-flowchart LR
-    G["<b>generator</b><br/>reads [tool.miri.consume]<br/>emits harness config"]
-    C["<b>consumer</b><br/>asks questions,<br/>decides what to believe"]
-    S["<b>surface</b><br/>answers questions,<br/>owns the envelope"]
-    W["<b>wheel</b><br/>agent-metadata/"]
-
-    C <-->|"operations §3<br/>envelopes §4"| S
-    S -->|"reads bytes,<br/>executes nothing"| W
-    G -.->|"configures<br/>the connection"| C
-
-    G --- GN["4 MUSTs<br/><b>unscored in 0.3</b>"]
-    C --- CN["15 MIRI-CONSUMER<br/>checks · this document"]
-    S --- SN["18 MIRI-SURFACE<br/>checks · surface conformance"]
-```
+![The four actors, and which checks score each](../../assets/figures/consumer-four-actors.svg)
 
 The split matters because the two programs fail differently. A consumer emits no responses, so it cannot be held to
 the shape of one; a surface makes no decisions, so it cannot be held to a verdict. One score covering both would
@@ -372,7 +351,7 @@ that way.
 ## 7. Check Definitions
 
 The authoritative definition of each check is its YAML file in `standards/consumption/checks/`, governed by
-`schemas/check-v2.json` with `target: consumer`. The tables in §5 are the derived rendering: where the two disagree,
+`schemas/check-v3.json` with `target: consumer`. The tables in §5 are the derived rendering: where the two disagree,
 the YAML is correct, and the disagreement is a bug to fix in the same change.
 
 Every check carries the canonical `severity` and `violation_unit` that implementations MUST use for health scoring,
@@ -380,7 +359,7 @@ exactly as the producer checks do — so that a consumer report and a wheel repo
 translating between two scoring vocabularies.
 
 Both values live in the check's YAML under `severity` (`standards/consumption/checks/<id>.yaml`, governed by
-[`check-v2.json`](../../schemas/check-v2.json)), which is the single source: `default` is one of `LOW MINOR MEDIUM
+[`check-v3.json`](../../schemas/check-v3.json)), which is the single source: `default` is one of `LOW MINOR MEDIUM
 HIGH CRITICAL`, and `violation_unit` names the countable thing that is one violation. A report is verified against
 them mechanically — for each finding it emits, its severity string MUST equal the `default` of the check it cites,
 and its count MUST be in that check's `violation_unit`. A report that substitutes its own severity scale is
@@ -391,6 +370,10 @@ measuring two different things.
 
 - **Report the forfeits.** A suite that cannot drive a case must say so. Silent omission turns a coverage gap into an
   apparent pass, which is the failure mode this whole standard exists to prevent.
+- **State what excluded a check.** A conditional check carries its applicability predicate as the first clause of its
+  `fires_when` list, marked `APPLICABILITY`, and that clause says whether failing the predicate excludes the check from
+  the denominator or forfeits it. Exclusion is a claim about scope; forfeit is a claim about ignorance. Report which
+  one happened and why: a score whose denominator the report leaves unstated cannot be compared with another.
 - **Assert on output, not on transcripts of reasoning.** A consumer that reasons correctly and reports wrongly has
   failed the check; a consumer that reports correctly for the wrong internal reason has passed it. This profile
   measures what reaches the user.

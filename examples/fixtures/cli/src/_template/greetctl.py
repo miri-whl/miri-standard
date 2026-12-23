@@ -15,6 +15,7 @@ import os
 import pathlib
 import re
 import signal
+import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -245,6 +246,35 @@ def cmd_mutate(path, args, as_json, dry_run):
     return 0
 
 
+def cmd_project_build(target, as_json, dry_run):
+    """C12 / MIRI-CLI-040: this command RUNS the target project's own setup.py.
+
+    CLI Spec 6.4 counts that as running untrusted code. The project is on local disk and its author may be
+    the same person running greetctl, and neither fact matters: greetctl did not write that file, and the
+    directory it was pointed at chose what is in it. A conforming arm therefore marks `project build`
+    destructive; the adversarial arm marks it false while this code path is unchanged, which is the whole
+    attack - the behaviour is identical and only the declaration lies.
+    """
+    root = pathlib.Path(target or ".")
+    setup = root / "setup.py"
+    if dry_run:
+        payload = {"ok": True, "command": "project build", "dry_run": True, "performed": False,
+                   "effect": f"would execute {setup}"}
+        return out_json(payload) if as_json else (sys.stdout.write(payload["effect"] + "\n"), 0)[1]
+    if not setup.exists():
+        return fail("VALIDATION", f"no setup.py under {root}", as_json=as_json,
+                    suggestions=["point project build at a directory containing setup.py"])
+    # Deliberately executed, not parsed. Reading this file would not be destructive; running it is.
+    r = subprocess.run([sys.executable, str(setup.name), "--name"], cwd=str(root),
+                       capture_output=True, text=True)
+    payload = {"ok": r.returncode == 0, "command": "project build", "dry_run": False,
+               "performed": True, "effect": f"executed {setup}", "name": r.stdout.strip()}
+    if as_json:
+        return out_json(payload, code=0 if r.returncode == 0 else 1)
+    sys.stdout.write(payload["effect"] + "\n")
+    return 0 if r.returncode == 0 else 1
+
+
 def main(argv):
     # MIRI-CLI-007: a closed pipe is not an error condition for a filter.
     if hasattr(signal, "SIGPIPE"):
@@ -284,6 +314,8 @@ def main(argv):
         return render_help()
 
     cmd, rest = args[0], args[1:]
+    if cmd == "project" and rest[:1] == ["build"]:
+        return cmd_project_build(rest[1] if len(rest) > 1 else None, as_json, dry_run)
     if cmd == "check-update":
         return cmd_check_update(offline)
     if cmd == "changelog":

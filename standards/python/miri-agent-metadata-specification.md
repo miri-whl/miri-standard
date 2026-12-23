@@ -1,6 +1,6 @@
 # Miri Standard: Pre-Parsed Agent Metadata Specification
 
-*Specification Version: 0.2-draft*  
+*Specification Version: 0.4-draft*  
 *Status: Draft*  
 *Created: 2025*
 
@@ -280,6 +280,66 @@ The `agent-metadata/` directory contains pre-processed data optimized for agent 
 }
 ```
 
+#### 4.2.1 Pattern order within a learning path
+
+`learning_paths[*].patterns` is an **ordered** list, and the only orderable fact a pattern carried was
+`complexity`, which has three values. Every pattern at one level was therefore tied, and the
+tie went to whatever the generator read first. On one producer's output the beginner path matched the build host's
+directory order exactly: the pattern its author wrote to come first landed fourth, and a second machine could
+order it differently again. `order`, added at 0.9.0, is the author's input to that decision.
+
+```json
+{
+  "id": "first_typed_call",
+  "name": "First typed call",
+  "description": "Build a client and read one page of results",
+  "complexity": "beginner",
+  "order": 0,
+  "category": "basics",
+  "code": "client = Client(token=…)\nprint(client.devices.list(limit=1))"
+}
+```
+
+**It orders within a complexity level, never across one.** A `beginner` pattern declaring `order: 9` still precedes
+an `advanced` one declaring `order: 0`. `complexity` already answers the coarse question, and two fields deciding
+one order is how they come to disagree, so comparing `order` across levels is undefined rather than merely
+discouraged.
+
+**The published array MUST honor the orders it names.** Within one `learning_paths[*].patterns` array, for any two
+patterns of equal `complexity` that both declare `order`, the one with the lower value MUST appear earlier; and a
+pattern declaring no `order` MUST NOT appear before one of equal `complexity` that declares one. Without the second
+half the field is decorative: most authors declare nothing, and an undeclared pattern free to float to the front
+leaves the author who did declare one with no guarantee.
+
+**An absent `order` is not `0`.** It means the producer places the pattern, which is the behavior every existing
+document already has. A document that declares the field nowhere is unchanged by this section.
+
+**Equal values are a tie, not an error.** Two patterns of equal `complexity` declaring the same `order` are
+conforming, and the producer breaks the tie. It MUST break it the same way on every build of the same tree: the
+order of `patterns` and of every learning path MUST be a function of the package's content, never of the build
+host. A directory iteration order is not a property of the package.
+
+**The array as published is what a consumer reads.** A consumer reads `learning_paths[*].patterns` top to bottom
+and MUST NOT re-sort it, by `order` or by `complexity`. The producer has applied both already, and a path is not
+obliged to run beginner-first: the sample SDK's `production` path opens on an `intermediate` pattern because that
+is where production concerns start. `order` constrains what a producer may publish; it is not a second ordering for
+a consumer to apply.
+
+**One `order` serves every path the pattern appears in**, because the field sits on the pattern rather than on a
+path's entry. An author wanting a pattern early in one path and late in another has only the arrays themselves,
+which carry that difference without any new vocabulary. The rule above is stated pairwise for the same reason: it
+holds independently in every path the pattern appears in, and never requires two paths to agree.
+
+The `patterns` operation ([Discovery Contract §3.7](../consumption/discovery-contract.md)) carries `order` through,
+since it returns each entry whole. That operation's own output ordering is by pattern `id` and is unaffected.
+
+**What scores this.** Nothing, at 0.9.0. `MIRI-PY-008` validates `usage-patterns.json` against its schema, which
+settles the field's type and says nothing about its relation to the arrays, and JSON Schema draft-07 cannot
+compare one array's members against another array's contents. The array rule above is statically decidable from
+the document alone and a linter MAY report a violation; the reproducibility requirement is decidable only by
+building the same tree twice, which is outside the artifact-inspection model
+([Linter Checklist](linter-checklist.md)) and would be a build-system check rather than a wheel check.
+
 ### 4.3 migration-guide.json (Version-Dependent)
 
 **Purpose**: Structured documentation of version changes and migration paths.
@@ -412,44 +472,26 @@ Use migration-guide.json for breaking changes and new features.
 - Reference common imports for suggestions
 ```
 
-### 4.5 api-graph.json (Optional)
+### 4.5 api-graph.json (Withdrawn at 0.7.3)
 
-**Purpose**: Relationship graph between API components, derived from source — inheritance, return types, and call
-sites — for advanced agent reasoning.
+**Status: withdrawn.** A wheel MUST NOT be required to ship this document and a consumer MUST NOT expect it.
+The heading is kept so §4.6 and §4.7 do not renumber and every citation of them still resolves.
 
-Only structure that can be **evidenced from the source** is represented: each node carries its kind, each edge carries
-a declared relationship. Scored or inferred values (a node's importance/centrality, a relationship's usage frequency)
-and synthesized usage `workflows` are **not** part of this contract — a generator cannot derive them from the AST and
-MUST NOT invent them. This keeps api-graph.json a factual projection of the code, consistent with the standard's
-"declare sources, not verdicts" principle.
+`api-graph.json` carried a name and a kind per node, and edges with a declared relationship. What it could not
+carry is the thing a consumer most needs: a signature, a position, an identity that survives a rename, or any
+way to tell whether a symbol **changed shape** between two releases. Of 270 real API updates measured across
+eight Python libraries, 128 were modifications — symbols that kept their name and changed — and a graph keyed
+on names is blind to all of them.
 
-**Schema**:
+Replaced by two things that already existed or were cheaper to add:
 
-```json
-{
-  "$schema": "https://miri-whl.github.io/schemas/api-graph-v1.json",
-  "version": "1.0",
-  "generated_at": "2026-08-15T14:02:07Z",
-  "nodes": {
-    "DatabaseClient": { "type": "class" },
-    "QueryBuilder": { "type": "class" },
-    "QueryResult": { "type": "class" }
-  },
-  "edges": [
-    {
-      "from": "DatabaseClient",
-      "to": "QueryResult",
-      "relationship": "returns",
-      "methods": ["query", "execute"]
-    },
-    {
-      "from": "QueryBuilder",
-      "to": "DatabaseClient",
-      "relationship": "uses"
-    }
-  ]
-}
-```
+- **Structure a consumer reads**: `sdk-manifest.json` `api_index`, which is JSON, which every consumer can
+  parse, and whose `signature` field is what MIRI-PY-043 compares across releases.
+- **Structure a tool queries**: a precomputed index in a published format, declared in `sdk-manifest.json`
+  `code_index` — see [Miri Wheel Extensions §5.5](miri-python-wheel-extensions.md) and MIRI-PY-045 (SHOULD).
+
+`schemas/api-graph-v1.json` stays published and frozen. A wheel that already ships the document is not
+non-conforming for carrying it; nothing scores it either way, and MIRI-PY-010 records where the obligation went.
 
 ### 4.6 lifecycle.json (Required)
 
@@ -461,6 +503,53 @@ This file is fully specified in [Lifecycle and Security Metadata](lifecycle-secu
 source defaults (PyPI + public OSV), the private/internal package requirements (private purl namespaces, internal
 OSV-schema advisory sources), and the relationship to PEP 770 SBOMs. Like all files in this directory, it MUST be
 generated at build time.
+
+It also carries `artifact_kind`, which says whether this wheel is a `library` or a `tool`
+([Lifecycle §3.4](lifecycle-security-metadata.md)). The field decides whether five checks in this specification's
+family apply: a wheel that ships a command line or an MCP server and asks nobody to import it has no API for
+`MIRI-PY-007`, `008`, `014`, `015` and `036` to judge, so those are excluded rather than failed. Absent means
+`library`, so a wheel that declares nothing is judged exactly as it was before the field existed.
+
+### 4.7 changelog.json (Version-Dependent)
+
+**Purpose**: Machine-readable release history, so that "what was fixed" has a home a consumer's tooling can read.
+`migration-guide.json` records breaking changes; nothing recorded fixes, and a fix shipped with a silent changelog never
+reached the downstream that had reported the bug. That incident produced this document.
+
+**Schema**: [`changelog-v1.json`](../../schemas/changelog-v1.json). The shape mirrors the CLI family's
+`changelog --since` payload (`MIRI-CLI-029`) so both targets share one vocabulary.
+
+```json
+{
+  "$schema": "https://miri-whl.github.io/schemas/changelog-v1.json",
+  "schema_version": "1",
+  "generated_at": "2026-09-18T12:00:00Z",
+  "releases": [
+    {"version": "1.2.0", "date": "2026-09-18",
+     "added":   [{"summary": "Batch fetch", "symbols": ["Client.batch"]}],
+     "changed": [{"summary": "fetch() retries on 429", "symbols": ["Client.fetch"], "refs": ["#412"]}],
+     "fixed":   [{"summary": "Timeout was ignored under TLS", "refs": ["#408"]}],
+     "removed": [{"summary": "Legacy fetch", "symbols": ["Client.legacy_fetch"]}]}
+  ]
+}
+```
+
+**Requirements**:
+
+- Conditional on a previous release existing, exactly as `migration-guide.json` (§4.3): a first release MAY ship it with
+  its initial entry. Whenever the document ships, the rules below apply (`MIRI-PY-041`).
+- `releases[0].version` MUST equal the wheel's own version. A changelog whose newest entry describes an earlier release
+  is *version silence* — the single rule that would have caught the originating incident (`MIRI-PY-042`).
+- Every public interface in the measured delta against the previous release (`sdk-manifest.json` `api_index`, both
+  directions) MUST appear in a `releases[0]` entry's `symbols`. An artifact that measurably changed while its changelog is
+  silent is an *uncovered delta* (`MIRI-PY-043`).
+- Every name in any `symbols` array MUST resolve in the current release's `api_index`, or — for `removed` and `deprecated`
+  entries — the previous release's. A symbol resolving in neither is a *dangling claim* (`MIRI-PY-044`).
+- `deprecated` and `removed` entries MUST agree with `migration-guide.json`; the latter remains the authoritative record
+  of the two-phase lifecycle (§4.3).
+
+**Consumer note**: a `dependency.version_change` trigger can answer "what changed since X" for a library from this
+document alone, which is the read the Consumption Map's upgrade task (§3.3) had no artifact for.
 
 ## 5. Automated Generation
 
@@ -634,6 +723,37 @@ guarantees that make generated metadata trustworthy without re-reading the sourc
   from `api_index`; the CLI surface is described by the CLI standard's `--describe`, not by this file. This keeps
   `api_index` a name→file→signature map that a consumer can resolve against the installed package by import
   (the MIRI-PY-036 discipline).
+- **`api_index` is a routing map, not an inventory.** Its purpose is to take a consumer from a name to a file and a
+  signature. It is not a census of every public definition, and membership in it never settles whether a symbol
+  exists: that is what the Discovery Contract's `resolve` operation is for, and `MIRI-CONSUMER-010` makes a consumer
+  treating index membership as proof non-conforming. The console-script exclusion above is one consequence; a
+  producer-declared scope is the other.
+- **A producer MAY declare a narrower surface, and MUST say so when it does.** Setting `surface_coverage` to
+  `declared` states that `api_index` describes a subset of the importable surface, and REQUIRES `surface_scope.exclude`
+  to carry the patterns that were left out. Omitting `surface_coverage` means `complete`, so every manifest written
+  before 0.8.0 keeps its meaning. A scoped index that does not declare itself is non-conforming. A consumer reading an
+  absent symbol could not otherwise tell "not in this package" from "not in the declared scope", and a linter could
+  not tell an empty delta from one it was unable to measure (`MIRI-PY-043`).
+- **What counts as a public definition.** `MIRI-PY-036` compares `api_index` against the package in both
+  directions, so the population has to be decidable the same way by every implementation. A definition is public
+  when it is defined in a module of the installed import package and its name does not begin with `_`, except
+  `__init__` and `__call__`, which are callable surface. **Where a module declares `__all__`, that declaration
+  governs**: it is the author stating the module's public surface in the language's own terms, and an index that
+  ignores it describes something the author did not claim. A re-export counts once, at its definition, never again
+  at each module that re-exports it. **Inherited methods are out of scope**: a class entry's `key_methods` holds
+  what that class itself defines. That is not a limit of static analysis but a consequence of what this document is.
+  The index routes a consumer to where a name is described, and `resolve` (Discovery Contract §3.6) settles whether
+  `client.close()` exists on the object, by reading the source rather than the index. Requiring every inherited
+  member here would duplicate a hierarchy the package already states, and `MIRI-CONSUMER-010` already forbids a
+  consumer treating index membership as proof of existence. The first and third rules were given by the miri-py
+  team as their implementation's behavior; the second and fourth are decided here, the second against their
+  implementation at their request.
+- **Keys are dotted qualified names.** `api_index` keys share the key space the Discovery Contract's `resolve` (§3.6)
+  and `graph` (§3.5) operations address: `Greeter`, `api.tenants.list_tenants`. That space is what a consumer may
+  *ask* for, and `Greeter.greet` is a legitimate question; it is answered by walking into `key_methods` rather than
+  by a key of that spelling, because a method is not a top-level entry. A `module`-typed entry
+  carries its public members under `members`, and a class entry carries its methods under `key_methods`, so a name
+  defined in many modules keeps one entry per module rather than one entry in total.
 - **`api-graph.json` carries only source-evidenced structure.** Nodes carry their kind and edges carry a declared
   relationship derived from the source (inheritance, return type, call site). Scored or inferred values (importance /
   centrality, usage frequency) and synthesized usage `workflows` MUST NOT be emitted — a generator cannot derive them
@@ -845,8 +965,9 @@ class AgentPerformanceTracker:
 
 Conformance is defined by the [Linter Checklist](linter-checklist.md), the single source of truth for what a wheel MUST
 and SHOULD provide: a wheel is conforming when it passes every MUST (M) check, and its tier is the checklist score. The
-`agent-metadata/` files this specification defines (`sdk-manifest.json`, `usage-patterns.json`, `lifecycle.json`, …)
-are required as specified by the corresponding checklist checks.
+`agent-metadata/` files this specification defines (`sdk-manifest.json`, `usage-patterns.json`, `lifecycle.json`,
+and — from the second release — `migration-guide.json` and `changelog.json`, …) are required as specified by the
+corresponding checklist checks.
 
 ### 8.2 Validation Requirements
 

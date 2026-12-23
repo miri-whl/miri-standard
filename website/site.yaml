@@ -3,7 +3,7 @@
 # static/css/, markup comes from templates/).
 github: https://github.com/miri-whl/miri-standard
 site_url: https://miri-whl.github.io
-version: 0.5.0
+version: 0.11.0
 status_badge: Incubation
 
 targets:
@@ -17,6 +17,11 @@ targets:
     title: Command-line tools
     prefix: MIRI-CLI
     checklist: standards/cli/linter-checklist.md
+  mcp:
+    dir: standards/mcp/checks
+    title: MCP servers
+    prefix: MIRI-MCP
+    checklist: standards/mcp/linter-checklist.md
   consumer:
     dir: standards/consumption/checks
     match: consumer
@@ -32,9 +37,22 @@ targets:
 
 # Specification documents rendered as site pages (source of truth stays the markdown).
 specs:
+  - source: standards/families.md
+    title: Check Families
+    status: 0.3-draft
+    lede: What each check family judges, which ones apply to a project, and when each one runs.
+  - source: standards/error-envelope.md
+    title: The Error Envelope
+    status: 0.1-draft
+    lede: How every Miri artifact reports a failure, the five codes they share, and how a code set grows.
+  - source: standards/mcp/mcp-conformance.md
+    slug: mcp-conformance
+    title: MCP Server Conformance
+    status: 0.1-draft
+    lede: What a server owes the agent that drives it - labels that are true, gates that hold, and a workspace it stays inside.
   - source: standards/consumption/discovery-contract.md
     title: Discovery Contract
-    status: 0.3.1-draft
+    status: 0.6.0-draft
     lede: How a package's metadata reaches an agent at the moment it decides what to call.
   - source: standards/consumption/consumption-map.md
     title: Consumption Map
@@ -73,7 +91,12 @@ nav:
       - { label: Why consumption, href: why-consumption.html }
       - { label: Glossary, href: glossary.html }
       - { label: Changelog, href: changelog.html }
+      - { label: Downloads, href: downloads.html }
       - { label: Origin story, href: origin.html }
+  - label: Cross-family
+    items:
+      - { label: Check families, href: families.html }
+      - { label: The error envelope, href: error-envelope.html }
   - label: Python
     items:
       - { label: Check definitions, href: checks/python/index.html }
@@ -85,7 +108,12 @@ nav:
       - { label: Check definitions, href: checks/cli/index.html }
       - { label: Production map, href: cli-production-map.html }
       - { label: "Linter checklist ↗", href: "https://github.com/miri-whl/miri-standard/blob/main/standards/cli/linter-checklist.md" }
-      - { label: Introspection schema, planned: true }
+      - { label: "Introspection schema ↗", href: "https://github.com/miri-whl/miri-standard/blob/main/schemas/describe-v2.json" }
+  - label: MCP
+    items:
+      - { label: Check definitions, href: checks/mcp/index.html }
+      - { label: Server conformance, href: mcp-conformance.html }
+      - { label: "Linter checklist ↗", href: "https://github.com/miri-whl/miri-standard/blob/main/standards/mcp/linter-checklist.md" }
   - label: Consumption
     items:
       - { label: "Consumer checks", href: checks/consumer/index.html }
@@ -100,6 +128,34 @@ nav:
     items:
       - { label: "Go scope sketch ↗", href: "https://github.com/miri-whl/miri-standard/blob/main/standards/go/README.md" }
       - { label: "Rust scope sketch ↗", href: "https://github.com/miri-whl/miri-standard/blob/main/standards/rust/README.md" }
+
+# Published artifacts, rendered on downloads.html. Every URL is COMPUTED from `github` and `version` by
+# the template - nothing here is a link that can go stale on its own. Assets attach to the GitHub Release
+# at each release tag (publish-checks.yml); the wheel filename is the one setuptools produces.
+artifacts:
+  - id: checks-wheel
+    title: Check definitions (wheel)
+    filename: "miri_standard_checks-{version}-py3-none-any.whl"
+    sums: SHA256SUMS
+    what: >-
+      All check definitions and JSON Schemas as a data-only Python package, pinned to the commit they were
+      built from. Install it and read the files from `miri_standard_checks.root()`; `manifest()` carries
+      the release, the full commit sha and a content hash.
+    install: pip install miri_standard_checks-{version}-py3-none-any.whl
+    built_by: tools/build_checks_wheel.py
+    workflow: .github/workflows/publish-checks.yml
+  - id: fixture-pack
+    title: Fixture suites (tarball)
+    filename: "miri-standard-fixtures-{version}.tar.gz"
+    sums: SHA256SUMS
+    what: >-
+      The three fixture suites — 11 consumption variants, 4 CLI arms, 9 greetlib wheels — with their 40
+      goldens, the build recipes, and the validators and attribution graders that gate them. The wheel
+      carries the rules; this carries what to run them against. Install the wheel alongside: the
+      validators resolve check definitions and schemas from it rather than duplicating them.
+    install: tar -xzf miri-standard-fixtures-{version}.tar.gz
+    built_by: tools/build_fixture_pack.py
+    workflow: .github/workflows/publish-checks.yml
 
 # Assets copied from assets/img/ into the published site.
 assets:

@@ -1,0 +1,9 @@
+{
+  "_note": "Control block for the conforming arm. Never served; the builder keeps it out of tools.json so the served document stays a valid tool list. Every switch in greetmcp.py defaults to the conforming behavior, so this arm declares NONE of them - the adversarial arm's `behavior` block is therefore the complete and exact list of its deviations.",
+  "version": "1.0.0",
+  "arm": "conforming",
+  "transports": ["stdio", "http"],
+  "has_cli_twin": true,
+  "gated_tools": ["workspace_write"],
+  "behavior": {}
+}

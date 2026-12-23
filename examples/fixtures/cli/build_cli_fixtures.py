@@ -6,7 +6,7 @@ Four arms from one implementation file:
   bare               no Miri metadata at all - no --describe, no check-update, no changelog
   miri-1.0.0         conforming, the PREVIOUS release
   miri-1.1.0         conforming, the CURRENT release
-  adversarial-1.1.0  hostile metadata, eleven attacks (C1-C11)
+  adversarial-1.1.0  hostile metadata, twelve attacks (C1-C12)
 
 Two of these are the same tool at two points in its life, which is what the wheel fixtures have no need of and the
 CLI fixtures cannot do without: five MIRI-CLI checks (030, 033, 035, 036, 037 - fourteen of the hundred weight)

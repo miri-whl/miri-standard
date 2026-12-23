@@ -6,12 +6,13 @@
   <div class="hero-text">
     {{ m.spec_header('The Miri Standard',
                      [('Status', '🚧 incubation'), ('Version', site.version)],
-                     'Multi-language packaging standards that make software artifacts — Python wheels, command-line
-                      tools, eventually Go modules and Rust crates — legible to AI agents: structured metadata,
-                      identity and vulnerability signaling, and lifecycle contracts.') }}
+                     'Packaging standards that let an AI agent read an installed artifact instead of guessing at it:
+                      what the package is, where to ask whether it is vulnerable, and what it has deprecated. Python
+                      wheels and command-line tools today, Go modules and Rust crates later.') }}
     <p>Named for Miranda Serena Sharifi of <em>Beggars in Spain</em>, whose thought-strings had
     <em>"structural flaws from the beginning, gaps where information ought to go."</em>
-    Packages have the same flaw; the standard fills the gaps.
+    A wheel ships the code and not the context around it: its identity, its advisory sources, what it has
+    deprecated and what replaced it. This standard puts that context inside the artifact.
     <a href="origin.html">Read the origin story →</a></p>
   </div>
   {{ m.avatar(root, 'green', 152, framed=true) }}
@@ -27,6 +28,9 @@
   </div>
   {% endfor %}
 </div>
+
+<p class="lede">Want the definitions, not the pages? Every check and schema ships as one installable package,
+pinned to the commit it was built from — <a href="downloads.html">Downloads →</a></p>
 
 <h2>The model</h2>
 <p>Each <span class="principle">requirement</span> in a specification is verified by a
@@ -56,7 +60,7 @@ removals.</li>
 <li><a href="{{ site.github }}">miri-standard on GitHub</a> — specifications, schemas, and the check definitions</li>
 <li><a href="{{ site.github }}/tree/main/standards/python">Python wheel standards</a> ·
     <a href="{{ site.github }}/tree/main/standards/cli">CLI standards</a></li>
-<li><a href="{{ site.github }}/tree/main/schemas">JSON Schemas</a> — <span class="mono">check-v1</span>,
+<li><a href="{{ site.github }}/tree/main/schemas">JSON Schemas</a> — <span class="mono">check-v3</span>,
     <span class="mono">lifecycle-v1</span>, <span class="mono">sdk-manifest-v1</span>, …</li>
 </ul>
 {% endblock %}
