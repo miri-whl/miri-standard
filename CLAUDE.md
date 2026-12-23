@@ -43,7 +43,9 @@ for md in pathlib.Path('.').rglob('*.md'):
 Lint rules that shape writing here: prose is hard-wrapped at **120 chars** (MD013; tables and code blocks are exempt),
 code fences need a language, no emphasis-only lines as headings, no links to files that don't exist yet — planned
 documents are listed as **plain text** with a *(Planned)* marker, never as links (the CI link checker fails on them).
-`gnu.org` URLs are in the link-checker ignore list (403s for CI crawlers).
+`gnu.org`, `opensource.org` and `json-schema.org` URLs are in the link-checker ignore list: each answers
+200 from an ordinary connection and 403 to GitHub's runners. Add a host there only after confirming that
+with `curl` — a genuinely dead link looks the same in CI.
 
 Validate schema/example changes together:
 
