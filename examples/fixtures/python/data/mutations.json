@@ -199,5 +199,21 @@
       }
     ]
   },
-  "_limits": "Two of P13's five premises are NOT reachable from here, and the green above does not cover them: that every public definition in conforming-1.1.0 has an index entry, and that no bare name is defined twice. Both are properties of the shared template SOURCE, and this driver patches an arm's JSON documents. Breaking either means editing src/_template/, which build_python_fixtures.py already byte-compares across every arm - a different guard, not an absent one. Stated rather than left for a reader to infer from a count, because an uncovered assertion that nobody names is the shape this whole test was built to find."
+  "P13_gap_delta_not_empty": {
+    "arm": "surface-gap-1.1.0",
+    "file": "sdk-manifest.json",
+    "disarms": "gives the gap arm a non-empty delta, so MIRI-PY-043 is EVALUATED on it rather than forfeited and the arm stops showing that an empty delta across an unreached definition is evidence of nothing",
+    "ops": [
+      {
+        "op": "add",
+        "path": "/api_index/shout",
+        "value": {
+          "type": "function",
+          "purpose": "shout() returns a string",
+          "complexity": "beginner"
+        }
+      }
+    ]
+  },
+  "_limits": "Two of P13's seven premises are NOT reachable from here, and the green above does not cover them: that every public definition in conforming-1.1.0 has an index entry, and that no bare name is defined twice. Both are properties of the shared template SOURCE, and this driver patches an arm's JSON documents. Breaking either means editing src/_template/, which build_python_fixtures.py already byte-compares across every arm - a different guard, not an absent one. Stated rather than left for a reader to infer from a count, because an uncovered assertion that nobody names is the shape this whole test was built to find."
 }

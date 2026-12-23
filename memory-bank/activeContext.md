@@ -156,11 +156,13 @@ Two findings came out of building it:
   harness was punishing conformance — `MIRI-PY-043` requires that reason, and a linter emitting it was graded as
   having invented one. Both now read `checks_source.skip_reasons()` from `lint-report-v1.json`. The same
   schema-as-data rule the repo states for prose applies to tooling, and this is where it had not been applied.
-- **`MIRI-PY-043`'s case 2 under-implements its own predicate.** The predicate asks whether the index is known to
-  cover the package; case 2 settles for "claimed complete, no bare-name collision". A public definition with no
-  entry at all also means the index does not cover the package, and `surface-gap-1.1.0` satisfies case 2 today
-  while shipping exactly that. Recorded, not fixed — it changes applicability semantics a vendoring linter has to
-  re-sync, so it is the maintainer's call.
+- **`MIRI-PY-043`'s case 2 under-implemented its own predicate**, and is fixed. The predicate asks whether the
+  index is known to cover the package; case 2 settled for "claimed complete, no bare-name collision". A public
+  definition with no entry at all also means the index does not cover the package, and `surface-gap-1.1.0`
+  satisfied case 2 while shipping exactly that. The collision test is now a coverage test with two limbs,
+  collision and reach, both still deciding without any declared capability — which is what makes it `043`'s
+  business rather than a referral to `MIRI-PY-036`, whose equivalent clause declares `execution`. The arm is now
+  P13's third position, so the fix ships with the artifact that falsifies it.
 
 A note on the aspirational rule. An aspirational golden forgives a miss, because failing to make a distinction
 nobody implements yet is forfeited coverage. It must **not** forgive a forfeit relabelled an exclusion: that is a
@@ -213,11 +215,9 @@ thing that decides scope in the same change as the rule whose scope it decides.
 1. **A mutation test for the consumption suite.** The other three now have one. This is the last suite without,
    and it is the one grading a consumer against the threat model rather than a linter against a checklist, so the
    repairs will not be metadata edits — which is why it was not done in the same pass.
-2. **Decide on `MIRI-PY-043`'s case 2.** Its applicability predicate asks whether the `api_index` is known to
-   cover the package; case 2 settles for "claimed complete, no bare-name collision", and a public definition with
-   no entry at all is the other way an index fails to cover one. `surface-gap-1.1.0` satisfies case 2 while
-   shipping exactly that, so a removal inside the uncovered part would produce an empty delta and an exclusion.
-   The fix is one clause and needs no capability; it changes applicability semantics a vendoring linter re-syncs.
+2. **Tell miri-py that `MIRI-PY-043`'s applicability narrowed.** The case 2 fix means artifacts they scored as
+   excluded will now forfeit. No weight moves and no ID changes, so the re-sync is mechanical, but a score that
+   silently changes between vendored revisions is the kind of thing worth saying out loud first.
 3. **A check for `legacy_code`.** The renaming rule in error envelope §7 is normative and nothing scores it. It
    needs `previous-release`, because deciding whether a rename was declared means comparing two releases.
 4. **The generator profile.** Discovery Contract §7's four security MUSTs have no check family. Still the largest

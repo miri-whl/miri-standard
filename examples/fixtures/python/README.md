@@ -119,17 +119,23 @@ denominator, so a linter that labels every skip `condition_not_applicable` score
 each. What differs is the claim — scope versus ignorance — and, for a MUST, the grade: a forfeited MUST leaves
 conformance `undetermined`, and an EXCLUDED MUST never can.
 
-The arms were already here. `conforming-1.1.0` and `scoped-1.1.0` carry `api_index` keys identical to
-`conforming-1.0.0`'s, so `MIRI-PY-043` measures the **same empty delta** on both and nothing about the measurement
-distinguishes them. One field does:
+The arms were already here. `conforming-1.1.0`, `scoped-1.1.0` and `surface-gap-1.1.0` all carry `api_index` keys
+identical to `conforming-1.0.0`'s, so `MIRI-PY-043` measures the **same empty delta** on all three and nothing about
+the measurement distinguishes them. What the index claims about itself does:
 
-| Position | `surface_coverage` | Disposition | `skip_reason` |
+| Position | Why the delta settles nothing, or does | Disposition | `skip_reason` |
 |---|---|---|---|
-| `conforming-1.1.0` | absent — the index claims to cover the package | excluded | `condition_not_applicable` |
-| `scoped-1.1.0` | `declared` — the index is a producer-chosen subset | forfeited | `comparison_not_possible` |
-| `conforming-1.1.0@no-previous-release` | absent, unchanged | forfeited | `previous_release_unavailable` |
+| `conforming-1.1.0` | `surface_coverage` absent, no collision, every definition reached — the index covers the package | excluded | `condition_not_applicable` |
+| `scoped-1.1.0` | `surface_coverage: declared` — the index is a producer-chosen subset | forfeited | `comparison_not_possible` |
+| `surface-gap-1.1.0` | claims a covering index and ships a public `render()` no entry reaches | forfeited | `comparison_not_possible` |
+| `conforming-1.1.0@no-previous-release` | the first arm, unchanged, judged without the previous release | forfeited | `previous_release_unavailable` |
 
-The third position is the one that settles the argument. It is the **same wheel** as the first, judged by a linter
+Two of the four forfeit under the same reason, and that is not a defect in the golden. `lint-report-v1`'s closed
+set is coarser than the causes beneath it: a declared subset and an unreached definition are different facts about
+why an empty delta is evidence of nothing, and the vocabulary has no finer word for the difference. What the golden
+requires is that the positions do not collapse onto *one* reason.
+
+The last position is the one that settles the argument. It is the **same wheel** as the first, judged by a linter
 that was not given the previous release. Nothing about the artifact changed; the check moves from excluded to
 forfeited because the linter's capability did. A distinction that survives holding the artifact still is not a
 property of the artifact. It is optional only because producing it needs a second run, so a submission that omits
@@ -141,10 +147,11 @@ Two honest limits, stated rather than left to be inferred from a green run:
 - **The grade clause is unassessable for a linter that declines to execute.** `MIRI-PY-036` requires `execution`,
   so such a linter already forfeits a MUST on *both* arms, both grades are `undetermined`, and the grades stop
   discriminating. `score_python_fixtures.py` reports that as forfeited coverage, not as a failure.
-- **Two of P13's five premises are outside the mutation test.** That every public definition in `conforming-1.1.0`
-  has an index entry, and that no bare name is defined twice, are properties of the shared template *source*; the
-  mutation driver patches an arm's JSON documents. Breaking either means editing `src/_template/`, which
-  `build_python_fixtures.py` already byte-compares across every arm — a different guard, not an absent one.
+- **Two of P13's seven premises are outside the mutation test.** That every public definition in
+  `conforming-1.1.0` has an index entry, and that no bare name is defined twice, are properties of the shared
+  template *source*; the mutation driver patches an arm's JSON documents. Breaking either means editing
+  `src/_template/`, which `build_python_fixtures.py` already byte-compares across every arm — a different guard,
+  not an absent one.
 
 `score_python_fixtures.py`'s self-test now carries the linter this golden was built against: one that relabels
 every forfeit `condition_not_applicable` and grades accordingly. It passes every other golden here. An aspirational
@@ -159,14 +166,22 @@ control. Claiming an obligation did not exist is a statement, not a gap.
   was also missing `not_implemented` from 0.6.0. The effect was the harness punishing conformance:
   `MIRI-PY-043` *requires* `comparison_not_possible` for an unsettled delta, and a linter emitting it was graded
   as having invented a reason. Both now read the set from the schema, through `checks_source.skip_reasons()`.
-- **`MIRI-PY-043`'s case 2 under-implements its own applicability predicate.** The predicate asks whether the two
-  `api_index` documents are *known to cover the package*; case 2 operationalizes that as "claimed complete, and
-  the collision test found no collision". A bare-name collision is one way an index can fail to cover a package.
-  A public definition with no entry at all is another, and the collision test does not see it —
-  `surface-gap-1.1.0` satisfies case 2 today while shipping exactly that. A removal inside the uncovered part
-  would produce an empty delta and an exclusion. `MIRI-PY-036` catches the gap, but it declares `execution`,
-  while `043`'s case 2 excludes without needing any capability at all. Recorded, not yet fixed: it changes a
-  check's applicability semantics, which a vendoring linter has to re-sync.
+- **`MIRI-PY-043`'s case 2 under-implemented its own applicability predicate, and is fixed.** The predicate asks
+  whether the two `api_index` documents are *known to cover the package*; case 2 operationalized that as "claimed
+  complete, and the collision test found no collision". A bare-name collision is one way an index fails to cover a
+  package. A public definition with no entry at all is another, and the collision test cannot see it, so
+  `surface-gap-1.1.0` satisfied case 2 while shipping exactly that — and a removal inside the part the index never
+  reached would have produced an empty delta and an **exclusion**, scoring a change that happened as one that did
+  not.
+
+  The collision test is now a **coverage test with two limbs**: the collision limb, unchanged, and a reach limb
+  that finds a public definition no `api_index` entry reaches, counting a module entry's `members` and a class
+  entry's `key_methods` as reaching one. Both stay pure functions of the artifact needing no declared capability,
+  which is the property that made the first limb worth having. `MIRI-PY-036` states the same question but declares
+  `execution`, because it resolves entries against the *installed* package; read statically off the sources it
+  costs nothing, so a linter that declines to run code can still settle this. `surface-gap-1.1.0` is P13's third
+  position, so the fix ships with the artifact that falsifies it rather than as another sentence the corpus agrees
+  with.
 
 ## The mutation test
 

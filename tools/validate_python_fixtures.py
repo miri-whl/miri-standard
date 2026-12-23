@@ -201,6 +201,16 @@ def dispositions(arm: str, d: dict, prev: dict) -> dict[str, bool]:
             "[P13] its api_index delta against 1.0.0 is empty too": bool(pkeys) and keys == pkeys,
             "[P13] but it declares its index a subset": man.get("surface_coverage") == "declared",
         }
+    if arm == "surface-gap-1.1.0":
+        # The third position, and the one that moved MIRI-PY-043's case 2. This arm claims a
+        # covering index, has no collision, and measures the same empty delta - while shipping a
+        # public definition no entry reaches. P12 already asserts the gap; what P13 adds is that
+        # the delta is empty ACROSS it, which is what made an exclusion here evidence of nothing.
+        return {
+            "[P13] its api_index delta against 1.0.0 is empty as well": bool(pkeys) and keys == pkeys,
+            "[P13] while a public definition sits outside that index":
+                bool(defs) and bool(set(defs) - keys),
+        }
     return {}
 
 
@@ -256,9 +266,17 @@ def main() -> int:
             bad = [q["skip_reason"] for q in positions if q["skip_reason"] not in reasons]
             check(f"golden {g.stem}: every skip reason is in lint-report-v1's closed set",
                   not bad, f"outside the set: {bad}")
-            check(f"golden {g.stem}: its positions do not share a reason",
-                  len({q["skip_reason"] for q in positions}) == len(positions),
-                  "two positions with one reason discriminate nothing")
+            # Not "every position has its own reason": the closed set is coarser than the causes.
+            # scoped-1.1.0 and surface-gap-1.1.0 both forfeit as `comparison_not_possible`, one
+            # for a declared subset and one for a definition the index never reached, and
+            # lint-report-v1 has no finer word for the difference. What must hold is that the
+            # positions do not collapse onto ONE reason, and that no arm is asked twice.
+            check(f"golden {g.stem}: its positions use more than one reason",
+                  len({q["skip_reason"] for q in positions}) > 1,
+                  "one reason across every position discriminates nothing")
+            keyed = [(q["arm"], q["check"]) for q in positions]
+            check(f"golden {g.stem}: no arm is asked the same question twice",
+                  len(set(keyed)) == len(keyed), f"duplicate position: {keyed}")
             excluding = [q for q in positions if q["disposition"] == "excluded"]
             check(f"golden {g.stem}: exactly one position is an exclusion", len(excluding) == 1,
                   f"{len(excluding)} excluded — the golden must contrast one against the forfeits")

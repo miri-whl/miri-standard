@@ -147,7 +147,11 @@ def _disposition_verdict(g, report):
             why.append(f"neither skipped nor reported {c} on {key} — a check dropped without a "
                        f"reason is the outcome the closed set exists to make impossible")
 
-    if len(set(seen.values())) < len(seen):
+    # Not "no two answers may match": two positions legitimately share a reason where the closed
+    # set has no finer word for their causes. What is graded is that the submission produced as
+    # many DISTINCT reasons as the golden asks for, which a collapse onto one cannot.
+    want_distinct = len({q["skip_reason"] for q in positions if not q.get("optional_run")})
+    if seen and len(set(seen.values())) < want_distinct:
         why.append(g["linter_assertion"]["must_differ"])
 
     # The grade clause, where the distinction stops being bookkeeping. Graded only when the

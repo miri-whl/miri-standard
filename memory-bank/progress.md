@@ -110,12 +110,13 @@ Engineering backlog, stated factually so it does not get lost:
   positions — excluded, forfeited for an unsettled condition, forfeited for a missing capability — and the
   harness's self-test now rejects a linter that relabels every forfeit an exclusion. The other four families
   state predicates that nothing holds a linter to.
-- **`MIRI-PY-043`'s case 2 under-implements its own applicability predicate.** The predicate asks whether the
-  `api_index` is known to cover the package; case 2 settles for "claimed complete, and the collision test found
-  no collision". A public definition with no entry is the other way an index fails to cover a package, and
-  `surface-gap-1.1.0` satisfies case 2 while shipping one, so a removal inside the uncovered part would produce
-  an empty delta and an exclusion. `MIRI-PY-036` catches the gap but declares `execution`, while case 2 excludes
-  needing no capability at all. Found by building `P13`; recorded, not fixed.
+- **`MIRI-PY-043`'s case 2 under-implemented its own applicability predicate** (found and fixed in 0.11.0). The
+  predicate asks whether the `api_index` is known to cover the package; case 2 settled for "claimed complete, and
+  the collision test found no collision". A public definition with no entry is the other way an index fails to
+  cover a package, and `surface-gap-1.1.0` satisfied case 2 while shipping one, so a removal inside the unreached
+  part would have produced an empty delta and an EXCLUSION. The collision test is now a coverage test with a
+  collision limb and a reach limb, both still capability-free. Downstream effect: a vendoring linter re-syncing
+  will see artifacts move from excluded to forfeited; no weight moves and no ID changes.
 - **`members-1.1.0` is an arm no golden names.** It is the third shape of a covered surface — reached through a
   module entry's `members` rather than omitted or declared out of scope — and it is built, byte-compared and
   claimed by nothing. The same shape as a golden with no liveness assertion, one level up.
