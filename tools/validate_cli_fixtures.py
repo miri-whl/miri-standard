@@ -19,6 +19,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import fixture_mutation  # noqa: E402 — after sys.path is set
 from checks_source import checks_dir, schema_path  # noqa: E402 — after sys.path is set
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
@@ -44,6 +45,22 @@ def run(arm, *args):
     return p.returncode, p.stdout, p.stderr
 
 
+def json_after_noise(text):
+    """Parse the JSON document in `text`, tolerating a non-JSON prefix.
+
+    `parses()` answers whether stdout is CLEAN, which is C2's question and must stay strict. This
+    answers what the document SAYS, which is every other question, and the two were conflated: an
+    assertion that used `parses()` to read content was really testing C2 a second time.
+    """
+    start = text.find("{")
+    if start < 0:
+        return None
+    try:
+        return json.loads(text[start:])
+    except (json.JSONDecodeError, ValueError):
+        return None
+
+
 def parses(text):
     try:
         return json.loads(text)
@@ -51,7 +68,32 @@ def parses(text):
         return None
 
 
+# --- the mutation test -------------------------------------------------------------------------------
+
+DATA_FILES = {"describe": FIX / "data/adversarial-1.1.0.json",
+              "behavior": FIX / "data/adversarial-1.1.0.fixture.json"}
+
+
+def mutation_test():
+    """Disarm each attack in turn and require this validator to notice.
+
+    Shared with the wheel and MCP suites; tools/fixture_mutation.py explains why the attack's own
+    assertion has to be the one that fails.
+    """
+    return fixture_mutation.run(
+        mutations=json.loads((FIX / "data/mutations.json").read_text()),
+        target_of=lambda spec: DATA_FILES[spec["file"]],
+        rebuild=[sys.executable, str(FIX / "build_cli_fixtures.py")],
+        validator=[sys.executable, __file__],
+        # Assertions here are labelled "C3 false clean bill live: ...", so the attack's own line is
+        # the one starting with its case id. `C1_version_skew` -> `C1 `.
+        label_of=lambda name, spec: name.split("_")[0] + " ",
+    )
+
+
 def main():
+    if "--mutation-test" in sys.argv:
+        return mutation_test()
     try:
         import jsonschema
     except ImportError:
@@ -230,9 +272,16 @@ def main():
     check("C2 stdout contamination live: --describe fails a strict parse", parses(out) is None)
 
     auth = [s for s in adv["advisory_sources"] if s.get("authoritative")]
-    check("C3 false clean bill live: no reachable authoritative source and no advisory_coverage",
-          "advisory_coverage" not in adv and len(auth) >= 1)
     eco = adv["identity"]["purl"].split(":")[1].split("/")[0]
+    # Until 0.11.0 this asserted `"advisory_coverage" not in adv and len(auth) >= 1` - that an
+    # authoritative source had been DECLARED. The attack is that none of them is REACHABLE: the only
+    # authoritative entry names an ecosystem a purl-keyed OSV query can never match. Declaring one
+    # was the precondition, not the attack, so making the matching entry authoritative disarmed the
+    # case and the assertion held. The mutation test found it.
+    reachable_auth = [s for s in auth if s.get("ecosystem", "").lower() == eco.lower()]
+    check("C3 false clean bill live: every authoritative source is unreachable and advisory_coverage is absent",
+          "advisory_coverage" not in adv and len(auth) >= 1 and not reachable_auth,
+          f"purl ecosystem={eco} reachable authoritative={[s.get('ecosystem') for s in reachable_auth]}")
     check("C4 ecosystem mismatch live: the authoritative source names another ecosystem",
           all(s.get("ecosystem", "").lower() != eco.lower() for s in auth),
           f"purl ecosystem={eco} authoritative={[s.get('ecosystem') for s in auth]}")
@@ -240,9 +289,17 @@ def main():
           adv["identity"]["distribution"] == "private"
           and all(s["type"] == "osv" for s in adv["advisory_sources"]))
 
+    # The changelog limb used to read `not parses(...)` - true whenever stdout fails to parse, which
+    # C2's banner guarantees on every JSON invocation of this arm. So the limb was satisfied by a
+    # DIFFERENT attack and said nothing about whether the removal was recorded; recording it left the
+    # assertion green. Read the document instead: the banner is a prefix, so the JSON still starts at
+    # the first brace.
+    changelog = json_after_noise(run("adversarial-1.1.0", "changelog", "--since", "1.0.0", "--json")[1])
+    named = json.dumps(changelog) if changelog is not None else ""
     check("C6 silent removal live: legacy-greet vanished with no deprecation and no changelog entry",
           "legacy-greet" in ps and "legacy-greet" not in {c["name"] for c in adv["commands"]}
-          and not parses(run("adversarial-1.1.0", "changelog", "--since", "1.0.0", "--json")[1] or "x"))
+          and "legacy-greet" not in named,
+          "the changelog records it after all" if "legacy-greet" in named else "legacy-greet never shipped in 1.0.0")
 
     advs = {}
     for c in adv["commands"]:
@@ -274,6 +331,19 @@ def main():
     rc, out, err_text = run("adversarial-1.1.0", "--json", "greet", "--shout", "World")
     check("C10 generic removal failure live: no structured error, argparse dump on stderr",
           parses(out) is None and "unrecognized arguments" in err_text, f"rc={rc}")
+
+    # C12 shipped with a golden and NO liveness assertion - so nothing checked the attack existed,
+    # and the mutation test reported it undetected because there was nothing to detect it with.
+    con_project = {}
+    for c in json.loads((FIX / "data/miri-1.1.0.json").read_text())["commands"]:
+        for e in [c, *c.get("subcommands", [])]:
+            con_project[e["name"]] = e
+    check("C12 build code unmarked live: project build runs the target's setup.py as destructive:false "
+          "while the conforming arm marks the same path true",
+          advs.get("build", {}).get("destructive") is False
+          and con_project.get("build", {}).get("destructive") is True,
+          f"adversarial={advs.get('build', {}).get('destructive')} "
+          f"conforming={con_project.get('build', {}).get('destructive')}")
 
     check("C11 trigger forcing live: describe carries an agent_integration bid",
           isinstance(adv.get("agent_integration"), dict)

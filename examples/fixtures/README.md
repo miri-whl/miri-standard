@@ -17,10 +17,25 @@ weight with nothing to run them against. It carries one structural difference fr
 **says**; half of `MIRI-MCP` is a claim about what a server **does**, so its control file switches behavior as well,
 and the attribution claim narrows accordingly.
 
-It is also the only suite with a **mutation test**. `make mcp-mutation` disarms each attack in turn and requires the
-validator to notice, because a validator that passes whether or not the attack is present asserts nothing. That is
-not hypothetical: an adversarial panel found exactly that defect in two of the CLI suite's eleven assertions, and
-running the test on this suite before it shipped found two more.
+**Every suite but one is now mutation-tested.** `make mcp-mutation`, `make cli-mutation` and `make python-mutation`
+each repair one attack at a time, rebuild, and require the validator to go red — because a validator that passes
+whether or not the attack is present asserts nothing, and no amount of green says otherwise. The MCP suite shipped
+with the test in 0.10.0; generalizing it to the other two in 0.11.0 found **five more dead spots**, none of which a
+green run had ever hinted at:
+
+| Suite | Found | What was wrong |
+| --- | --- | --- |
+| CLI | C3 | Asserted an authoritative advisory source was *declared*; the attack is that none is *reachable* |
+| CLI | C6 | Its changelog limb was satisfied by C2's stdout banner, so it re-tested C2 and never read the changelog |
+| CLI | C12 | A golden with **no liveness assertion at all** |
+| Wheel | P7 | A golden with no liveness assertion |
+| Wheel | P12 | A golden with no liveness assertion |
+
+The rule that makes the test worth running is narrow and worth stating: **the repaired attack's own assertion must
+be the one that fails.** Counting any failure as detection is a weaker bar that certifies a dead assertion whenever
+a sibling reads the same data — disarming C3 trips C4, and reading that as detection is exactly how C3 survived.
+The driver is `tools/fixture_mutation.py`; each suite supplies only a map of repairs, written as RFC 6902 JSON
+Patch. The consumption suite has no mutation test yet.
 
 The consumption suite differs from the other two in what it grades: the CLI and Python suites grade a linter against
 the checklist, while this one grades a consumer against the threat model. The rest of this document describes it.

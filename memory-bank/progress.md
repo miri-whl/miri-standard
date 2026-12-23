@@ -103,6 +103,9 @@ Engineering backlog, stated factually so it does not get lost:
 - **Known check-level items to reconcile** (surfaced in review): a version-pattern that can conflict with an
   exact-match check; a build-timestamp check that covers only one direction; hardcoded-registry assumptions; and
   examples that should be cross-checked against sibling checks for contradictions.
+- **The consumption suite has no mutation test.** The CLI, wheel and MCP suites all have one as of 0.11.0. This
+  is the last without, and the hardest: its repairs are not metadata edits, because it grades a consumer against
+  the threat model rather than a linter against a checklist.
 - **Applicability is stated but not yet demonstrated.** Every conditional check now says what failing its
   predicate costs, and no fixture asserts that a linter honours the distinction: an excluded check and a forfeited
   one differ in what they do to the report, not in the arithmetic. Until a golden drives both, the rule is prose
@@ -175,6 +178,11 @@ actually runs what CI runs, having omitted `consistency`, `envelope` and `refere
   0.7.2 `make references` also gates the standards trail in the other direction: every PEP and RFC a check names
   in its prose must be reachable from its `references`. Numbered documents only — naming the number is the
   citation and the URL is arithmetic, where 23 checks mention `purl` mostly as our own field name.
+- `make cli-mutation` and `make python-mutation` (0.11.0) repair each attack in turn and require the suite's own
+  validator to go red on that attack's own assertion. First run found five dead spots: `C3` asserted a source was
+  declared rather than reachable, `C6`'s changelog limb was satisfied by `C2`'s banner, and `C12`/`P7`/`P12` each
+  shipped a golden with no liveness assertion at all. All fixed; 24 attacks across the two suites are now
+  detected by their own assertion. Driver shared at `tools/fixture_mutation.py`.
 - New on `fix/silence-satisfies-the-must` (0.11.0): `make consistency` gains
   `check_conditional_applicability()`, which requires every `conditional: true` check to state its applicability
   predicate as the first `fires_when` entry, marked `APPLICABILITY` and naming its cost (**excluded** or

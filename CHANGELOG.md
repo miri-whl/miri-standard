@@ -58,6 +58,33 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
 
 ### Fixed
 
+- **The CLI and wheel fixture suites are mutation-tested, and five assertions turned out to be dead.** A fixture
+  validator answers "do the attacks still fire?". Nothing answered "would this validator notice if they stopped?",
+  and those are different questions: an assertion that holds with its own attack repaired asserts nothing, and no
+  amount of green output reveals it. The MCP suite shipped with the experiment in 0.10.0. Running it against the
+  two older suites found:
+
+  - **`C3`** asserted that an authoritative advisory source had been *declared*. The attack is that none is
+    *reachable* — the only authoritative entry names an ecosystem a purl-keyed OSV query can never match. Declaring
+    one was the precondition, not the attack.
+  - **`C6`**'s changelog limb read `not parses(...)`, which `C2`'s stdout banner guarantees on every JSON
+    invocation of that arm. It was re-testing `C2` under `C6`'s name, and recording the removal it was supposed to
+    catch left it green.
+  - **`C12`**, **`P7`** and **`P12`** each shipped a golden with **no liveness assertion at all**. Nothing had been
+    asserted, so nothing could decay, and a reviewer reading the green run had no way to tell them from the arms
+    that were covered. This is the more dangerous shape of the two: a dead assertion can at least be read.
+
+  All five are fixed and all 24 attacks across the two suites are now detected by their own assertion. One rule
+  earns its own sentence, because it is what separates a mutation test that works from one that flatters itself:
+  **the repaired attack's own assertion must be the one that fails.** Counting any failure as detection is a weaker
+  bar that certifies a dead assertion whenever a sibling reads the same data — repairing `C3` trips `C4`, and the
+  first draft of this gate reported `C3` as load-bearing for exactly that reason.
+
+  `tools/fixture_mutation.py` is the shared driver; each suite supplies only a map of repairs, written as RFC 6902
+  JSON Patch rather than an invented shape, for the reason the standard reuses purl and OSV. `make cli-mutation`
+  and `make python-mutation` are in `make check` and in CI — which `make ci-coverage`, added earlier in this same
+  release, demanded the moment the targets appeared. The consumption suite has no mutation test yet.
+
 - **Twenty-nine conditional checks said nothing about what makes them apply.** `check-v3.json` states that a
   conditional check's predicate "is stated in `fires_when` prose" and that a linter "MUST report which checks it
   excluded and why". Across the five families, 29 of the 40 conditional checks stated no predicate in `fires_when`,
