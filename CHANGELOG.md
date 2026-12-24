@@ -85,6 +85,21 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   This is the third instance in one release of one shape: a builder that globs the tree for content and
   hand-lists the metadata about it. The content travels on its own; the metadata does not, and nothing notices.
 
+- **The downloads page described a five-suite fixture pack as three.** `website/site.yaml`'s description of the
+  pack named "11 consumption variants, 4 CLI arms, 9 greetlib wheels" and "40 goldens" — numbers from 0.7.1, two
+  suites and 29 goldens ago, on the published page a consumer reads before downloading anything. The pack's own
+  `README.md` and `MANIFEST.json` have always been generated from the tree, so the fix is to stop restating them:
+  the page now says what the pack is and points at the two files that count it. A fourth instance of the same
+  shape, with the hand-written half in a different file from the builder.
+
+- **The README put the standard five releases behind itself.** Project Status read "version 0.7.2". There is one
+  live version declaration — `website/site.yaml`, from which the changelog heading and the wheel version both
+  derive — and prose restating it is a mirror with no source. `make consistency` now asserts the two agree, which
+  is the same treatment `check_site_versions()` gave the spec-header mirror at 0.10.0. Three further copies of
+  the project's stage (`standards/feedback/README.md` at "0.2-draft", `memory-bank/productContext.md` at
+  "0.1-draft", `MATURITY.md`'s review date and its still-unchecked "Initial standards documentation" box) are
+  corrected, and the two draft numbers dropped rather than re-mirrored.
+
 - **The fixture pack shipped the MCP suite with no way to run it.** `tools/build_fixture_pack.py` walks the
   fixture tree wholesale, so a new suite's files arrive in the release asset on their own — and lists its
   validators by hand, so they do not. `miri-standard-fixtures-0.11.0.tar.gz` therefore carried the `greetmcp`

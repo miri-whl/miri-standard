@@ -426,6 +426,27 @@ def check_site_versions():
             bad("website/site.yaml", f"{src}: site says {status}, the document says {actual}")
 
 
+def check_readme_version():
+    """README's Project Status restates the release version, and nothing checked it against the release.
+
+    `website/site.yaml` is the one live declaration - the changelog heading and the wheel version both
+    derive from it - so a second copy in prose is a mirror with no source. It had gone five releases
+    stale (0.7.2 against 0.12.0) on the repository's front page before anyone looked.
+    """
+    y = (REPO / "website/site.yaml").read_text()
+    m = re.search(r"^version: (\S+)", y, re.M)
+    if not m:
+        bad("website/site.yaml", "no top-level `version:` - the release version has no declaration")
+        return
+    release = m.group(1).strip()
+    readme = (REPO / "README.md").read_text()
+    stated = re.search(r"is at \*\*version ([^*]+)\*\*", readme)
+    if not stated:
+        bad("README.md", "Project Status no longer states a version, but this gate expects one")
+    elif stated.group(1).strip() != release:
+        bad("README.md", f"states version {stated.group(1).strip()}, site.yaml declares {release}")
+
+
 def check_checklist_coherence():
     """Both producer checklists claim "coherence between the two (IDs, levels, weights, and the 100-point
     sum) is verified mechanically". The only mechanism was .githooks/pre-commit, which is opt-in, was never
@@ -562,6 +583,7 @@ def main():
     check_schema_index()
     check_findings_inherits_envelope()
     check_site_versions()
+    check_readme_version()
     check_checklist_coherence()
     check_gate_coherence()
     check_category_totals()

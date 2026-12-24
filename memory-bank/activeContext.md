@@ -11,8 +11,9 @@ substance-and-freshness proposal, open since September) and #48 (`MIRI-GEN`). On
 release does not answer it either.
 
 The release is **one family and the gap it was hiding**. `MIRI-GEN` closed the largest named hole in the standard
-itself, and asking afterwards whether the work had left anything behind turned up four more defects — one of them
-already shipped in a release asset.
+itself, and asking three times over whether the work had left anything behind turned up eight more defects —
+three of them already shipped: one in a release asset, one on the published downloads page, one on the
+repository's front page, which put the standard at 0.7.2.
 
 The release is mostly **test material and the rules that building it forced**, which is the pattern worth
 naming. It opened with the `MIRI-MCP` fixture suite — `greetmcp`, three arms from one byte-identical

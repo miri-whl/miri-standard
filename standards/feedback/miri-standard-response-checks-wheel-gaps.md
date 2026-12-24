@@ -128,7 +128,9 @@ interim safe rather than pretending the interim is fine.
 
 ## 4. The fixture pack — `miri-standard-fixtures-<version>.tar.gz`
 
-Attached to every release from 0.7.1. You are right that it is 0.7.0's own argument one family over.
+Attached to every release from 0.7.1. You are right that it is 0.7.0's own argument one family over. The
+table below is the pack as it shipped at 0.7.1; suites have been added since, and the pack's own
+`README.md` states the current set, generated from the tree it was built from.
 
 | Suite | Artifact | Arms | Goldens | Drives |
 |---|---|---|---|---|

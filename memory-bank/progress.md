@@ -97,10 +97,13 @@ made five import-API `MIRI-PY` checks conditional on being a library; wheels tha
 Shipped at **0.12.0**: the `MIRI-GEN` family and the `greetgen` suite, which closed the largest named hole in
 the standard itself — Discovery Contract §7's rules on the harness-configuration generator, three of four now
 scored and the fourth recorded as normative and unscored with the reason. Also the wheel mutation test rebuilding
-only the arm it mutated (337s to 54s, and most of CI's schema job back), and four defects found by asking what the
-family work had left behind: the release pack had been shipping the MCP suite with no validator to drive it since
-0.11.0, and `lint-report-v1.json` had no `generator` target, so an eleven-check family was scoreable by its
-checklist while no conformant report could name it.
+only the arm it mutated (337s to 54s, and most of CI's schema job back), and eight defects found by asking three
+times over what the family work had left behind: the release pack had been shipping the MCP suite with no validator
+to drive it since 0.11.0; `lint-report-v1.json` had no `generator` target, so an eleven-check family was scoreable
+by its checklist while no conformant report could name it; the checks wheel carried `MIRI-GEN`'s eleven definitions
+and declared no such family; neither release asset was built by anything on a pull request, which is why the first
+two went a whole release unnoticed; and the downloads page still described the pack as three suites while the
+README put the standard five releases behind itself.
 
 Shipped at **0.11.0**: the `MIRI-MCP` fixture suite, which closed the largest uncovered family and forced three
 rules that were not mechanically decidable as written; mutation tests for the MCP, CLI and wheel suites; the
@@ -159,6 +162,11 @@ Engineering backlog, stated factually so it does not get lost:
   standard recorded the rule as unscored rather than score it. A fifth instance refused is the first time this
   pattern was caught before it shipped rather than after. Three were CLI and all three were found by
   hand, because no CLI fixture existed until 0.5.0. Treat as a live drafting hazard, not a closed set.
+- **Globs the content, hand-lists the metadata about it.** A builder that walks the tree for files but enumerates
+  what they are by hand: new content reaches the artifact on its own and its description does not. Four instances
+  in 0.12.0 alone - the fixture pack's validator list, `lint-report-v1.json`'s target enum, the checks wheel's
+  `FAMILIES`, and the downloads page describing a five-suite pack as three. Each is now guarded or derived; the
+  shape is worth looking for wherever a list in code names things a glob already finds.
 - **Nothing detects metadata that is never read.** Three checks come near it and none tests it. This is the failure
   the standard exists to prevent, and the Agent Integration Contract closes the mechanism without being able to
   verify the outcome. The deepest open risk.
@@ -194,7 +202,7 @@ Engineering backlog, stated factually so it does not get lost:
 
 ## Verification status
 
-As of 0.11.0, `make check` runs all of this locally and is green — and since 0.7.2 it actually runs what CI
+As of 0.12.0, `make check` runs all of this locally and is green — and since 0.7.2 it actually runs what CI
 runs, having omitted `consistency`, `envelope` and `references` while claiming not to:
 
 - 147 check definitions valid against `check-v3.json` (145 active, `MIRI-PY-010` and `016` withdrawn); all
@@ -237,6 +245,11 @@ runs, having omitted `consistency`, `envelope` and `references` while claiming n
 - `make figures-current`, new at 0.10.0, redraws the sixteen committed figures and fails if any differs from what
   `tools/build_figures.py` would now produce. Several state a check count, read from the YAML at draw time: that
   is the one place `make consistency` could never reach, because it scans prose and an SVG is not prose.
+- `make release-assets`, new at 0.12.0, builds the fixture pack and the definitions wheel on every pull request -
+  about 30 seconds for the pair. Both had been produced for the first time by the publish workflow at the tag,
+  which is the whole reason the pack could ship a suite with nothing to drive it for a release. The wheel's
+  builder now also refuses to publish when the check YAML carries a family prefix its `FAMILIES` list does not
+  declare, and `make consistency` asserts the version README states against the one `website/site.yaml` declares.
 - `make check` includes the link check since 0.5.0's tail; `make links` had used `find -exec` and had never failed.
 - Doc CI (markdownlint/cspell/link) is the gate for prose changes. `make lint` is pinned to the version the CI
   action bundles; unpinned, npx resolves to a newer release whose added rules fail files CI accepts.
