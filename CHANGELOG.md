@@ -98,7 +98,11 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   is the same treatment `check_site_versions()` gave the spec-header mirror at 0.10.0. Three further copies of
   the project's stage (`standards/feedback/README.md` at "0.2-draft", `memory-bank/productContext.md` at
   "0.1-draft", `MATURITY.md`'s review date and its still-unchecked "Initial standards documentation" box) are
-  corrected, and the two draft numbers dropped rather than re-mirrored.
+  corrected, and the two draft numbers dropped rather than re-mirrored. Three Development-phase criteria are
+  ticked in the same pass — published core standards, a reference implementation, established testing — each with
+  the evidence it rests on written down beside it. The phase itself does not advance: what remains is three
+  maintainers, community participation and regular meetings, which a single-maintainer project cannot ship its
+  way into.
 
 - **The fixture pack shipped the MCP suite with no way to run it.** `tools/build_fixture_pack.py` walks the
   fixture tree wholesale, so a new suite's files arrive in the release asset on their own — and lists its
