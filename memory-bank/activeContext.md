@@ -4,13 +4,16 @@ _Last updated: 2026-12-23._
 
 ## Current focus
 
-**0.11.0 is released** — tagged on `main` at `e3fd025`, with the checks wheel and the fixture pack published.
-It landed as six pull requests — #42 (MCP fixtures), #43 (the applicability audit), #44 (the CLI and wheel
-mutation tests), #45 (`P13` and the `MIRI-PY-043` fix) and #46 (the release itself), on top of the 0.10.0 tag of
-2026-12-22. Issues 30 through 37 are closed; only issue 1 is open, and this release does not answer it.
+**0.12.0 is being cut** on `release/0.12.0`: the changelog heading dated and `website/site.yaml` moved, which
+remains the only live version declaration in the repository. It landed as three pull requests on top of the
+0.11.0 tag of the same day — #47 (the wheel mutation test rebuilding one arm, 337s to 54s), #15 (the archived
+substance-and-freshness proposal, open since September) and #48 (`MIRI-GEN`). Only issue 1 is open, and this
+release does not answer it either.
 
-Work since then is on `perf/mutation-rebuilds-one-arm`, which makes the wheel mutation test rebuild only the arm
-it mutated — 337s to 54s, and most of CI's schema job back.
+The release is **one family and the gap it was hiding**. `MIRI-GEN` closed the largest named hole in the standard
+itself, and asking three times over whether the work had left anything behind turned up eight more defects —
+three of them already shipped: one in a release asset, one on the published downloads page, one on the
+repository's front page, which put the standard at 0.7.2.
 
 The release is mostly **test material and the rules that building it forced**, which is the pattern worth
 naming. It opened with the `MIRI-MCP` fixture suite — `greetmcp`, three arms from one byte-identical
@@ -215,8 +218,8 @@ thing that decides scope in the same change as the rule whose scope it decides.
 
 ## Next steps
 
-0.12.0 is **the generator profile**, built on `feat/generator-profile` and scoped in
-`memory-bank/tasks/generator-profile.md`. `MIRI-GEN` is the sixth family: eleven checks weighted to 100, a
+0.12.0 is **the generator profile**, shipped, and scoped in
+`memory-bank/archive/generator-profile.md`. `MIRI-GEN` is the sixth family: eleven checks weighted to 100, a
 `greetgen` fixture of twelve arms, eleven goldens and a mutation test, and the gate wired into both `make check`
 and `ci.yml`. It closes the largest named hole in the standard itself.
 
@@ -245,7 +248,10 @@ alone, so `hostile-transport-value` would have passed as conforming.
    silently changes between vendored revisions is the kind of thing worth saying out loud first.
 3. **A check for `legacy_code`.** The renaming rule in error envelope §7 is normative and nothing scores it. It
    needs `previous-release`, because deciding whether a rename was declared means comparing two releases.
-4. **The generator profile** — now 0.12.0, see above.
+4. **Tell miri-py the check schemas moved.** `check-v3.json` gained the `GENERATOR` ID namespace and the
+   `generator` target; `lint-report-v1.json` gained the matching report target. They vendor these by commit and
+   content hash, so their mirror cannot parse a `MIRI-GEN` file until they re-sync. Goes out after the tag, with
+   the `MIRI-PY-043` narrowing from 0.11.0 in the same message.
 5. **A golden for the other families' predicates.** `P13` covers one check in one family. `MIRI-CLI`,
    `MIRI-CONSUMER` and `MIRI-SURFACE` state predicates that nothing holds a linter to, and the CLI suite's
    harness now reads the same closed set, so the shape is reusable rather than new work from scratch.

@@ -104,8 +104,8 @@ def verify_content() -> bool:
 def families() -> dict:
     """Every check family: its checklist revision, its directory here, and its id prefix.
 
-    `checks/consumption/` carries two families on two separate 100-point scales, so a consumer that
-    reads one directory per family sums 200 and fails a weight invariant with a message about
+    `checks/consumption/` carries THREE families on three separate 100-point scales, so a consumer
+    that reads one directory per family sums 300 and fails a weight invariant with a message about
     arithmetic. Filter by `id_prefix` and check the totals against `weight_total` declared here.
     """
     return manifest()["families"]
@@ -474,6 +474,7 @@ FAMILIES = {
     "MIRI-MCP": ("mcp", "standards/mcp/linter-checklist.md"),
     "MIRI-SURFACE": ("consumption", "standards/consumption/surface-conformance.md"),
     "MIRI-CONSUMER": ("consumption", "standards/consumption/consumer-conformance.md"),
+    "MIRI-GEN": ("consumption", "standards/consumption/generator-conformance.md"),
 }
 
 
@@ -485,6 +486,12 @@ def families() -> dict:
     and are not packaged, so the revision travels here or nowhere. It is NOT max(added_in) over the
     definitions: that is the newest check's release, a different question with a different answer
     (0.6.0-draft where the python checklist says 0.3-draft).
+
+    FAMILIES is hand-written and the YAML is globbed, so a new family's FILES enter this wheel on their
+    own while its entry here does not. MIRI-GEN shipped exactly that way for one build: eleven carried
+    definitions and no family to find them under, and a consumer reading checks/consumption/ by
+    directory summing 300. The guard below closes it - a family prefix among the carried definitions
+    with no entry here fails the build rather than publishing a wheel that under-reports itself.
     """
     out = {}
     for family, (target, doc) in FAMILIES.items():
@@ -501,6 +508,20 @@ def families() -> dict:
             "active_checks": len(active),
             "weight_total": sum(c.get("weight", 0) for c in active),
         }
+
+    # Every family among the definitions this wheel carries must be declared above. The extension
+    # namespaces (PYX/CLIX/MCPX) are health-only, carry weight 0, and belong to their parent family's
+    # scale rather than a scale of their own, so they are not separate entries.
+    carried = {p.stem.rsplit("-", 1)[0]
+               for p in REPO.glob("standards/*/checks/*.yaml")}
+    undeclared = sorted(carried - set(FAMILIES) - {f + "X" for f in
+                                                  ("MIRI-PY", "MIRI-CLI", "MIRI-MCP",
+                                                   "MIRI-SURFACE", "MIRI-CONSUMER", "MIRI-GEN")})
+    if undeclared:
+        raise SystemExit(
+            f"build_checks_wheel: {', '.join(undeclared)} has definitions but no FAMILIES entry. "
+            f"The wheel would carry its checks and report no family for them, and a consumer "
+            f"reading the directory would sum more than 100. Add it to FAMILIES.")
     return out
 
 

@@ -136,6 +136,12 @@ jobs:
     - name: Prove every greetgen arm's defect is load-bearing
       run: make generator-mutation
 
+    # Both release assets, built on every pull request from 0.12.0. Until now they were produced for the
+    # first time by publish-checks.yml at the tag, which is how the pack shipped the greetmcp suite with no
+    # validator to drive it for a whole release - no PR ever built it, so nothing noticed. ~30s for both.
+    - name: Build the release assets
+      run: make release-assets
+
     # Several figures state a check count read from the YAML when they are drawn, so a committed SVG can
     # assert a number no document states. `make consistency` scans prose and cannot see inside an image.
     - name: Verify no committed figure disagrees with the corpus

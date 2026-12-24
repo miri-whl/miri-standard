@@ -31,7 +31,7 @@ package legible to agents?" a measurable, gateable question.
 
 ## Honesty posture
 
-The standard is early (0.1-draft, Incubation). Claims on the site and in specs must match reality: what exists
+The standard is early, in its Incubation phase. Claims on the site and in specs must match reality: what exists
 versus what is planned, what is measured versus hypothesized, and who maintains it. Overclaiming (unproven
 performance numbers, plural-committee framing for a small team) is treated as a defect, not marketing.
 

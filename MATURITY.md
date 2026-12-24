@@ -18,7 +18,7 @@ The project is in its initial development phase, establishing foundational eleme
 - [x] Code of Conduct adopted
 - [x] Contributing guidelines established
 - [x] Open source license applied (MIT)
-- [ ] Initial standards documentation
+- [x] Initial standards documentation
 - [ ] Community engagement initiated
 - [x] Basic CI/CD pipeline established
 
@@ -37,12 +37,22 @@ The project has established its foundation and is actively developing standards 
 #### Criteria for Development Phase
 
 - [ ] At least 3 active maintainers from different organizations
-- [ ] Published initial version of core standards
+- [x] Published initial version of core standards
 - [ ] Active community participation (issues, discussions, contributions)
 - [ ] Regular community meetings established
 - [ ] Documentation covers all major use cases
-- [ ] Reference implementation or examples available
-- [ ] Established testing and validation processes
+- [x] Reference implementation or examples available
+- [x] Established testing and validation processes
+
+Three of these are met as of 0.12.0, and what each rests on is worth stating rather than asserting. Eleven
+specifications are published, with their check definitions and JSON Schemas attached to every release as an
+installable package. `miri-py` is the reference linter, and the fixture pack ships five suites of recipes and
+goldens to run it against. `make check` gates twenty-three validators, each of which CI runs as its own step,
+and four of the five fixture suites are mutation-tested — every attack is required to be caught by its own
+assertion.
+
+Documentation coverage is not ticked because the Go and Rust suites are scope sketches rather than
+specifications. The other three are community criteria; see Current Status below.
 
 #### Goals for Development Phase
 
@@ -115,8 +125,13 @@ Advancement between phases requires:
 ## Current Status
 
 **Phase**: Incubation  
-**Last Review**: 2026-08-20  
-**Next Review**: With the 0.2 milestone
+**Last Review**: 2026-12-23 (0.12.0)  
+**Next Review**: With the 1.0 milestone
+
+The phase has not advanced although three Development criteria are met, because the ones that remain are about
+people rather than documents: three maintainers from different organizations, active community participation,
+and regular meetings. A single-maintainer project does not tick those by shipping, and recording them as met
+would be the kind of claim this project asks its own artifacts not to make.
 
 ### Progress Tracking
 
@@ -127,7 +142,7 @@ Advancement between phases requires:
 - [x] Code of Conduct: Complete
 - [x] Contributing guidelines: Complete
 - [x] License: Complete (MIT)
-- [ ] Initial standards: In Progress
+- [x] Initial standards: Complete
 - [ ] Community engagement: Planned
 - [x] CI/CD pipeline: Basic CI in place (markdown lint, spell check, link check, structure validation)
 

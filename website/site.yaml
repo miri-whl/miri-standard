@@ -3,7 +3,7 @@
 # static/css/, markup comes from templates/).
 github: https://github.com/miri-whl/miri-standard
 site_url: https://miri-whl.github.io
-version: 0.11.0
+version: 0.12.0
 status_badge: Incubation
 
 targets:
@@ -161,10 +161,13 @@ artifacts:
     filename: "miri-standard-fixtures-{version}.tar.gz"
     sums: SHA256SUMS
     what: >-
-      The three fixture suites — 11 consumption variants, 4 CLI arms, 9 greetlib wheels — with their 40
-      goldens, the build recipes, and the validators and attribution graders that gate them. The wheel
-      carries the rules; this carries what to run them against. Install the wheel alongside: the
-      validators resolve check definitions and schemas from it rather than duplicating them.
+      Every fixture suite in the repository — the build recipes, the goldens, and the validators and
+      attribution graders that gate them, one suite per kind of artifact the standard scores. The pack's
+      own `README.md` lists the suites with their arm and golden counts and `MANIFEST.json` carries the
+      goldens per suite; both are generated from the tree the pack was built from, which is why this page
+      does not restate them. The wheel carries the rules; this carries what to run them against. Install
+      the wheel alongside: the validators resolve check definitions and schemas from it rather than
+      duplicating them.
     install: tar -xzf miri-standard-fixtures-{version}.tar.gz
     built_by: tools/build_fixture_pack.py
     workflow: .github/workflows/publish-checks.yml

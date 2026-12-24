@@ -11,7 +11,7 @@ While the major version is 0 the standard is in initial development, so a **mino
 change ([Semantic Versioning §4](https://semver.org/#spec-item-4)). Where one does, the entry says **BREAKING** in
 its first line and names what breaks. From 1.0.0 onward a breaking change takes a major bump.
 
-## Unreleased
+## 0.12.0 — 2026-12-23
 
 ### Added
 
@@ -67,6 +67,42 @@ its first line and names what breaks. From 1.0.0 onward a breaking change takes 
   values against both enumerations and counts hostile files by name.
 
 ### Fixed
+
+- **The published checks wheel carried a family it did not declare.** `build_checks_wheel.py` globs the check
+  YAML and hand-lists the families, so `MIRI-GEN`'s eleven definitions entered the wheel on their own while its
+  `FAMILIES` entry did not. A consumer filtering by `id_prefix` would have found none of them; one reading
+  `checks/consumption/` by directory would have summed 300 against a 100-point invariant — the exact failure that
+  function's own docstring warns about, with the number it warns about now wrong. The family is declared, and the
+  builder now fails rather than publishing a wheel that under-reports itself: any family prefix among the carried
+  definitions with no `FAMILIES` entry stops the build, naming it.
+
+- **Neither release asset was built by anything on a pull request.** The checks wheel and the fixture pack were
+  produced for the first time by `publish-checks.yml`, at the tag. That is the whole reason the pack could ship
+  the `greetmcp` suite with nothing to drive it for a release: no pull request ever built it, so nothing noticed. `make
+  release-assets` builds both, is in `make check`, and has a matching CI step — about 30 seconds for the pair. The
+  pack's own gate had also never gained `validate-generator-fixtures`, which is fixed in the same change.
+
+  This is the third instance in one release of one shape: a builder that globs the tree for content and
+  hand-lists the metadata about it. The content travels on its own; the metadata does not, and nothing notices.
+
+- **The downloads page described a five-suite fixture pack as three.** `website/site.yaml`'s description of the
+  pack named "11 consumption variants, 4 CLI arms, 9 greetlib wheels" and "40 goldens" — numbers from 0.7.1, two
+  suites and 29 goldens ago, on the published page a consumer reads before downloading anything. The pack's own
+  `README.md` and `MANIFEST.json` have always been generated from the tree, so the fix is to stop restating them:
+  the page now says what the pack is and points at the two files that count it. A fourth instance of the same
+  shape, with the hand-written half in a different file from the builder.
+
+- **The README put the standard five releases behind itself.** Project Status read "version 0.7.2". There is one
+  live version declaration — `website/site.yaml`, from which the changelog heading and the wheel version both
+  derive — and prose restating it is a mirror with no source. `make consistency` now asserts the two agree, which
+  is the same treatment `check_site_versions()` gave the spec-header mirror at 0.10.0. Three further copies of
+  the project's stage (`standards/feedback/README.md` at "0.2-draft", `memory-bank/productContext.md` at
+  "0.1-draft", `MATURITY.md`'s review date and its still-unchecked "Initial standards documentation" box) are
+  corrected, and the two draft numbers dropped rather than re-mirrored. Three Development-phase criteria are
+  ticked in the same pass — published core standards, a reference implementation, established testing — each with
+  the evidence it rests on written down beside it. The phase itself does not advance: what remains is three
+  maintainers, community participation and regular meetings, which a single-maintainer project cannot ship its
+  way into.
 
 - **The fixture pack shipped the MCP suite with no way to run it.** `tools/build_fixture_pack.py` walks the
   fixture tree wholesale, so a new suite's files arrive in the release asset on their own — and lists its
